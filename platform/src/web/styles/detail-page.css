@@ -242,6 +242,14 @@
 .detail-help {
   margin: 12px 0;
 }
+.detail-help a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.detail-brief-form > .detail-help:first-child {
+  margin-top: 0;
+}
 .detail-deliverables {
   margin-top: 24px;
   padding: 16px;

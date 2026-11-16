@@ -804,7 +804,7 @@
   padding: 10px 14px;
   border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
   border-radius: 12px;
-  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
   font-size: 13px;
 }
 .email-verification-banner > span {

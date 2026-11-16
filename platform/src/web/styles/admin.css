@@ -10,11 +10,11 @@
   padding: 16px 18px;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: var(--surface);
+  background: var(--panel);
 }
 .admin-stat > span,
 .admin-stat > small {
-  color: var(--text-muted);
+  color: var(--muted);
   font-size: 13px;
 }
 .admin-stat > strong {
@@ -37,7 +37,7 @@
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: var(--surface);
+  background: var(--panel);
 }
 .admin-table {
   width: 100%;
@@ -52,14 +52,14 @@
   vertical-align: top;
 }
 .admin-table th {
-  color: var(--text-muted);
+  color: var(--muted);
   font-weight: 500;
   white-space: nowrap;
 }
 .admin-table td small {
   display: block;
   margin-top: 2px;
-  color: var(--text-muted);
+  color: var(--muted);
 }
 .admin-table .is-number {
   text-align: end;
@@ -71,5 +71,5 @@
 }
 .admin-error {
   max-width: 320px;
-  color: var(--text-muted);
+  color: var(--muted);
 }

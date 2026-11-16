@@ -19,7 +19,7 @@
 .replica-results-heading p,
 .replica-source > p,
 .replica-role-note {
-  color: var(--text-muted);
+  color: var(--muted);
   line-height: 1.7;
 }
 .replica-eyebrow {
@@ -41,7 +41,7 @@
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: var(--surface);
+  background: var(--panel);
 }
 .replica-steps > div > span {
   display: grid;
@@ -50,8 +50,8 @@
   height: 28px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--surface-hover);
-  color: var(--text-muted);
+  background: var(--field);
+  color: var(--muted);
   font-size: 12px;
 }
 .replica-steps strong,
@@ -64,7 +64,7 @@
 .replica-steps small {
   margin-top: 5px;
   font-size: 11px;
-  color: var(--text-muted);
+  color: var(--muted);
   line-height: 1.5;
 }
 .replica-steps .is-current {
@@ -80,7 +80,7 @@
   min-width: 0;
   border: 1px solid var(--border);
   border-radius: 18px;
-  background: var(--surface);
+  background: var(--panel);
   padding: 22px;
   margin-bottom: 20px;
   scroll-margin-top: 90px;

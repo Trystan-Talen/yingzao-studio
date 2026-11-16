@@ -1,9 +1,9 @@
 .creative-quality {
   margin: 12px 0;
   padding: 12px 14px;
-  border: 1px solid var(--border, #e7e5df);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--surface, #fafaf7);
+  background: var(--field);
   font-size: 13px;
 }
 .creative-quality summary {
