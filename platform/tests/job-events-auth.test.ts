@@ -73,11 +73,11 @@ function http(method: string, path: string, headers: OutgoingHttpHeaders = {}, p
 function authHeaders(sessionCookie = cookie) {
   return { cookie: sessionCookie, origin, 'x-workspace-id': wid };
 }
-async function openStream(headers: OutgoingHttpHeaders): Promise<LiveStream> {
+async function openStream(headers: OutgoingHttpHeaders, query = ''): Promise<LiveStream> {
   return deadline(
     new Promise<LiveStream>((resolve, reject) => {
       const req = request(
-        new URL(`/api/v1/job-events?workspaceId=${wid}`, baseUrl),
+        new URL(`/api/v1/job-events?workspaceId=${wid}${query}`, baseUrl),
         { headers, agent: false },
         (res) => {
           if (
@@ -227,5 +227,17 @@ describe('existing event streams revalidate authentication', () => {
     emit('key-after-close');
     expect(stream.body).not.toContain('key-after-close');
     expect((await http('GET', '/api/v1/jobs', keyHeaders)).status).toBe(401);
+  });
+});
+
+describe('event stream starting point', () => {
+  it('skips workspace history when a fresh page asks for the latest events only', async () => {
+    emit('history-before-connect');
+    const stream = await openStream(authHeaders(), '&after=latest');
+    // The first poll runs immediately; give it time to (not) replay history.
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    emit('live-after-connect');
+    await waitForText(stream, 'live-after-connect');
+    expect(stream.body).not.toContain('history-before-connect');
   });
 });

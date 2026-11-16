@@ -553,11 +553,22 @@ export async function registerTaskRoutes(app: FastifyInstance, s: TaskServices) 
   );
   app.get('/api/v1/job-events', async (req, reply) => {
     const { actor, wid } = await access(req, 'read', 'jobs:read');
-    let cursor = z.coerce
-      .number()
-      .int()
-      .min(0)
-      .parse(req.headers['last-event-id'] ?? (req.query as Record<string, unknown>).after ?? 0);
+    const lastEventId = req.headers['last-event-id'];
+    const after = (req.query as Record<string, unknown>).after;
+    // `after=latest` lets a fresh page skip the workspace history it already
+    // loaded through regular queries; reconnects resume from Last-Event-ID.
+    let cursor =
+      lastEventId === undefined && after === 'latest'
+        ? (
+            sql
+              .prepare('SELECT COALESCE(MAX(id),0) AS id FROM job_events WHERE workspace_id=?')
+              .get(wid) as { id: number }
+          ).id
+        : z.coerce
+            .number()
+            .int()
+            .min(0)
+            .parse(lastEventId ?? after ?? 0);
     reply.hijack();
     streams.add(reply.raw);
     reply.raw.writeHead(200, {

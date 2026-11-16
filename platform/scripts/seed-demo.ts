@@ -71,7 +71,7 @@ export async function seedDemo(): Promise<void> {
         if (!db.sqlite.prepare('SELECT id FROM projects WHERE workspace_id=?').get(space.id))
           core.projects.create(actor, space.id, {
             name: '我的第一个创作',
-            description: '显式演示项目：空白画布，可编辑、保存和导出。未模拟任何AI结果。',
+            description: '给这款精华瓶做一张小红书氛围图，清晨窗边，干净自然。',
             kind: 'image',
           });
         const plans = [

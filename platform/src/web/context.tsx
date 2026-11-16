@@ -88,7 +88,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     if (!workspace?.id) return;
     const refresh = createWorkspaceJobRefresh(query, workspace.id);
     let stream: EventSource | null = null;
-    let cursor = '0';
+    // Page data is loaded by regular queries; the stream only needs later changes.
+    let cursor = 'latest';
     let wasHidden = document.visibilityState === 'hidden';
     const onJob = (event: MessageEvent) => {
       if (/^\d+$/.test(event.lastEventId)) cursor = event.lastEventId;
