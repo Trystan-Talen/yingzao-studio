@@ -1,0 +1,13 @@
+verifyDepsBeforeRun: error
+allowBuilds:
+  better-sqlite3: true
+  esbuild: true
+  sharp: true
+  canvas: false
+minimumReleaseAgeExclude:
+  - fastify@5.12.7
+  - lucide-react@1.56.0
+overrides:
+  fast-uri@3: 3.1.9
+  fast-uri@4: 4.2.3
+  exceljs>uuid: 11.1.1

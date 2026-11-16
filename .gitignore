@@ -1,0 +1,30 @@
+# Dependencies, build output and private runtime data
+node_modules/
+.pnpm-store/
+dist/
+var/
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.pem
+*.key
+*.log
+.DS_Store
+
+# Local delivery archives and third-party investigation material
+*.zip
+/research/
+
+# Browser screenshot containing unrelated tabs and bookmarks
+/reviews/screenshots/watermark-policy-failure.png
+
+# Review evidence media (kept locally, not versioned)
+/reviews/**/*.png
+/reviews/**/*.jpg
+/reviews/**/*.webm
+/reviews/**/*.html
+/_ui-backup-*/

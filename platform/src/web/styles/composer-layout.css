@@ -1,0 +1,185 @@
+/* Shared project-composer layout belongs to Composer, not the landing page.
+   The new composer-studio variant intentionally does not match these rules. */
+.composer-v2 .composer-footer-tools {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.composer-v2 .composer-footer-tools .composer-toolbar {
+  margin: 0;
+  justify-content: start;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.composer-v2 .composer-footer-tools .composer-bottom {
+  margin: 0;
+  order: initial;
+}
+.composer-v2 .composer-footer-tools .composer-bottom .button {
+  font-size: 13px;
+  padding: 8px;
+  min-height: 38px;
+}
+.composer-v2 .composer-footer-tools .composer-settings-toggle {
+  background: var(--field);
+  padding: 9px 12px;
+  border-radius: 9px;
+  min-height: 38px;
+  font-size: 13px;
+}
+.composer-v2 .composer-footer-tools .composer-platform-field select {
+  max-width: 190px;
+  min-height: 38px;
+  font-size: 13px;
+  padding-block: 8px;
+  background-color: var(--field);
+  border-color: transparent;
+  border-radius: 9px;
+}
+.composer-v2 .composer-footer-tools .composer-settings-toggle > span:nth-of-type(2) {
+  display: none;
+}
+.composer.composer-v2 .submit-row {
+  align-items: center;
+  gap: 12px;
+  padding-top: 10px;
+  margin-top: 6px;
+}
+@media (max-width: 1100px) {
+  .composer-v2 .composer-footer-tools .composer-bottom {
+    margin-inline-start: auto;
+  }
+}
+@media (max-width: 700px) {
+  .composer-v2 .composer-footer-tools .composer-toolbar {
+    gap: 6px;
+  }
+  .composer-v2 .composer-footer-tools .composer-platform-field select {
+    max-width: 158px;
+    font-size: 12px;
+  }
+  .composer-v2 .composer-footer-tools .composer-settings-toggle {
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+  .composer-v2 .composer-footer-tools .composer-bottom .button {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  .composer.composer-v2 .submit-row .credit-estimate {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    align-items: start;
+  }
+}
+
+.composer-creation-context {
+  margin-block: 14px;
+  padding-block: 14px;
+  border-block: 1px solid var(--border);
+  min-width: 0;
+}
+.composer-context-heading,
+.composer-context-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.composer-context-heading {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.composer-context-title {
+  margin: 0;
+}
+.composer-context-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+.composer-context-links {
+  font-size: 12px;
+}
+.composer-creation-context > .field-hint {
+  margin-block: 6px 0;
+}
+.composer-creation-context .knowledge-selector details {
+  margin-bottom: 0;
+}
+.composer-creation-context .form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 440px) {
+  .composer-creation-context .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Keep association and thinking controls in the compact footer; details live in a dialog. */
+:root .yz-create .yz-launch {
+  max-width: 1160px;
+}
+.composer-settings-fields .composer-creation-context {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.composer-context-toggle,
+.composer-planning-toggle {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 7px;
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.composer-context-toggle {
+  order: -2;
+}
+.composer-context-toggle[aria-expanded='true'] {
+  border-color: var(--primary);
+  color: var(--text);
+}
+.composer-context-count {
+  color: var(--text);
+  font-size: 11px;
+}
+.composer-planning-toggle {
+  order: -1;
+}
+.composer-planning-toggle input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+}
+.composer-planning-toggle:has(input:checked) {
+  color: var(--text);
+}
+.composer-planning-state {
+  font-size: 11px;
+  color: var(--muted);
+}
+.composer-legacy-replica {
+  margin-block: 0 8px;
+}
+:root .composer[data-purpose='creation'] .composer-settings-model {
+  max-width: 120px;
+}
+@media (min-width: 901px) and (max-width: 1250px) {
+  :root .yz-create .composer[data-purpose='creation'] .submit-row,
+  :root .yz-create .composer[data-purpose='creation'] .composer-footer-tools {
+    flex-wrap: wrap;
+  }
+}
