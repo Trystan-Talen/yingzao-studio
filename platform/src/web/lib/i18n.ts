@@ -5,6 +5,7 @@
 import { CREATIVE_STUDIO_TRANSLATIONS } from './creative-studio-translations';
 import { WORKFLOW_STUDIO_TRANSLATIONS } from './workflow-studio-translations';
 import { RESULT_STUDIO_TRANSLATIONS } from './result-studio-translations';
+import { PLATFORM_SAAS_TRANSLATIONS } from './platform-saas-translations';
 import { STUDIO_NAVIGATION_TRANSLATIONS } from './studio-navigation-translations';
 import { inspirationStudioTranslations } from './inspiration-studio-translations';
 import { ACCOUNT_TRANSLATIONS } from './account-translations';
@@ -36,6 +37,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
   ...RESULT_STUDIO_TRANSLATIONS,
   ...STUDIO_NAVIGATION_TRANSLATIONS,
   ...inspirationStudioTranslations,
+  ...PLATFORM_SAAS_TRANSLATIONS,
   '填写服务地址与密钥后将自动获取模型列表。': {
     en: 'The model list loads automatically after you enter the service URL and API key.',
     ar: 'تُحمّل قائمة النماذج تلقائيًا بعد إدخال عنوان الخدمة ومفتاح الواجهة.',
