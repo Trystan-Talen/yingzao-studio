@@ -23,6 +23,7 @@ import {
 } from '../server/tasks/types';
 import { createOpenaiProvider } from '../server/providers/openai';
 import { createDifyProvider } from '../server/providers/dify';
+import { createStudioProvider } from '../server/providers/studio';
 import { createSeedanceProvider } from '../server/providers/seedance';
 import {
   createNativeProvider,
@@ -97,6 +98,7 @@ export function createWorker(
     dify: createDifyProvider(config.dify),
     seedance: createSeedanceProvider(config.seedance),
     native: createNativeProvider({}),
+    studio: createStudioProvider({}),
     fal: falProvider,
     flyelep: flyelepProvider,
     local: localProvider,
@@ -779,12 +781,28 @@ export function createWorker(
         input.operation === 'video.generate'
           ? services.settings.connections.runtime(i.workspace_id, 'video')
           : undefined;
+      const studioResources =
+        input.providerId === 'studio'
+          ? {
+              text:
+                input.operation === 'text.assist'
+                  ? services.settings.connections.runtime(i.workspace_id, 'text')
+                  : undefined,
+              image:
+                input.operation === 'text.assist'
+                  ? undefined
+                  : services.settings.connections.runtime(i.workspace_id, 'image'),
+            }
+          : undefined;
       const adapter =
         input.providerId === 'native' && !overrides.native
           ? createNativeProvider({ image: imageConnection, video: videoConnection })
-          : adapters[input.providerId];
-      const secret =
-        input.providerId === 'native'
+          : studioResources && !overrides.studio
+            ? createStudioProvider(studioResources)
+            : adapters[input.providerId];
+      const secret = studioResources
+        ? (studioResources.text ?? studioResources.image)?.secret
+        : input.providerId === 'native'
           ? input.operation === 'video.generate'
             ? videoConnection?.secret
             : imageConnection?.secret

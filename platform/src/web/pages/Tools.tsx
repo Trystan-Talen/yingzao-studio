@@ -2,7 +2,6 @@ import { useStudio } from '../context';
 import { restoreToolAssets, type MissingToolAsset } from '../lib/tool-recovery';
 import { t } from '../lib/i18n';
 import { productWarning } from '../lib/product-messages';
-import { AdvancedToolCards, advancedTools } from '../components/AdvancedTools';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -90,22 +89,19 @@ export function Tools() {
   const regular = TOOLS.filter(
     (tool) => (category === '全部' || tool.category === category) && matches(tool),
   );
-  const advanced = advancedTools.filter(
-    (tool) => ['全部', '进阶工作流'].includes(category) && matches(tool),
-  );
   const local = localTools.filter(
     (tool) => ['全部', '本机处理'].includes(category) && matches(tool),
   );
-  const total = regular.length + advanced.length + local.length;
+  const total = regular.length + local.length;
   return (
     <div className="page tools-page">
       <PageHeader
         title={t('创作工具')}
-        description={t('从细节调整到画面重构，为每一步创作提供独立工具。')}
+        description={t('抠图、消除、换背景、扩图、放大、换色、翻译、换装，常用修图一步完成。')}
       />
       <div className="toolbar">
         <div className="category-tabs">
-          {['全部', '编辑', '增强', '复刻', '进阶工作流', '本机处理'].map((value) => (
+          {['全部', '编辑', '增强', '本机处理'].map((value) => (
             <button
               key={value}
               className={category === value ? 'active' : ''}
@@ -142,15 +138,12 @@ export function Tools() {
               <p>{t(tool.description)}</p>
               <div>
                 <Badge>{t(tool.category)}</Badge>
-                <span className={op ? 'tool-connected' : 'muted'}>
-                  {op ? t('已连接') : t('可配置服务')}
-                </span>
+                {!op && <span className="muted">{t('暂未开放')}</span>}
               </div>
             </Link>
           );
         })}
       </div>
-      <AdvancedToolCards tools={advanced} />
       {!!local.length && (
         <section className="section-spaced" aria-label={t('本机工具')}>
           <div className="section-heading">
@@ -240,7 +233,8 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
   const [draftWarnings, setDraftWarnings] = useState<string[]>([]);
   const [provider, setProvider] = useState('');
   const [model, setModel] = useState('');
-  const [ratio, setRatio] = useState('1:1');
+  const [ratio, setRatio] = useState(id === 'image-extend' ? '16:9' : '1:1');
+  const [cutoutBackground, setCutoutBackground] = useState<'#ffffff' | 'transparent'>('#ffffff');
   const [mode, setMode] = useState(id === 'image-fusion' ? 'ai' : 'creative');
   const [scale, setScale] = useState(2);
   const [strength, setStrength] = useState('standard');
@@ -410,7 +404,7 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
     providerId:
       provider ||
       operation?.providerId ||
-      (actualOperation.startsWith('local.') ? 'local' : 'flyelep'),
+      (actualOperation.startsWith('local.') ? 'local' : 'studio'),
     capabilityRevision: capability.revision,
     prompt,
     creationWarnings: draftWarnings,
@@ -447,6 +441,7 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
       keepMusicRhythm,
       sellingPoints,
       price,
+      ...(id === 'image-cutout' ? { background: cutoutBackground } : {}),
       needText: isMotion ? false : needText,
       channel,
       language: languages[0] ?? 'en',
@@ -468,7 +463,7 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
         referenceAuthorized)) &&
     assets.length >= (tool?.minInputs ?? 1) &&
     (!['image-inpaint', 'image-erase'].includes(id) || !!mask) &&
-    (id !== 'model-replace' || references.length === 1) &&
+    (id !== 'model-replace' || references.length <= 1) &&
     (!(operation?.providerId === 'fal' && ['image-erase', 'model-replace'].includes(id)) ||
       (!prompt.trim() && !background)) &&
     (id !== 'image-translate' || languages.length > 0) &&
@@ -713,7 +708,7 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
                 isMotion
                   ? t('动作参考视频')
                   : id === 'model-replace'
-                    ? t('目标模特图')
+                    ? t('目标模特图（可选，不选则使用 AI 模特）')
                     : id === 'product-tagging'
                       ? t('打标样式参考图')
                       : id === 'image-replica'
@@ -735,40 +730,25 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
               }
             />
           )}
-          {id === 'model-replace' && (
-            <AssetPicker
-              kind="image"
-              max={1}
-              value={background ? [background] : []}
-              onChange={(items) => setBackground(items[0] ?? null)}
-              label={t('背景参考（可选）')}
-            />
-          )}
           {['image-erase', 'model-replace'].includes(id) && (
             <Notice>
               {id === 'image-erase'
                 ? t(
-                    '涂画要移除的物体，未涂画区域保留原图像素。图片最多10MiB、宽高8192、6400万像素、长短边比不超过5。',
+                    '涂抹需要处理的区域：不写说明即消除，写了说明则按说明重绘。未涂抹的区域保持原图像素不变。',
                   )
                 : t(
-                    '服装、目标模特与背景分别保存。请使用获授权的素材，服装细节与人物一致性需检查真实结果。',
+                    '上传服装图（平铺、人台或上身均可）。请使用已获授权的人物素材，生成后请检查服装细节。',
                   )}
-              {operation?.providerId === 'fal' &&
-                (id === 'image-erase'
-                  ? t('此消除模型只接受原图与蒙版、最多2500万像素；补充说明请选择OpenAI服务。')
-                  : t('此试衣模型只接受服装与目标模特；使用背景或补充说明请选择OpenAI服务。'))}
             </Notice>
           )}
           <Field
-            label={
-              id === 'product-tagging' || ['image-erase', 'model-replace'].includes(id)
-                ? t('补充说明（可选）')
-                : t('创作说明')
-            }
+            label={id === 'scene-replace' ? t('新场景描述') : t('补充说明（可选）')}
             hint={
-              id === 'image-cutout'
-                ? t('输出保留透明背景。')
-                : t('描述要保留的细节和希望进行的调整。')
+              id === 'scene-replace'
+                ? t('例如：清晨木桌、窗边自然光、浅绿植物点缀。也可只上传场景参考图。')
+                : id === 'image-erase'
+                  ? t('留空表示消除涂抹区域；填写则描述该区域要变成什么。')
+                  : t('需要特别保留或调整的细节。')
             }
           >
             <textarea
@@ -779,7 +759,7 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
               placeholder={t('写下你的想法…')}
             />
           </Field>
-          {(operations.length > 0 || provider) && (
+          {(operations.length > 1 || (provider && !operation)) && (
             <Field label={t('处理服务')}>
               <select
                 value={provider || operation?.providerId || ''}
@@ -796,11 +776,9 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
                 )}
                 {operations.map((item) => (
                   <option value={item.providerId} key={item.providerId}>
-                    {
-                      { openai: 'OpenAI', fal: 'fal.ai', flyelep: 'Flyelep', local: 'Local' }[
-                        item.providerId
-                      ]
-                    }{' '}
+                    {({ studio: t('平台模型'), local: t('本机处理') } as Record<string, string>)[
+                      item.providerId
+                    ] ?? item.providerId}{' '}
                     · {t(item.name)}
                     {item.available ? '' : t(' · 未连接')}
                   </option>
@@ -808,7 +786,7 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
               </select>
             </Field>
           )}
-          {(currentModel || model) && (
+          {operation?.providerId !== 'studio' && (currentModel || model) && (
             <Field label={t('模型')}>
               <select
                 value={model || currentModel?.id || ''}
@@ -847,10 +825,34 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
                   </select>
                 </Field>
               )}
+            {id === 'image-extend' && (
+              <Field label={t('目标画幅')}>
+                <select value={ratio} onChange={(e) => setRatio(e.target.value)}>
+                  {['1:1', '3:4', '4:3', '2:3', '3:2', '9:16', '16:9'].map((value) => (
+                    <option key={value}>{value}</option>
+                  ))}
+                </select>
+              </Field>
+            )}
+            {id === 'image-cutout' && (
+              <Field label={t('输出背景')}>
+                <select
+                  value={cutoutBackground}
+                  onChange={(e) =>
+                    setCutoutBackground(
+                      e.target.value === 'transparent' ? 'transparent' : '#ffffff',
+                    )
+                  }
+                >
+                  <option value="#ffffff">{t('纯白底')}</option>
+                  <option value="transparent">{t('透明底 PNG')}</option>
+                </select>
+              </Field>
+            )}
             {has('scale') && (
               <Field label={t('放大倍数')}>
                 <select value={scale} onChange={(e) => setScale(Number(e.target.value))}>
-                  {[2, 4, 8].map((value) => (
+                  {[2, 4].map((value) => (
                     <option key={value} value={value}>
                       {value}×
                     </option>

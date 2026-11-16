@@ -16,6 +16,7 @@ function normalizeColor(value: string): string {
 }
 export const providerIdSchema = z.enum([
   'native',
+  'studio',
   'local',
   'openai',
   'fal',

@@ -12,7 +12,6 @@ import type { TaskServices } from './service';
 import type { ItemRow } from './types';
 import { canonical, checkScope } from './validation';
 
-const model = 'doubao-seedream-5.0-lite';
 function designId(screenId: string): string {
   const hash = createHash('sha256').update(`detail-page:${screenId}`).digest('hex');
   return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
@@ -23,7 +22,7 @@ export function buildDetailPageInput(confirmation: DetailPageConfirmation): JobI
   const { plan, referenceAssetIds, projectId, planningJobId } = confirmation;
   return jobInputSchema.parse({
     operation: 'image.generate',
-    providerId: 'openai',
+    providerId: 'studio',
     capabilityRevision: confirmation.capabilityRevision,
     projectId,
     referenceAssetIds,
@@ -37,7 +36,6 @@ export function buildDetailPageInput(confirmation: DetailPageConfirmation): JobI
       '这一请求只生成指定的一屏，保持整套版式风格与配色一致，不拼成多屏缩略图。文案仅使用本屏已确认文字。',
     ].join('\n\n'),
     options: {
-      model,
       kind: 'detail',
       count: 1,
       resolution: confirmation.resolution ?? '2K',
@@ -114,7 +112,7 @@ export function validateDetailPageInput(input: JobInput, references: AssetDto[] 
     input.providerId !== expected.providerId ||
     input.prompt !== prompt ||
     input.options.count !== 1 ||
-    input.options.model !== model ||
+    input.options.model !== expected.options.model ||
     input.options.kind !== 'detail' ||
     input.options.ratio !== ratio ||
     input.options.resolution !== expected.options.resolution ||
@@ -155,12 +153,11 @@ export function createDetailPageServices(tasks: TaskServices) {
     const brief = detailPageBriefSchema.parse(raw);
     const input = jobInputSchema.parse({
       operation: 'text.assist',
-      providerId: 'dify',
+      providerId: 'studio',
       capabilityRevision: brief.capabilityRevision,
       prompt: brief.brief,
       projectId: brief.projectId,
       options: {
-        ...(brief.capabilityRevision ? { model: 'kimi-k3' } : {}),
         assistantMode: 'detail-page',
         detailPageScreenCount: brief.screenCount,
         ratio: brief.ratio,
@@ -173,12 +170,6 @@ export function createDetailPageServices(tasks: TaskServices) {
     const confirmation = detailPageConfirmationSchema.parse(raw);
     tasks.core.requireAccess(actor, wid, 'write');
     checkScope(actor, 'jobs:write');
-    if (tasks.config.imageGateway?.model !== model)
-      throw new AppError(
-        503,
-        'DETAIL_PAGE_PROVIDER_UNAVAILABLE',
-        '整套详情页需要已配置的豆包生图服务',
-      );
     for (const id of confirmation.referenceAssetIds) {
       const asset = tasks.core.assets.get(actor, wid, id);
       if (asset.kind !== 'image')

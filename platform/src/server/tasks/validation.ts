@@ -233,8 +233,11 @@ export function validateInput(
           '此消除模型最多2500万像素，请先缩小图片或选择其他服务',
         );
     } else {
-      if (i.referenceAssetIds.length !== 1)
-        throw new AppError(400, 'PERSON_REQUIRED', '模特替换需要且只能选择一张目标模特图');
+      if (
+        i.referenceAssetIds.length > 1 ||
+        (i.providerId !== 'studio' && i.referenceAssetIds.length !== 1)
+      )
+        throw new AppError(400, 'PERSON_REQUIRED', '模特换装最多选择一张目标模特图');
       if (i.maskAssetId || i.brandId || i.characterId)
         throw new AppError(
           400,

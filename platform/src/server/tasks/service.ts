@@ -185,19 +185,10 @@ export function createTaskServices(db: DatabaseContext, core: CoreServices, conf
         );
     }
     if (
-      i.options.assistantMode === 'design-plan' &&
-      (i.operation !== 'text.assist' || i.providerId !== 'openai')
+      ['design-plan', 'detail-page'].includes(i.options.assistantMode) &&
+      (i.operation !== 'text.assist' || i.providerId !== 'studio')
     )
-      throw new AppError(400, 'PLAN_UNSUPPORTED', '结构化设计方案目前需要OpenAI文字服务');
-    if (
-      i.options.assistantMode === 'detail-page' &&
-      (i.operation !== 'text.assist' || i.providerId !== 'dify')
-    )
-      throw new AppError(
-        400,
-        'DETAIL_PLAN_UNSUPPORTED',
-        '详情页策划需要 Dify（工作流编排平台）文字服务',
-      );
+      throw new AppError(400, 'PLAN_UNSUPPORTED', '设计方案与详情页策划使用平台文本模型');
     if (
       i.providerId === 'openai' &&
       i.prompt.length + (i.referenceText?.length || 0) + (i.conversationContext?.length || 0) >

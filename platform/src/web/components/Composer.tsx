@@ -342,7 +342,10 @@ export function Composer({
     ) ?? [];
   const operations =
     capabilities.data?.operations.filter(
-      (op) => op.id === `${kind}.generate` && (!isReplica || op.providerId === 'native'),
+      (op) =>
+        op.id === `${kind}.generate` &&
+        op.providerId !== 'studio' &&
+        (!isReplica || op.providerId === 'native'),
     ) ?? [];
   const {
     operation,

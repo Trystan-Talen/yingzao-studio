@@ -25,8 +25,7 @@ import {
 } from './ui';
 
 type WriterMode = 'ideas' | 'design-plan';
-export const writerRequestLimit = (operation?: Pick<Operation, 'providerId'>) =>
-  operation?.providerId === 'dify' ? 8000 : 12000;
+export const writerRequestLimit = (_operation?: Pick<Operation, 'providerId'>) => 12000;
 const writerModes = [
   { value: 'ideas', label: '创作建议' },
   { value: 'design-plan', label: '完整设计方案' },
@@ -34,8 +33,7 @@ const writerModes = [
 
 export function writerModeAvailability(operations: Operation[], mode: WriterMode) {
   const supported = operations.filter(
-    (operation) =>
-      operation.id === 'text.assist' && (mode === 'ideas' || operation.providerId === 'openai'),
+    (operation) => operation.id === 'text.assist' && operation.providerId === 'studio',
   );
   const available = supported.some((operation) => operation.available);
   const reason = available
@@ -167,10 +165,10 @@ export function AIWriter({
   const requestDescriptionId = useId();
   const input = jobInput({
     operation: 'text.assist',
-    providerId: operation?.providerId ?? 'openai',
+    providerId: operation?.providerId ?? 'studio',
     capabilityRevision: capability.revision,
     prompt: request,
-    assetIds: assets.map((a) => a.id),
+    assetIds: [],
     referenceAssetIds: [],
     ...(projectId ? { projectId } : {}),
     options: { ...technical, model: operation?.models[0]?.id, assistantMode },
@@ -227,9 +225,6 @@ export function AIWriter({
           </select>
         </Field>
       )}
-      {projectId && operation?.providerId === 'openai' && (
-        <p className="field-hint">{t('会参考本项目最近的创作对话，最多 8 条、6000 字符。')}</p>
-      )}
       {history.data && (
         <Pagination
           page={historyPage}
@@ -265,31 +260,8 @@ export function AIWriter({
           </span>
         )}
       </Field>
-      <Field label={t('文案服务')}>
-        <select
-          value={operation?.providerId ?? ''}
-          disabled={!capabilitiesReady || !modeAvailability.available}
-          onChange={(e) => setProvider(e.target.value)}
-        >
-          {!operations.length && <option value="">{t('当前模式没有可用的文案服务')}</option>}
-          {operations.map((op) => (
-            <option key={op.providerId} value={op.providerId} disabled={!op.available}>
-              {op.providerId} · {op.models[0]?.name ?? op.name}
-              {op.available ? '' : t('（未连接）')}
-            </option>
-          ))}
-        </select>
-      </Field>
-      {operation?.providerId === 'dify' && !!assets.length ? (
-        <Notice tone="warning">{t('当前创作策划仅处理文字，请先在创作框移除附件后生成。')}</Notice>
-      ) : (
-        !!assets.length && (
-          <p className="field-hint">
-            {t('同时参考当前选择的')}
-            {assets.length}
-            {t('份素材。')}
-          </p>
-        )
+      {!!assets.length && (
+        <p className="field-hint">{t('AI 帮写只根据文字需求生成，不读取所选素材的画面内容。')}</p>
       )}
       {entitlements.data && (
         <p className="field-hint">
@@ -310,8 +282,7 @@ export function AIWriter({
           capability.canGenerate &&
           modeAvailability.available &&
           !!request.trim() &&
-          !requestTooLong &&
-          !(operation?.providerId === 'dify' && assets.length > 0)
+          !requestTooLong
         }
         label={assistantMode === 'design-plan' ? t('生成设计方案') : t('生成创作建议')}
         onCreated={(job) => setJobId(job.id)}

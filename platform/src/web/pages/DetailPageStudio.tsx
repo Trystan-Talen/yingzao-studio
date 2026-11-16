@@ -158,10 +158,10 @@ function DetailPageWorkspace({ routeProjectId }: { routeProjectId?: string }) {
   const refresh = useRefresh();
   const caps = useApi<Capabilities>('/capabilities');
   const planningOperation = caps.data?.operations.find(
-    (operation) => operation.id === 'text.assist' && operation.providerId === 'dify',
+    (operation) => operation.id === 'text.assist' && operation.providerId === 'studio',
   );
   const imageOperation = caps.data?.operations.find(
-    (operation) => operation.id === 'image.generate' && operation.providerId === 'openai',
+    (operation) => operation.id === 'image.generate' && operation.providerId === 'studio',
   );
   const planningCapability = useModelCapability({
     operation: planningOperation,
@@ -555,7 +555,7 @@ function DetailPageWorkspace({ routeProjectId }: { routeProjectId?: string }) {
   }
   const planningInput = jobInput({
     operation: 'text.assist',
-    providerId: 'dify',
+    providerId: 'studio',
     capabilityRevision: planningCapability.revision,
     prompt: draft.brief,
     assetIds: [],
@@ -571,7 +571,7 @@ function DetailPageWorkspace({ routeProjectId }: { routeProjectId?: string }) {
   });
   const generationInput = jobInput({
     operation: 'image.generate',
-    providerId: 'openai',
+    providerId: 'studio',
     capabilityRevision: imageCapability.revision,
     prompt: draft.plan?.productName || draft.brief,
     assetIds: [],

@@ -1,6 +1,5 @@
-import { SEEDREAM_SIZE_PRESETS, seedanceModel } from '../providers/documented-models';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
-import { PROVIDERS, TOOLS, IMAGE_RATIOS, type ProviderId } from '../../contracts/catalog';
+import { PROVIDERS, RETIRED_PROVIDER_IDS, TOOLS, type ProviderId } from '../../contracts/catalog';
 import type {
   CapabilitiesDto,
   ProviderSettingDto,
@@ -12,8 +11,6 @@ import type { DatabaseContext } from '../db/connection';
 import type { Actor } from '../../contracts/core';
 import { AppError } from '../errors';
 import { hasFfmpeg, hasFfprobe } from '../providers/local';
-import { FAL_REFERENCE_MODELS } from '../providers/fal-reference';
-import { FAL_MOTION_MODELS } from '../providers/fal-motion';
 import { validateSeedanceInput } from '../providers/seedance';
 import { validateImageGatewayInput } from '../providers/openai';
 import { ProviderError } from './types';
@@ -32,29 +29,6 @@ interface Setting {
   enabled: number;
   updated_at: string;
 }
-const imageModels = [
-  {
-    id: 'gpt-image-2.5-flare',
-    name: 'GPT Image 2.5 Flare',
-    ratios: [...IMAGE_RATIOS],
-    resolutions: ['1K', '2K'],
-    durations: [],
-  },
-  {
-    id: 'gpt-image-2.5-sunburst',
-    name: 'GPT Image 2.5 Sunburst',
-    ratios: [...IMAGE_RATIOS],
-    resolutions: ['1K', '2K'],
-    durations: [],
-  },
-  {
-    id: 'gpt-image-2',
-    name: 'GPT Image 2',
-    ratios: [...IMAGE_RATIOS],
-    resolutions: ['1K', '2K'],
-    durations: [],
-  },
-];
 export const OPENAI_OPERATIONS = [
   'image-erase',
   'model-replace',
@@ -120,7 +94,7 @@ export function createSettingsService(db: DatabaseContext, config: AppConfig) {
       .get(wid, id) as Setting | undefined;
   }
   function secret(wid: string, id: ProviderId): string | undefined {
-    if (id === 'local' || id === 'native') return undefined;
+    if (id === 'local' || id === 'native' || id === 'studio') return undefined;
     const row = get(wid, id);
     if (row?.enabled === 0) return undefined;
     return row?.encrypted_secret
@@ -128,27 +102,29 @@ export function createSettingsService(db: DatabaseContext, config: AppConfig) {
       : config.environmentSecrets[id] || undefined;
   }
   function list(wid: string): ProviderSettingDto[] {
-    return PROVIDERS.filter((p) => p.id !== 'local' && p.id !== 'native').map((p) => {
-      const row = get(wid, p.id);
-      const value = secret(wid, p.id);
-      return {
-        providerId: p.id,
-        name:
-          p.id === 'openai' && config.imageGateway?.model === 'doubao-seedream-5.0-lite'
-            ? 'Seedream（豆包生图）'
-            : p.name,
-        configured: Boolean(value),
-        enabled: row?.enabled !== 0,
-        keyHint: row?.key_hint || (value ? `…${value.slice(-4)}` : null),
-        source: row?.encrypted_secret
-          ? 'workspace'
-          : config.environmentSecrets[p.id]
-            ? 'environment'
-            : 'none',
-        updatedAt: row?.updated_at || null,
-        liveVerified: false,
-      };
-    });
+    return PROVIDERS.filter((p) => p.id !== 'local' && p.id !== 'native' && p.id !== 'studio').map(
+      (p) => {
+        const row = get(wid, p.id);
+        const value = secret(wid, p.id);
+        return {
+          providerId: p.id,
+          name:
+            p.id === 'openai' && config.imageGateway?.model === 'doubao-seedream-5.0-lite'
+              ? 'Seedream（豆包生图）'
+              : p.name,
+          configured: Boolean(value),
+          enabled: row?.enabled !== 0,
+          keyHint: row?.key_hint || (value ? `…${value.slice(-4)}` : null),
+          source: row?.encrypted_secret
+            ? 'workspace'
+            : config.environmentSecrets[p.id]
+              ? 'environment'
+              : 'none',
+          updatedAt: row?.updated_at || null,
+          liveVerified: false,
+        };
+      },
+    );
   }
   function update(
     wid: string,
@@ -200,7 +176,12 @@ export function createSettingsService(db: DatabaseContext, config: AppConfig) {
           ? 'Seedream（豆包生图）'
           : p.name,
       configured:
-        p.id === 'local' || (p.id === 'native' ? Boolean(image) : Boolean(secret(wid, p.id))),
+        p.id === 'local' ||
+        (p.id === 'native' || p.id === 'studio'
+          ? Boolean(image)
+          : RETIRED_PROVIDER_IDS.includes(p.id)
+            ? false
+            : Boolean(secret(wid, p.id))),
     }));
     const operations: OperationCapability[] = [];
     const add = (
@@ -294,125 +275,48 @@ export function createSettingsService(db: DatabaseContext, config: AppConfig) {
         if (operation.id === 'video.generate') operation.fixedCredits = 8;
       }
     }
-    add(
-      'media.import',
-      'tikhub',
-      [],
-      0,
-      'request',
-      ffmpeg ? null : '本机未检测到 FFmpeg（媒体处理工具）',
-    );
+    // Platform model: AI writing, detail-page planning/screens and the image tools.
+    const studioImageReason = image ? null : '平台图片模型暂未开放，请联系平台管理员';
+    const studioImageModel = image ? [nativeImageModel(image.model, image.protocol)] : [];
     add(
       'text.assist',
-      'dify',
-      [{ id: 'kimi-k3', name: 'Kimi · 创作策划', ratios: [], resolutions: [], durations: [] }],
+      'studio',
+      text
+        ? [{ id: text.model, name: '平台文本模型', ratios: [], resolutions: [], durations: [] }]
+        : [],
       2,
       'request',
+      text ? null : '平台文本模型暂未开放，请联系平台管理员',
     );
-    add('video.generate', 'seedance', [seedanceModel(config.seedance?.model)], 5, 'second');
-    for (const id of config.imageGateway ? ['image.generate'] : OPENAI_OPERATIONS)
+    add('image.generate', 'studio', studioImageModel, 8, 'image', studioImageReason);
+    const toolPrices: Record<string, number> = {
+      'image-cutout': 4,
+      'image-erase': 6,
+      'scene-replace': 8,
+      'image-extend': 8,
+      'image-upscale': 4,
+      'product-recolor': 6,
+      'image-translate': 8,
+      'model-replace': 8,
+    };
+    for (const tool of TOOLS)
       add(
-        id,
-        'openai',
-        id === 'text.assist' || id === 'image.ocr'
-          ? [
-              {
-                id: 'gpt-4.1-mini',
-                name: 'GPT-4.1 mini',
-                ratios: [],
-                resolutions: [],
-                durations: [],
-              },
-            ]
-          : config.imageGateway
-            ? [
-                {
-                  id: config.imageGateway.model,
-                  name:
-                    config.imageGateway.model === 'doubao-seedream-5.0-lite'
-                      ? 'Seedream 5.0 Lite（豆包生图）'
-                      : 'GPT Image 2',
-                  ratios:
-                    config.imageGateway.model === 'doubao-seedream-5.0-lite'
-                      ? Object.keys(SEEDREAM_SIZE_PRESETS['2K']!)
-                      : ['1:1'],
-                  resolutions:
-                    config.imageGateway.model === 'doubao-seedream-5.0-lite'
-                      ? Object.keys(SEEDREAM_SIZE_PRESETS)
-                      : ['1K'],
-                  durations: [],
-                },
-              ]
-            : imageModels,
-        id === 'text.assist' ? 2 : 8,
-        id === 'text.assist' ? 'request' : 'image',
+        tool.id,
+        'studio',
+        // Tools keep each source's own framing and pick the size per request.
+        [
+          {
+            id: image?.model ?? 'platform',
+            name: '平台图片模型',
+            ratios: [],
+            resolutions: [],
+            durations: [],
+          },
+        ],
+        toolPrices[tool.id] ?? 8,
+        'image',
+        studioImageReason,
       );
-    for (const id of FLYELEP_OPERATIONS)
-      add(id, 'flyelep', [
-        {
-          id: '9',
-          name: 'Flyelep Image 2',
-          ratios: [...IMAGE_RATIOS].filter((r) => r !== 'auto'),
-          resolutions: ['1K'],
-          durations: [],
-        },
-      ]);
-    add(
-      'video.generate',
-      'fal',
-      [
-        {
-          id: 'wan-2.6',
-          audio: {
-            mode: 'background-music',
-            note: 'MP3/WAV、3–30秒、不超过15MB；长于视频只使用前段，短于视频剩余静音。不是声音克隆或逐拍同步。',
-          },
-          name: 'Wan 2.6',
-          ratios: ['16:9', '9:16', '1:1', '4:3', '3:4'],
-          resolutions: ['720p', '1080p'],
-          durations: [5, 10, 15],
-          textOverlay: {
-            mode: 'prompt-guidance',
-            note: '画面文案与语言仅作为提示词指引，不能保证文字、语言或排版准确；当前没有逐字字幕合成能力。',
-          },
-        },
-        ...FAL_REFERENCE_MODELS,
-      ],
-      5,
-      'second',
-    );
-    add(
-      'image-cutout',
-      'fal',
-      [{ id: 'birefnet', name: 'BiRefNet', ratios: [], resolutions: [], durations: [] }],
-      4,
-    );
-    add(
-      'image-erase',
-      'fal',
-      [{ id: 'bria-eraser', name: 'Bria · 蒙版消除', ratios: [], resolutions: [], durations: [] }],
-      4,
-    );
-    add(
-      'model-replace',
-      'fal',
-      [
-        {
-          id: 'virtual-try-on',
-          name: '虚拟试衣 · 服装与目标人物',
-          ratios: ['1:1', '16:9', '9:16', '4:3', '3:4'],
-          resolutions: [],
-          durations: [],
-        },
-      ],
-      8,
-    );
-    add(
-      'image-upscale',
-      'fal',
-      [{ id: 'aura-sr', name: 'AuraSR · 4倍', ratios: [], resolutions: [], durations: [] }],
-      6,
-    );
     for (const id of ['local.resize', 'local.convert', 'local.stitch'])
       add(
         id,
@@ -427,102 +331,6 @@ export function createSettingsService(db: DatabaseContext, config: AppConfig) {
       [{ id: 'ffmpeg', name: 'FFmpeg', ratios: [], resolutions: [], durations: [] }],
       0,
       'request',
-      ffmpeg ? null : '本机未检测到 FFmpeg',
-    );
-    add(
-      'video.motion-replica',
-      'fal',
-      FAL_MOTION_MODELS,
-      5,
-      'second',
-      ffmpeg ? null : '本机未检测到 FFmpeg',
-    );
-    for (const id of ['video-replica', 'video.edit'])
-      add(
-        id,
-        'fal',
-        [
-          {
-            id: 'kling-o1-edit',
-            name: 'Kling O1 · 参考视频编辑',
-            ratios: [],
-            resolutions: [],
-            durations: [],
-          },
-        ],
-        5,
-        'second',
-        ffmpeg ? null : '本机未检测到 FFmpeg',
-      );
-    add(
-      'image.layers',
-      'fal',
-      [{ id: 'qwen-layered', name: 'Qwen · 4层拆分', ratios: [], resolutions: [], durations: [] }],
-      12,
-      'request',
-    );
-    add(
-      'video.extend',
-      'fal',
-      [
-        {
-          id: 'ltx-2.3-extend',
-          name: 'LTX 2.3 · 视频延长',
-          ratios: [],
-          resolutions: [],
-          durations: Array.from({ length: 19 }, (_, n) => n + 2),
-        },
-      ],
-      5,
-      'second',
-      ffmpeg ? null : '本机未检测到 FFmpeg',
-    );
-    add(
-      'video.upscale',
-      'fal',
-      [
-        {
-          id: 'realesrgan-video',
-          name: 'RealESRGAN · 视频超清',
-          ratios: [],
-          resolutions: [],
-          durations: [],
-        },
-      ],
-      2,
-      'second',
-      ffmpeg ? null : '本机未检测到 FFmpeg',
-    );
-    add(
-      'video.translate',
-      'fal',
-      [
-        {
-          id: 'heygen-v2',
-          name: 'HeyGen v2 · 口播翻译',
-          ratios: [],
-          resolutions: [],
-          durations: [],
-        },
-      ],
-      4,
-      'second',
-      ffmpeg ? null : '本机未检测到 FFmpeg',
-    );
-    add(
-      'video.erase-subtitles',
-      'fal',
-      [
-        {
-          id: 'bria-short-text-erase',
-          name: 'Bria · 短片文字区域擦除',
-          ratios: [],
-          resolutions: [],
-          durations: [],
-        },
-      ],
-      4,
-      'second',
       ffmpeg ? null : '本机未检测到 FFmpeg',
     );
     return { providers, operations };
