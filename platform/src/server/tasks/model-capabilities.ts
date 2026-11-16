@@ -263,6 +263,13 @@ export function createModelCapabilityService(config: AppConfig, dependencies: De
       if (parts[0] === wid && parts[1] === provider) cache.delete(key);
     }
   }
+  /** Platform-wide model changes affect every tenant's cached capabilities. */
+  function invalidateAll(provider: ProviderId) {
+    for (const key of cache.keys()) {
+      const parts = JSON.parse(key) as string[];
+      if (parts[1] === provider) cache.delete(key);
+    }
+  }
   async function query(wid: string, input: ModelCapabilityQuery): Promise<ModelCapabilitiesDto> {
     const operation = dependencies
       .capabilities(wid)
@@ -432,5 +439,5 @@ export function createModelCapabilityService(config: AppConfig, dependencies: De
     }
     return dto;
   }
-  return { query, validate, invalidate };
+  return { query, validate, invalidate, invalidateAll };
 }

@@ -28,6 +28,7 @@ import { registerBackgroundReviewRoutes } from './background-review-routes';
 import { createDetailPageServices } from './detail-pages';
 import { addDetailPageToArchive } from './detail-page-export';
 import { AppError } from '../errors';
+import { isInstallationOwner } from '../core/installation-owner';
 import type { TaskServices } from './service';
 import { checkScope } from './validation';
 import { now, type ItemRow } from './types';
@@ -63,6 +64,13 @@ export async function registerTaskRoutes(app: FastifyInstance, s: TaskServices) 
     if (scope) checkScope(actor, scope);
     return { actor, wid };
   }
+  /** Model services are shared by every tenant; only the platform operator configures them. */
+  async function platformAccess(req: FastifyRequest): Promise<{ actor: Actor; wid: string }> {
+    const result = await access(req, 'read');
+    if (result.actor.authType !== 'session' || !isInstallationOwner(s.db, result.actor.userId))
+      throw new AppError(403, 'PLATFORM_ADMIN_REQUIRED', '只有平台管理员可以管理模型服务');
+    return result;
+  }
   const response = (data: unknown) => ({ data });
   registerDetailPageRoutes(app, s, access);
   registerCreativeBriefRoutes(app, s, access);
@@ -97,7 +105,7 @@ export async function registerTaskRoutes(app: FastifyInstance, s: TaskServices) 
     return response(page(s.settings.list(wid)));
   });
   app.get('/api/v1/model-connections', async (req, reply) => {
-    const { wid } = await access(req, 'manage');
+    const { wid } = await platformAccess(req);
     reply.header('Cache-Control', 'private, no-store');
     return response(page(s.settings.connections.list(wid)));
   });
@@ -105,7 +113,7 @@ export async function registerTaskRoutes(app: FastifyInstance, s: TaskServices) 
     '/api/v1/model-connections',
     { schema: { body: modelConnectionInputSchema } },
     async (req, reply) => {
-      const { actor, wid } = await access(req, 'manage');
+      const { actor, wid } = await platformAccess(req);
       const input = modelConnectionInputSchema.parse(req.body);
       const result = s.transaction(() => {
         const saved = s.settings.connections.update(wid, input);
@@ -121,7 +129,7 @@ export async function registerTaskRoutes(app: FastifyInstance, s: TaskServices) 
             enabled: input.enabled,
           },
         );
-        s.settings.modelCapabilities.invalidate(wid, 'native');
+        s.settings.modelCapabilities.invalidateAll('native');
         return saved;
       });
       reply.header('Cache-Control', 'private, no-store');
@@ -135,12 +143,11 @@ export async function registerTaskRoutes(app: FastifyInstance, s: TaskServices) 
       config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
     },
     async (req, reply) => {
-      const { actor, wid } = await access(req, 'manage');
+      const { wid } = await platformAccess(req);
       const result = await s.settings.connections.previewModels(
         wid,
         modelDiscoveryInputSchema.parse(req.body),
       );
-      core.requireAccess(actor, wid, 'manage');
       reply.header('Cache-Control', 'private, no-store');
       return response(result);
     },
@@ -152,7 +159,7 @@ export async function registerTaskRoutes(app: FastifyInstance, s: TaskServices) 
       config: { rateLimit: { max: 12, timeWindow: '1 minute' } },
     },
     async (req, reply) => {
-      const { actor, wid } = await access(req, 'manage');
+      const { wid } = await platformAccess(req);
       const { kind } = z.object({ kind: modelConnectionKindSchema }).parse(req.params);
       const { resourceId } = z
         .object({
@@ -164,7 +171,6 @@ export async function registerTaskRoutes(app: FastifyInstance, s: TaskServices) 
         .strict()
         .parse(req.body ?? {});
       const result = await s.settings.connections.refreshModels(wid, kind, resourceId);
-      core.requireAccess(actor, wid, 'manage');
       reply.header('Cache-Control', 'private, no-store');
       return response(result);
     },

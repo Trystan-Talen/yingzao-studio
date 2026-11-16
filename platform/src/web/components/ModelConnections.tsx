@@ -79,14 +79,15 @@ function makeDraft(connection: ModelConnectionDto): Draft {
 }
 
 export function ModelConnections() {
-  const { isAdmin, workspace } = useStudio();
+  const { session, workspace } = useStudio();
+  const isAdmin = !!session?.platformAdmin;
   const connections = useApi<Page<ModelConnectionDto>>('/model-connections', isAdmin);
   if (!isAdmin)
     return (
       <Empty
         icon={<KeyRound size={32} />}
-        title={t('模型配置由空间管理员管理')}
-        description={t('需要接入或更换模型时，请联系当前空间的创建者或管理员。')}
+        title={t('模型服务由平台统一提供')}
+        description={t('创作时直接使用平台模型，按积分计费，无需自行配置。')}
       />
     );
   if (connections.isLoading) return <Loading />;

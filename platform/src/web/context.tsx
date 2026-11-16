@@ -18,6 +18,7 @@ interface Session {
   user: UserDto;
   workspaces: WorkspaceDto[];
   activeWorkspaceId: string | null;
+  platformAdmin?: boolean;
 }
 interface StudioContextValue {
   session: Session | null;

@@ -1,3 +1,4 @@
+import { modelScope } from '../core/platform-scope';
 import {
   createCipheriv,
   createDecipheriv,
@@ -69,6 +70,7 @@ export function modelConnectionsRevision(
   operation: string,
   planningMode?: 'assisted' | 'direct',
 ): string {
+  const scope = modelScope(db, wid);
   const required =
     operation === 'text.assist'
       ? ['text']
@@ -85,7 +87,7 @@ export function modelConnectionsRevision(
               .prepare(
                 'SELECT revision,enabled FROM model_connections WHERE workspace_id=? AND kind=?',
               )
-              .get(wid, kind) as { revision: string; enabled: number } | undefined;
+              .get(scope, kind) as { revision: string; enabled: number } | undefined;
             return [kind, saved?.revision || null, saved?.enabled || 0];
           }),
       ),
@@ -269,22 +271,24 @@ export function createModelConnectionsService(
       );
     }
   }
+  // Every tenant reads and the operator writes the shared platform connections.
+  const scope = (wid: string) => modelScope(db, wid);
   function row(wid: string, kind: ModelConnectionKind) {
     return sql
       .prepare('SELECT * FROM model_connections WHERE workspace_id=? AND kind=?')
-      .get(wid, kind) as ConnectionRow | undefined;
+      .get(scope(wid), kind) as ConnectionRow | undefined;
   }
   function resourceRow(wid: string, kind: ModelConnectionKind, id: string) {
     return sql
       .prepare('SELECT * FROM model_connection_resources WHERE workspace_id=? AND kind=? AND id=?')
-      .get(wid, kind, id) as ResourceRow | undefined;
+      .get(scope(wid), kind, id) as ResourceRow | undefined;
   }
   function resources(wid: string, kind: ModelConnectionKind) {
     return sql
       .prepare(
         'SELECT * FROM model_connection_resources WHERE workspace_id=? AND kind=? ORDER BY priority,id',
       )
-      .all(wid, kind) as ResourceRow[];
+      .all(scope(wid), kind) as ResourceRow[];
   }
   function dto(kind: ModelConnectionKind, saved?: ConnectionRow): ModelConnectionDto {
     const status = saved?.discovery_status || 'never';
@@ -360,7 +364,8 @@ export function createModelConnectionsService(
   function revision(wid: string, operation: string, planningMode?: 'assisted' | 'direct'): string {
     return modelConnectionsRevision(db, wid, operation, planningMode);
   }
-  function update(wid: string, raw: ModelConnectionInput) {
+  function update(tenant: string, raw: ModelConnectionInput) {
+    const wid = scope(tenant);
     const input = modelConnectionInputSchema.parse(raw);
     const url = connectionUrl(input);
     const baseUrl = url.href.replace(/\/$/, '');
@@ -507,7 +512,8 @@ export function createModelConnectionsService(
         : messages[status],
     };
   }
-  async function refreshModels(wid: string, kind: ModelConnectionKind, resourceId?: string) {
+  async function refreshModels(tenant: string, kind: ModelConnectionKind, resourceId?: string) {
+    const wid = scope(tenant);
     const saved = resourceId ? resourceRow(wid, kind, resourceId) : row(wid, kind);
     if (!saved?.encrypted_secret)
       throw new AppError(400, 'MODEL_CONNECTION_MISSING', '请先保存服务地址与密钥。');

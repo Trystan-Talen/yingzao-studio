@@ -34,6 +34,8 @@ export interface AuthResult {
   user: UserDto;
   workspaces: WorkspaceDto[];
   activeWorkspaceId: string | null;
+  /** The installation operator manages platform-wide model services. */
+  platformAdmin: boolean;
 }
 export class AuthService {
   constructor(private c: CoreContext) {}
@@ -83,7 +85,11 @@ export class AuthService {
     const activeWorkspaceId = workspaces.some((w) => w.id === row.active_workspace_id)
       ? str(row, 'active_workspace_id')
       : (workspaces[0]?.id ?? null);
-    return { user: this.user(row), workspaces, activeWorkspaceId };
+    const platformAdmin = !!this.c.get(
+      'SELECT 1 FROM installation_owner WHERE singleton=1 AND user_id=?',
+      actor.userId,
+    );
+    return { user: this.user(row), workspaces, activeWorkspaceId, platformAdmin };
   }
   createWorkspace(
     userId: string,

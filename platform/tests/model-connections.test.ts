@@ -577,3 +577,37 @@ describe('read-only model discovery', () => {
     });
   });
 });
+
+describe('platform-wide model services', () => {
+  it('serves the operator configuration to every tenant and keeps configuration operator-only', async () => {
+    expect((await request('PUT', '/model-connections', input())).statusCode).toBe(200);
+    const tenant = await instance.services.core.auth.register({
+      email: 'tenant-merchant@example.local',
+      password: 'TenantFixture2026!',
+      displayName: '商家',
+    });
+    const tenantRequest = (method: 'GET' | 'PUT', path: string, payload?: object) =>
+      instance.app.inject({
+        method,
+        url: `/api/v1${path}`,
+        headers: {
+          cookie: `studio_session=${tenant.sessionToken}`,
+          origin: config.publicOrigin,
+          'x-workspace-id': tenant.workspace.id,
+        },
+        ...(payload ? { payload } : {}),
+      });
+    const denied = await tenantRequest('GET', '/model-connections');
+    expect(denied.statusCode).toBe(403);
+    expect(denied.json().error.code).toBe('PLATFORM_ADMIN_REQUIRED');
+    expect((await tenantRequest('PUT', '/model-connections', input())).statusCode).toBe(403);
+    const connections = instance.services.settings.connections;
+    expect(connections.runtime(tenant.workspace.id, 'text')?.secret).toBe(input().secret);
+    expect(connections.revision(tenant.workspace.id, 'text.assist')).toBe(
+      connections.revision(wid, 'text.assist'),
+    );
+    const me = await tenantRequest('GET', '/auth/me');
+    expect(me.json().data.platformAdmin).toBe(false);
+    expect((await request('GET', '/auth/me')).json().data.platformAdmin).toBe(true);
+  });
+});
