@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { createApp } from '../src/server/app';
 import type { AppConfig } from '../src/server/config';
 
@@ -149,5 +150,60 @@ describe('platform admin console', () => {
       .json()
       .data.items.map((item: { action: string }) => item.action);
     expect(actions).toEqual(expect.arrayContaining(['account.disabled', 'account.enabled']));
+  });
+
+  it('releases a held job back to the merchant and hides provider internals from them', async () => {
+    const { db, credits } = instance.services;
+    const sql = db.sqlite;
+    await call('POST', `/api/v1/admin/users/${merchant.id}/credits`, operatorCookie, {
+      amount: 20,
+      reason: '核对流程测试积分',
+    });
+    const wid = (
+      sql
+        .prepare("SELECT id FROM workspaces WHERE created_by=? AND kind='personal'")
+        .get(merchant.id) as { id: string }
+    ).id;
+    const jobId = randomUUID(),
+      itemId = randomUUID(),
+      at = new Date().toISOString();
+    sql
+      .prepare(
+        "INSERT INTO jobs(id,workspace_id,user_id,operation,provider_id,prompt,input_json,input_hash,request_id,pricing_version,status,stage,requested_credits,settled_credits,created_at,updated_at) VALUES(?,?,?,'image-cutout','studio','','{}','fixture',?,'fixture','reconciliation_required','等待平台核对结果',8,0,?,?)",
+      )
+      .run(jobId, wid, merchant.id, randomUUID(), at, at);
+    sql
+      .prepare(
+        "INSERT INTO job_items(id,job_id,workspace_id,user_id,item_index,input_json,status,phase,credits,next_attempt_at,created_at,updated_at) VALUES(?,?,?,?,0,'{}','reconciliation_required','polling',8,?,?,?)",
+      )
+      .run(itemId, jobId, wid, merchant.id, at, at, at);
+    credits.reserve(wid, merchant.id, 8, jobId, itemId);
+    expect(credits.account(wid)).toMatchObject({ balance: 20, reserved: 8 });
+
+    const merchantHeaders = { 'x-workspace-id': wid };
+    const logs = await instance.app.inject({
+      method: 'GET',
+      url: `/api/v1/jobs/${jobId}/execution-logs`,
+      headers: { origin: config.publicOrigin, cookie: merchant.cookie, ...merchantHeaders },
+    });
+    expect(logs.statusCode).toBe(403);
+
+    const denied = await call('POST', `/api/v1/admin/jobs/${jobId}/release`, merchant.cookie, {
+      reason: '商家自己释放积分',
+    });
+    expect(denied.statusCode).toBe(403);
+    const released = await call('POST', `/api/v1/admin/jobs/${jobId}/release`, operatorCookie, {
+      reason: '服务商后台查询无此任务产出',
+    });
+    expect(released.statusCode, released.body).toBe(200);
+    expect(released.json().data).toEqual({ jobId, released: 1 });
+    expect(credits.account(wid)).toMatchObject({ balance: 20, reserved: 0 });
+    expect(sql.prepare('SELECT status FROM jobs WHERE id=?').get(jobId)).toEqual({
+      status: 'failed',
+    });
+    const again = await call('POST', `/api/v1/admin/jobs/${jobId}/release`, operatorCookie, {
+      reason: '重复提交同一核对',
+    });
+    expect(again.json().error.code).toBe('RECONCILIATION_STATE');
   });
 });

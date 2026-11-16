@@ -67,7 +67,10 @@ export function createServices(
   const passwordRecovery = createPasswordRecoveryService(db, config);
   const identities = createIdentityAuthService(db, core, config, identityOptions);
   core.business.setBilling(billing);
-  const platformAdmin = createPlatformAdminService(db);
+  const platformAdmin = createPlatformAdminService(db, {
+    credits: tasks.credits,
+    refresh: tasks.refresh,
+  });
   return {
     ...tasks,
     billing,

@@ -45,6 +45,11 @@ export async function registerPlatformAdminRoutes(
     await operator(req);
     return { data: service.jobs(req.query) };
   });
+  app.post('/api/v1/admin/jobs/:id/release', async (req) => {
+    const actor = await operator(req);
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    return { data: service.releaseReconciliation(actor.userId, id, req.body) };
+  });
   app.get('/api/v1/admin/audit', async (req) => {
     await operator(req);
     return { data: service.auditLog(req.query) };

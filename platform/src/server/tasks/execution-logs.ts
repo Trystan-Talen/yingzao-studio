@@ -1,3 +1,5 @@
+import { AppError } from '../errors';
+import { isInstallationOwner } from '../core/installation-owner';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Actor, Permission } from '../../contracts/core';
@@ -64,6 +66,9 @@ export function getTaskExecutionLogs(
   pageSize = 30,
 ): TaskExecutionLogsDto {
   s.core.requireAccess(actor, wid, 'manage');
+  // Upstream resources and request IDs are platform internals, not merchant data.
+  if (!isInstallationOwner(s.db, actor.userId))
+    throw new AppError(403, 'PLATFORM_ADMIN_REQUIRED', '执行日志仅平台管理员可见');
   const job = s.get(actor, wid, jobId);
   const sql = s.db.sqlite;
   const items = sql

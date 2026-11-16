@@ -73,3 +73,9 @@
   max-width: 320px;
   color: var(--muted);
 }
+.admin-modal-note {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}

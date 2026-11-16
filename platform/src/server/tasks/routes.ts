@@ -414,6 +414,9 @@ export async function registerTaskRoutes(app: FastifyInstance, s: TaskServices) 
     },
     async (req) => {
       const { actor, wid } = await access(req, 'manage');
+      // Merchants cannot see provider records; only the platform operator may attest results.
+      if (!isInstallationOwner(s.db, actor.userId))
+        throw new AppError(403, 'PLATFORM_ADMIN_REQUIRED', '待核对任务由平台统一处理');
       const jobId = idParams.parse(req.params).id;
       s.get(actor, wid, jobId);
       const b = req.body as {

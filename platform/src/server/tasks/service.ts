@@ -872,7 +872,7 @@ export function createTaskServices(db: DatabaseContext, core: CoreServices, conf
       partial: '部分完成',
       failed: '处理失败',
       cancelled: '已取消',
-      reconciliation_required: '需要核对服务商结果',
+      reconciliation_required: '等待平台核对结果',
     };
     const error = rows.find((r) => r.error_message)?.error_message || null;
     const settled = (

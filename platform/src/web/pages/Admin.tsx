@@ -4,6 +4,7 @@ import { ShieldCheck } from 'lucide-react';
 import { dateTime, post, put, qs, useApi, useRefresh, type Page } from '../lib/api';
 import { t } from '../lib/i18n';
 import { useStudio } from '../context';
+import { operationName } from '../lib/tasks';
 import {
   Badge,
   Button,
@@ -77,6 +78,21 @@ const jobStatus: Record<string, { label: string; tone: 'neutral' | 'green' | 'or
   failed: { label: '失败', tone: 'red' },
   cancelled: { label: '已取消', tone: 'neutral' },
   reconciliation_required: { label: '需要核对', tone: 'orange' },
+};
+
+const auditActions: Record<string, string> = {
+  'credits.granted': '发放积分',
+  'credits.extend': '延长积分有效期',
+  'credits.restore': '恢复封存积分',
+  'account.disabled': '停用账户',
+  'account.enabled': '恢复账户',
+  'job.reconcile.release': '判定未产出并释放积分',
+  'catalog.import-official': '导入套餐目录',
+  'referral.program-configured': '配置推荐奖励',
+  'referral.channel-permission': '推荐渠道权限',
+  'entitlements.defaults-configured': '配置默认权益',
+  'billing.risks-manually-resolved': '解除支付风险',
+  'support.appeal-resolved': '处理申诉',
 };
 
 /** Operator console. The server enforces access; the page only hides itself from others. */
@@ -365,6 +381,7 @@ function JobsPanel() {
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
   const jobs = useApi<Page<AdminJob>>(`/admin/jobs${qs({ status, page })}`, true, 15_000);
+  const [releasing, setReleasing] = useState<AdminJob | null>(null);
   return (
     <>
       <div className="admin-toolbar">
@@ -401,6 +418,7 @@ function JobsPanel() {
                 <th>{t('状态')}</th>
                 <th className="is-number">{t('积分')}</th>
                 <th>{t('错误信息')}</th>
+                <th />
               </tr>
             </thead>
             <tbody>
@@ -414,8 +432,8 @@ function JobsPanel() {
                       <small>{job.workspaceName}</small>
                     </td>
                     <td>
-                      {job.operation}
-                      <small>{job.providerId}</small>
+                      {operationName(job.operation)}
+                      <small>{job.operation}</small>
                     </td>
                     <td>
                       <Badge tone={state.tone}>{t(state.label)}</Badge>
@@ -424,6 +442,13 @@ function JobsPanel() {
                       {job.settledCredits}/{job.requestedCredits}
                     </td>
                     <td className="admin-error">{job.errorMessage ?? ''}</td>
+                    <td className="admin-row-actions">
+                      {job.status === 'reconciliation_required' && (
+                        <Button variant="ghost" onClick={() => setReleasing(job)}>
+                          {t('判定未产出')}
+                        </Button>
+                      )}
+                    </td>
                   </tr>
                 );
               })}
@@ -437,7 +462,62 @@ function JobsPanel() {
           />
         </div>
       )}
+      <ReleaseJobModal job={releasing} onClose={() => setReleasing(null)} />
     </>
+  );
+}
+
+/** Unknown provider outcome resolved in the merchant's favour: nothing produced, nothing charged. */
+function ReleaseJobModal({ job, onClose }: { job: AdminJob | null; onClose: () => void }) {
+  const [reason, setReason] = useState('');
+  const action = useAction();
+  const refresh = useRefresh();
+  const valid = reason.trim().length >= 6;
+  return (
+    <Modal
+      open={!!job}
+      onClose={() => !action.busy && onClose()}
+      title={t('判定未产出并释放积分')}
+      description={job ? `${job.userEmail} · ${operationName(job.operation)}` : ''}
+    >
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!job || !valid) return;
+          void action
+            .run(
+              () => post(`/admin/jobs/${job.id}/release`, { reason: reason.trim() }),
+              '已释放该任务的预留积分。',
+            )
+            .then((result) => {
+              if (!result) return;
+              setReason('');
+              void refresh();
+              onClose();
+            });
+        }}
+      >
+        <p className="admin-modal-note">
+          {t(
+            '请先在模型服务商后台确认该请求没有产出。确认后待核对条目记为失败，商家预留的积分全部退回，商家可重新生成。',
+          )}
+        </p>
+        <Field
+          label={t('核对依据')}
+          hint={t('至少 6 个字，例如服务商查询结果，会记录在操作记录中。')}
+        >
+          <textarea rows={3} value={reason} onChange={(event) => setReason(event.target.value)} />
+        </Field>
+        <div className="modal-actions">
+          <Button type="button" variant="secondary" onClick={onClose} disabled={action.busy}>
+            {t('取消')}
+          </Button>
+          <Button type="submit" busy={action.busy} disabled={!valid}>
+            {t('确认释放')}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -463,7 +543,7 @@ function AuditPanel() {
             <tr key={entry.id}>
               <td>{dateTime(entry.createdAt)}</td>
               <td>{entry.actorEmail}</td>
-              <td>{entry.action}</td>
+              <td>{t(auditActions[entry.action] ?? entry.action)}</td>
               <td>{entry.reason}</td>
             </tr>
           ))}

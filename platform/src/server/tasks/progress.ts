@@ -74,7 +74,7 @@ export function currentJobStage(items: ItemRow[], fallback: string): string {
     item.phase === 'polling' &&
     !item.recovery_failures &&
     fallback &&
-    !['准备素材', '正在处理', '等待处理', '需要核对服务商结果'].includes(fallback)
+    !['准备素材', '正在处理', '等待处理', '等待平台核对结果'].includes(fallback)
   )
     return fallback;
   return taskStage(item);

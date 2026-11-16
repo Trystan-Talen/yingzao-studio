@@ -42,7 +42,15 @@ export const adminAccountStatusSchema = z
   .object({ disabled: z.boolean(), reason: z.string().trim().min(6).max(500) })
   .strict();
 
-export function createPlatformAdminService(db: DatabaseContext) {
+export const adminReleaseSchema = z.object({ reason: z.string().trim().min(6).max(500) }).strict();
+
+/** Task hooks the console needs; kept narrow so the service stays testable. */
+export interface AdminTaskHooks {
+  credits: ReturnType<typeof createCreditService>;
+  refresh: (jobId: string) => void;
+}
+
+export function createPlatformAdminService(db: DatabaseContext, tasks?: AdminTaskHooks) {
   const sql = db.sqlite;
   const credits = createCreditService(db);
   const billing = createBillingAdmin(db);
@@ -227,6 +235,67 @@ export function createPlatformAdminService(db: DatabaseContext) {
     return { items, total, page: query.page, pageSize: query.pageSize };
   }
 
-  return { overview, users, grantCredits, setAccountStatus, jobs, auditLog };
+  /**
+   * Close items whose provider outcome is unknown as "not produced": the merchant's
+   * reservation is released in full. Successful recoveries with real files are still
+   * reconciled inside the workspace by an operator who is a member there.
+   */
+  function releaseReconciliation(actorId: string, jobId: string, raw: unknown) {
+    requireOperator(actorId);
+    if (!tasks) throw new AppError(503, 'TASKS_UNAVAILABLE', '任务服务暂不可用');
+    const { reason } = adminReleaseSchema.parse(raw);
+    return sql
+      .transaction(() => {
+        const items = sql
+          .prepare(
+            "SELECT id,workspace_id,user_id,credits,billing_channel FROM job_items WHERE job_id=? AND status='reconciliation_required' ORDER BY item_index",
+          )
+          .all(jobId) as {
+          id: string;
+          workspace_id: string;
+          user_id: string;
+          credits: number;
+          billing_channel: 'web' | 'api';
+        }[];
+        if (!items.length)
+          throw new AppError(409, 'RECONCILIATION_STATE', '该任务没有待核对的条目');
+        const at = new Date().toISOString();
+        for (const item of items) {
+          sql
+            .prepare(
+              "UPDATE job_items SET status='failed',phase='done',lease_owner=NULL,lease_until=NULL,error_message=?,updated_at=? WHERE id=?",
+            )
+            .run('平台已核对：本次未产出结果，预留积分已全部释放。', at, item.id);
+          tasks.credits
+            .forChannel(item.billing_channel)
+            .finish(
+              item.workspace_id,
+              item.user_id,
+              item.credits,
+              jobId,
+              item.id,
+              false,
+              '平台核对未产出，释放预留',
+            );
+        }
+        tasks.refresh(jobId);
+        audit(actorId, 'job.reconcile.release', reason, {
+          jobId,
+          itemIds: items.map((item) => item.id),
+        });
+        return { jobId, released: items.length };
+      })
+      .immediate();
+  }
+
+  return {
+    overview,
+    users,
+    grantCredits,
+    setAccountStatus,
+    jobs,
+    auditLog,
+    releaseReconciliation,
+  };
 }
 export type PlatformAdminService = ReturnType<typeof createPlatformAdminService>;

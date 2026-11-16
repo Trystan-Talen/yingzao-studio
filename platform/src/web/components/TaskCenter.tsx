@@ -73,6 +73,8 @@ export function JobCard({
   compact?: boolean;
 }) {
   const { isAdmin, session, canEdit } = useStudio();
+  // Provider logs and result attestation belong to the platform operator, not merchants.
+  const canInspect = isAdmin && !!session?.platformAdmin;
   const action = useAction();
   const refresh = useRefresh();
   const [detail, setDetail] = useState(false);
@@ -169,7 +171,7 @@ export function JobCard({
           <span>{t('沿用原任务，不会再次生成')}</span>
         </div>
       )}
-      {job.status === 'reconciliation_required' && !presentation.canResume && isAdmin && (
+      {job.status === 'reconciliation_required' && !presentation.canResume && canInspect && (
         <div className="result-recovery-action">
           <TaskReconcile job={job} />
         </div>
@@ -386,7 +388,7 @@ export function JobCard({
           <Button variant="ghost" onClick={() => setDetail(true)}>
             {t(plans.size ? '查看设计方案' : '参数与详情')}
           </Button>
-          {isAdmin && (
+          {canInspect && (
             <Button variant="ghost" onClick={() => setLogsOpen(true)}>
               {t('执行日志')}
             </Button>
@@ -408,7 +410,7 @@ export function JobCard({
           )}
         </div>
       </div>
-      {isAdmin && (
+      {canInspect && (
         <Modal
           open={logsOpen}
           onClose={() => setLogsOpen(false)}
@@ -438,8 +440,12 @@ export function JobCard({
           )}
           {job.status === 'reconciliation_required' && !presentation.canResume && (
             <Notice tone="warning">
-              {t('服务请求结果尚未确认。系统会保留积分等待核对，避免重复生成和重复扣费。')}
-              {isAdmin && <TaskReconcile job={job} />}
+              {t(
+                canInspect
+                  ? '服务请求结果尚未确认。系统会保留积分等待核对，避免重复生成和重复扣费。'
+                  : '生成结果正在由平台核对，期间不会重复生成或重复扣费；如未产出，预留积分会全部退回。',
+              )}
+              {canInspect && <TaskReconcile job={job} />}
             </Notice>
           )}
           {job.outputAssets.map((asset) => (
