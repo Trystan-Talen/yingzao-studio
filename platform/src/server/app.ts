@@ -120,7 +120,10 @@ export async function createApp(
       : false,
     bodyLimit: 2 * 1024 * 1024,
     requestTimeout: 120000,
-    trustProxy: false,
+    trustProxy:
+      typeof config.trustProxy === 'number'
+        ? (_address: string, hop: number) => hop < (config.trustProxy as number)
+        : (config.trustProxy ?? false),
   });
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);

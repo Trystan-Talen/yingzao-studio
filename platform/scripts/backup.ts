@@ -82,4 +82,6 @@ export async function backup(
   }
 }
 if (import.meta.url === pathToFileURL(resolve(process.argv[1] ?? '')).href)
-  console.info(`完整备份已保存：${await backup(loadConfig())}（含解密密钥，请妥善保管）`);
+  console.info(
+    `完整备份已保存：${await backup(loadConfig(), process.argv[2] ? resolve(process.argv[2]) : undefined)}（含解密密钥，请妥善保管）`,
+  );

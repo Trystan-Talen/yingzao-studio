@@ -28,3 +28,6 @@ var/
 /reviews/**/*.webm
 /reviews/**/*.html
 /_ui-backup-*/
+!.env.production.example
+/platform/deploy/backups/
+/platform/deploy/.env

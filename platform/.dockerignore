@@ -1,0 +1,12 @@
+node_modules
+dist
+var
+playwright-report
+test-results
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite-*
+*.log
+.DS_Store

@@ -134,12 +134,21 @@ export class AuthService {
       role: 'owner',
     });
   }
+  /**
+   * `operatorSetup` is for the server-side CLI only (`pnpm create-operator`): it may
+   * create the very first account on an installation whose public origin is not local.
+   */
   async register(
     raw: unknown,
+    options: { operatorSetup?: boolean } = {},
   ): Promise<{ user: UserDto; workspace: WorkspaceDto; sessionToken: string }> {
     const input = RegisterInputSchema.parse(raw),
       passwordHash = await hashPassword(input.password);
-    return this.registerVerifiedProfile({ ...input, passwordHash });
+    return this.registerVerifiedProfile({
+      ...input,
+      passwordHash,
+      operatorSetup: options.operatorSetup === true,
+    });
   }
   // Trusted authentication adapters only. User input still passes the registration schema;
   // passwordHash is derived locally, never accepted from an HTTP request.
@@ -149,8 +158,9 @@ export class AuthService {
     passwordHash: string;
     inviteToken?: string;
     referralCode?: string;
+    operatorSetup?: boolean;
   }): { user: UserDto; workspace: WorkspaceDto; sessionToken: string } {
-    const { passwordHash, ...profile } = raw;
+    const { passwordHash, operatorSetup, ...profile } = raw;
     const input = RegisterInputSchema.parse({
       ...profile,
       password: 'AdapterInputValidation2026!',
@@ -169,7 +179,15 @@ export class AuthService {
       const referral = input.referralCode
         ? new ReferralService(this.c).lookupCode(input.referralCode)
         : null;
-      if (!invite && !referral?.registrationEnabled && !this.status().registrationEnabled)
+      const status = this.status();
+      if (operatorSetup && !status.setupRequired)
+        throw new AppError(409, 'OPERATOR_EXISTS', '平台管理员已存在');
+      if (
+        !invite &&
+        !referral?.registrationEnabled &&
+        !(operatorSetup && status.setupRequired) &&
+        !status.registrationEnabled
+      )
         throw new AppError(403, 'REGISTRATION_CLOSED', '公开注册已关闭，请使用有效团队邀请');
       if (this.c.get('SELECT id FROM users WHERE email=?', email))
         throw new AppError(409, 'EMAIL_EXISTS', '此邮箱已注册，请登录接受邀请');

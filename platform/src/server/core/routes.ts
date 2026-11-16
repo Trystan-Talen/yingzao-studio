@@ -94,9 +94,13 @@ export async function registerCoreRoutes(app: FastifyInstance, core: CoreService
       config: { rateLimit: { max: 10, timeWindow: '1 hour' } },
     },
     async (req, reply) => {
+      // The first operator is created on the machine itself. A request relayed by
+      // a proxy is never "local", even when the proxy runs on the same host.
       if (
         core.auth.status().setupRequired &&
-        !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.ip)
+        (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.ip) ||
+          req.headers['x-forwarded-for'] !== undefined ||
+          req.headers.forwarded !== undefined)
       )
         throw new AppError(403, 'LOCAL_SETUP_ONLY', '首次账户必须从本机创建');
       const { sessionToken, ...result } = await core.auth.register(req.body);

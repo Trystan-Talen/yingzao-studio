@@ -24,6 +24,17 @@ const schema = z.object({
   PUBLIC_REGISTRATION: z.enum(['true', 'false']).default('false'),
   SIGNUP_TRIAL_CREDITS: z.coerce.number().int().min(0).max(100000).default(40),
   SIGNUP_TRIAL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+  /**
+   * Reverse proxies whose X-Forwarded-For is trusted: "false" (direct exposure),
+   * "loopback" (nginx/caddy on the same host), "uniquelocal" (Docker network),
+   * a hop count, or comma-separated addresses/CIDRs. "true" is refused: it would
+   * let any client choose its own address.
+   */
+  TRUST_PROXY: z
+    .string()
+    .trim()
+    .default('false')
+    .refine((value) => value !== 'true', 'TRUST_PROXY=true trusts every client; name the proxy'),
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(4),
   PROVIDER_CONCURRENCY: z.coerce.number().int().min(1).max(256).default(8),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -69,6 +80,8 @@ export interface AppConfig {
   demoMode: boolean;
   /** Anyone may sign up with an email address (SaaS). Requires SMTP in production. */
   publicRegistration?: boolean;
+  /** Fastify trustProxy: which upstream proxies may report the client address. */
+  trustProxy?: false | number | string[];
   /** Credits granted once after a new account verifies its email, and their validity. */
   signupTrial?: { credits: number; days: number };
   /** Items one worker process executes at once (model calls are mostly network waits). */
@@ -161,6 +174,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     sessionSecret: c.SESSION_SECRET || fallback,
     encryptionKey: c.ENCRYPTION_KEY || fallback,
     isProduction: production,
+    trustProxy: trustProxy(c.TRUST_PROXY),
     demoMode: demo,
     publicRegistration: c.PUBLIC_REGISTRATION === 'true',
     signupTrial: { credits: c.SIGNUP_TRIAL_CREDITS, days: c.SIGNUP_TRIAL_DAYS },
@@ -191,4 +205,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       opacity: c.EXPORT_WATERMARK_OPACITY,
     }),
   };
+}
+
+function trustProxy(value: string): false | number | string[] {
+  if (value === 'false' || value === '') return false;
+  if (/^[0-9]+$/.test(value)) return Number(value);
+  return value
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
 }

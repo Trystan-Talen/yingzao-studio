@@ -1,0 +1,49 @@
+# Single-host production: Caddy (HTTPS) → api, plus the job worker.
+# Usage: see deploy/README.md. All state lives in the `data` volume.
+name: yingzao
+
+x-app: &app
+  build:
+    context: ..
+    dockerfile: Dockerfile
+  image: yingzao-studio:latest
+  env_file: .env.production
+  environment:
+    TRUST_PROXY: uniquelocal
+  volumes:
+    - data:/data
+    - ./backups:/backups
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: '20m', max-file: '5' }
+
+services:
+  api:
+    <<: *app
+    expose: ['4310']
+
+  worker:
+    <<: *app
+    command: ['node', 'dist/runtime/worker/main.js']
+    healthcheck: { disable: true }
+    depends_on:
+      api: { condition: service_healthy }
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ['80:80', '443:443', '443:443/udp']
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?set SITE_DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  data:
+  caddy-data:
+  caddy-config:

@@ -22,7 +22,8 @@
     "quality:check": "tsx scripts/quality.ts",
     "quality:release": "tsx scripts/quality.ts --release",
     "test:e2e": "tsx scripts/e2e.ts",
-    "build": "vite build && tsup src/server/main.ts src/worker/main.ts --format esm --platform node --target node22 --out-dir dist/runtime --sourcemap --clean && tsx scripts/copy-local-matting.ts",
+    "build": "vite build && tsup src/server/main.ts src/worker/main.ts --format esm --platform node --target node22 --out-dir dist/runtime --sourcemap --clean && tsx scripts/copy-local-matting.ts && pnpm build:ops",
+    "build:ops": "tsup scripts/migrate.ts scripts/backup.ts scripts/restore.ts scripts/health.ts scripts/create-operator.ts scripts/create-redemption.ts scripts/commerce-admin.ts scripts/mail-outbox-admin.ts --format esm --platform node --target node22 --out-dir dist/runtime/ops --sourcemap",
     "start": "node dist/runtime/server/main.js",
     "start:worker": "node dist/runtime/worker/main.js",
     "backup": "tsx scripts/backup.ts",
@@ -30,6 +31,7 @@
     "verify:runtime": "tsx scripts/verify-runtime.ts",
     "restore": "tsx scripts/restore.ts",
     "create-redemption": "tsx scripts/create-redemption.ts",
+    "create-operator": "tsx scripts/create-operator.ts",
     "dev:demo": "DEMO_MODE=true tsx scripts/dev.ts",
     "seed-demo-assets": "tsx scripts/seed-demo-assets.ts",
     "dev:experience": "tsx scripts/preview-experience.ts"
