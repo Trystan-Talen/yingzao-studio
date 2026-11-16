@@ -354,6 +354,9 @@ export function Composer({
   } = resolveModelSelection(operations, operationKey, model);
   const modelSelectionMissing =
     !!capabilities.data && !!(operationKey || model) && (!operation || !selectedModel);
+  // The platform manages models: a draft that names a retired model adopts the current one.
+  const adoptableModel =
+    modelSelectionMissing && operation && replacementModel && canEdit ? replacementModel.id : '';
   function selectGenerationModel(operationId: string, providerId: string, modelId: string) {
     if (
       operation?.id === operationId &&
@@ -366,6 +369,11 @@ export function Composer({
     setOperationKey(`${operationId}:${providerId}`);
     setModel(modelId);
   }
+  useEffect(() => {
+    if (adoptableModel && operation && !preparationSubmissionLocked)
+      selectGenerationModel(operation.id, operation.providerId, adoptableModel);
+    // Adopt once per retired selection.
+  }, [adoptableModel]);
   const modelCapability = useModelCapability({
     operation,
     model: selectedModel,
@@ -587,11 +595,17 @@ export function Composer({
       (!acceptsFirstLast && referenceMode === 'first-last'));
   const textModeIssue = currentModel?.textOverlay?.mode === 'unsupported' && needText;
   const directModeUnsupported = isReplica || multiple;
+  const planningUnavailable = operation?.planningAvailable === false;
+  // Without a platform text model, generate directly instead of blocking the user.
+  useEffect(() => {
+    if (planningUnavailable && !directModeUnsupported && planningMode === 'assisted' && canEdit)
+      setPlanningMode('direct');
+  }, [planningUnavailable, directModeUnsupported, planningMode, canEdit]);
   const planningIssue =
     planningMode === 'direct' && directModeUnsupported
       ? t('参考复刻与分组物料需要思考模式，请开启后继续。')
-      : planningMode !== 'direct' && operation?.planningAvailable === false
-        ? t('思考模式需要文本模型。可关闭思考直接生成，或前往模型配置。')
+      : planningMode !== 'direct' && planningUnavailable
+        ? t('思考模式暂不可用，已为你改为直接生成。')
         : null;
   const selectionIssue =
     (multiple && productId
@@ -1529,8 +1543,13 @@ export function Composer({
           aria-label={t('思考模式')}
           checked={planningMode === 'assisted'}
           disabled={
-            !canEdit || preparationSubmissionLocked || creativeBrief.busy || creativeBrief.locked
+            !canEdit ||
+            preparationSubmissionLocked ||
+            creativeBrief.busy ||
+            creativeBrief.locked ||
+            (planningUnavailable && !directModeUnsupported)
           }
+          title={planningUnavailable ? t('平台文本模型暂未开放，思考模式不可用') : undefined}
           onChange={(event) => setPlanningMode(event.target.checked ? 'assisted' : 'direct')}
         />
         <span>{t('思考')}</span>
@@ -2126,12 +2145,7 @@ export function Composer({
           </p>
         )}
         <div className="creative-prompt-surface">{promptEditor}</div>
-        {planningIssue && (
-          <Notice tone="warning">
-            {planningIssue}{' '}
-            {planningMode !== 'direct' && <Link to="/settings?tab=models">{t('模型配置')}</Link>}
-          </Notice>
-        )}
+        {planningIssue && <Notice tone="warning">{planningIssue}</Notice>}
         {!!productIssue && !contextExpanded && (
           <Notice tone="warning">
             {t('关联资料需要核对，请打开关联配置。')}
@@ -2187,7 +2201,7 @@ export function Composer({
           </div>
         </Modal>
 
-        {modelSelectionMissing && (
+        {modelSelectionMissing && !adoptableModel && (
           <section aria-label={t('模型选择需要更新')}>
             <Notice tone="warning">
               <strong>{t('模型配置已更新，草稿中的模型已不可用。')}</strong>

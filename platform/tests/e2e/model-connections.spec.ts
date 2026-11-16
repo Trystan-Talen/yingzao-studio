@@ -118,7 +118,7 @@ test('saved text and image connections enable home generation without a page rel
   expectNoGenerationRecords(studio, attempted);
 });
 
-test('an image-only connection explains the missing text model and recovers through settings', async ({
+test('an image-only platform configuration turns thinking off and generates directly', async ({
   page,
   studio,
 }) => {
@@ -129,34 +129,23 @@ test('an image-only connection explains the missing text model and recovers thro
     studio.services.settings.connections.runtime(account.workspace.id, 'text'),
   ).toBeUndefined();
   const composer = await openHomeWithoutReload(page);
-  await expect(composer.getByRole('button', { name: '生成图片', exact: true })).toBeDisabled();
-  const missingConfiguration = composer
-    .locator('.notice')
-    .filter({ hasText: '思考模式需要文本模型' });
-  await expect(missingConfiguration).toBeVisible();
-  const configure = missingConfiguration.getByRole('link', { name: '模型配置', exact: true });
-  await expect(configure).toBeVisible();
-  await expect(configure).toHaveAttribute('href', '/settings?tab=models');
+  const thinking = composer.getByRole('switch', { name: '思考模式', exact: true });
+  await expect(thinking).not.toBeChecked();
+  await expect(thinking).toBeDisabled();
+  await expect(composer.getByRole('button', { name: '生成图片', exact: true })).toBeEnabled();
   await page.screenshot({
-    path: join(studio.folder, 'image-only-home-missing-planner.png'),
+    path: join(studio.folder, 'image-only-home-direct.png'),
     fullPage: true,
   });
-  await composer.getByRole('switch', { name: '思考模式', exact: true }).uncheck();
-  await expect(composer.getByRole('button', { name: '生成图片', exact: true })).toBeEnabled();
-  await page.reload();
-  await expect(composer.getByRole('switch', { name: '思考模式', exact: true })).not.toBeChecked();
-  await expect(composer.getByRole('button', { name: '生成图片', exact: true })).toBeEnabled();
-  await composer.getByRole('switch', { name: '思考模式', exact: true }).check();
-  await expect(composer.getByRole('button', { name: '生成图片', exact: true })).toBeDisabled();
-  await configure.click();
-  await expect(page.getByRole('heading', { name: '连接创作模型' })).toBeVisible();
+  await page.goto(`${studio.origin}/settings?tab=models`);
   await saveCreationConnection(page, 'text');
   await openHomeWithoutReload(page);
+  await expect(thinking).toBeEnabled();
   await expect(composer.getByRole('button', { name: '生成图片', exact: true })).toBeEnabled();
   expectNoGenerationRecords(studio, attempted);
 });
 
-test('a saved draft keeps its prompt and reference when explicitly adopting a changed image model', async ({
+test('a saved draft keeps its prompt and reference and adopts the changed platform image model', async ({
   page,
   studio,
 }) => {
@@ -196,7 +185,7 @@ test('a saved draft keeps its prompt and reference when explicitly adopting a ch
     .getByRole('dialog', { name: mobile ? '导航' : '更多', exact: true })
     .getByRole('link', { name: '设置', exact: true })
     .click();
-  await page.getByRole('button', { name: '模型配置', exact: true }).click();
+  await page.getByRole('button', { name: '平台模型服务', exact: true }).click();
   await saveCreationConnection(page, 'image');
   expect(studio.services.settings.connections.runtime(account.workspace.id, 'image')).toMatchObject(
     {
@@ -207,28 +196,8 @@ test('a saved draft keeps its prompt and reference when explicitly adopting a ch
   await page.locator('a[aria-label="映造 · 创作"]:visible').first().click();
 
   const recovery = composer.getByRole('region', { name: '模型选择需要更新', exact: true });
-  await expect(recovery).toBeVisible();
-  await expect(recovery).toContainText('模型配置已更新，草稿中的模型已不可用。');
-  await expect(composer.getByRole('button', { name: '生成图片', exact: true })).toBeDisabled();
-  await expect(prompt).toHaveValue(originalPrompt);
-  await expect.poll(readSelection).toEqual({
-    model: oldModel,
-    prompt: originalPrompt,
-    assetIds: originalAssets,
-  });
-  await page.screenshot({
-    path: join(studio.folder, 'changed-model-draft-recovery.png'),
-    fullPage: true,
-  });
-  await recovery
-    .getByRole('button', { name: '使用已配置模型（gpt-image-2）', exact: true })
-    .click();
-  const settings = page.getByRole('dialog', { name: '创作设置', exact: true });
-  await expect(settings).toBeVisible();
-  await expect(settings.getByRole('combobox', { name: '生成模型', exact: true })).toHaveValue(
-    'image.generate|native|gpt-image-2',
-  );
-  await settings.getByRole('button', { name: '完成', exact: true }).click();
+  // The platform now serves gpt-image-2; the draft adopts it without a blocking warning.
+  await expect(recovery).toHaveCount(0);
   await expect(composer.getByRole('button', { name: '生成图片', exact: true })).toBeEnabled();
   await expect(prompt).toHaveValue(originalPrompt);
   await expect(picker.locator('.asset-chip')).toContainText('botanical-serum.webp');
@@ -252,19 +221,14 @@ test('a saved draft keeps its prompt and reference when explicitly adopting a ch
 test.describe('demo model connection guidance', () => {
   test.use({ experienceProviders: true, recoveryEnabled: false, smsEnabled: false });
 
-  test('saved connections retain the demo restriction and explain how to use real mode', async ({
+  test('demo mode explains labelled samples and keeps generation available', async ({
     page,
     studio,
   }) => {
     const account = await openConnections(page, studio);
-    const attempted = await forbidGenerationRequests(page);
     const guidance = page.getByRole('region', { name: '演示模式生成说明', exact: true });
     await expect(guidance).toBeVisible();
-    await saveCreationConnection(page, 'text');
-    await saveCreationConnection(page, 'image');
-    await expect(guidance).toContainText('演示模式不调用自定义模型，请在正式模式配置并生成');
-    await expect(guidance).toContainText('真实生成模式使用独立的账号、模型配置与数据');
-    await expect(guidance).toContainText('请联系管理员提供正式模式入口。');
+    await expect(guidance).toContainText('演示样例');
     const capabilities = await page.request.get(`${studio.origin}/api/v1/capabilities`, {
       headers: { 'x-workspace-id': account.workspace.id },
     });
@@ -273,21 +237,12 @@ test.describe('demo model connection guidance', () => {
       id: string;
       providerId: string;
       available: boolean;
-      reason: string;
     }[];
     expect(
       operations.find(
         (operation) => operation.id === 'image.generate' && operation.providerId === 'native',
       ),
-    ).toMatchObject({
-      available: false,
-      reason: '演示模式不调用自定义模型，请在正式模式配置并生成',
-    });
-    await page.screenshot({
-      path: join(studio.folder, 'configured-demo-real-mode-guidance.png'),
-      fullPage: true,
-    });
-    expectNoGenerationRecords(studio, attempted);
+    ).toMatchObject({ available: true });
   });
 });
 
