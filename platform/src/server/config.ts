@@ -2,7 +2,7 @@ import 'dotenv/config';
 import { z } from 'zod';
 import { resolve, join } from 'node:path';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { readSmtpConfig, type SmtpConfig } from './notifications/config';
 import { readSupportConfig } from './support-config';
 import type { SupportChannelsDto } from '../contracts/support';
@@ -171,7 +171,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     storageDir: resolve(c.STORAGE_DIR || (demo ? 'var/demo-media' : 'var/media')),
     mediaDnsMode: c.MEDIA_DNS_MODE,
     mediaDownloadTimeoutMs: c.MEDIA_DOWNLOAD_TIMEOUT_MS,
-    sessionSecret: c.SESSION_SECRET || fallback,
+    // Local installs share one generated key; give sessions their own derived secret so a
+    // leaked cookie-signing secret never equals the data-encryption key.
+    sessionSecret:
+      c.SESSION_SECRET || createHmac('sha256', fallback).update('session-secret').digest('hex'),
     encryptionKey: c.ENCRYPTION_KEY || fallback,
     isProduction: production,
     trustProxy: trustProxy(c.TRUST_PROXY),
