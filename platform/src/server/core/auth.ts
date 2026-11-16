@@ -258,6 +258,8 @@ export class AuthService {
     const valid = await matches(input.password, row ? str(row, 'password_hash') : fallback);
     if (!row || !valid || row.local_password_enabled === 0)
       throw new AppError(401, 'INVALID_CREDENTIALS', '邮箱或密码错误');
+    if (row.disabled_at)
+      throw new AppError(403, 'ACCOUNT_DISABLED', '账户已停用，如有疑问请联系客服');
     const actor: Actor = {
       userId: str(row, 'id'),
       authType: 'session',
@@ -301,7 +303,7 @@ export class AuthService {
     if (authorization) {
       if (!authorization.startsWith('Bearer ')) return null;
       const row = this.c.get(
-        'SELECT * FROM api_keys WHERE token_hash=? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>?)',
+        'SELECT k.* FROM api_keys k JOIN users u ON u.id=k.created_by WHERE k.token_hash=? AND k.revoked_at IS NULL AND (k.expires_at IS NULL OR k.expires_at>?) AND u.disabled_at IS NULL',
         hash(authorization.slice(7)),
         now(),
       );
@@ -324,7 +326,7 @@ export class AuthService {
     const raw = request.cookies?.studio_session;
     if (!raw) return null;
     const row = this.c.get(
-      'SELECT * FROM sessions WHERE token_hash=? AND revoked_at IS NULL AND expires_at>?',
+      'SELECT s.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>? AND u.disabled_at IS NULL',
       hash(raw),
       now(),
     );

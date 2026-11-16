@@ -42,7 +42,7 @@ test('explains in model settings that the text service is needed only for thinki
   studio,
 }) => {
   await openDarkFlow(page, studio);
-  await page.goto(`${studio.origin}/settings?tab=models`);
+  await page.goto(`${studio.origin}/admin?tab=models`);
   await expect(
     page.getByText('图片生成需启用图片服务；视频生成还需视频服务。开启思考模式时才需要文本规划。', {
       exact: true,

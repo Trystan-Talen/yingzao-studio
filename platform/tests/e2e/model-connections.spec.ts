@@ -35,7 +35,7 @@ async function openConnections(page: Page, studio: Studio) {
       },
     }),
   );
-  await page.goto(`${studio.origin}/settings?tab=models`);
+  await page.goto(`${studio.origin}/admin?tab=models`);
   await expect(page.getByRole('heading', { name: '连接创作模型' })).toBeVisible();
   return account;
 }
@@ -137,7 +137,7 @@ test('an image-only platform configuration turns thinking off and generates dire
     path: join(studio.folder, 'image-only-home-direct.png'),
     fullPage: true,
   });
-  await page.goto(`${studio.origin}/settings?tab=models`);
+  await page.goto(`${studio.origin}/admin?tab=models`);
   await saveCreationConnection(page, 'text');
   await openHomeWithoutReload(page);
   await expect(thinking).toBeEnabled();
@@ -183,9 +183,9 @@ test('a saved draft keeps its prompt and reference and adopts the changed platfo
   ).click();
   await page
     .getByRole('dialog', { name: mobile ? '导航' : '更多', exact: true })
-    .getByRole('link', { name: '设置', exact: true })
+    .getByRole('link', { name: '平台后台', exact: true })
     .click();
-  await page.getByRole('button', { name: '平台模型服务', exact: true }).click();
+  await page.getByRole('button', { name: '模型服务', exact: true }).click();
   await saveCreationConnection(page, 'image');
   expect(studio.services.settings.connections.runtime(account.workspace.id, 'image')).toMatchObject(
     {

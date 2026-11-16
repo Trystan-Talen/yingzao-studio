@@ -57,6 +57,7 @@ const Settings = lazy(() =>
 const Support = lazy(() =>
   import('./pages/Support').then((module) => ({ default: module.Support })),
 );
+const Admin = lazy(() => import('./pages/Admin').then((module) => ({ default: module.Admin })));
 const VerifyEmail = lazy(() =>
   import('./pages/VerifyEmail').then((module) => ({ default: module.VerifyEmail })),
 );
@@ -142,6 +143,7 @@ export function App() {
           <Route path="usage" element={page(<Usage />)} />
           <Route path="developer" element={page(<Developer />)} />
           <Route path="settings" element={page(<Settings />)} />
+          <Route path="admin" element={page(<Admin />)} />
           <Route path="support" element={page(<Support />)} />
           <Route
             path="register"

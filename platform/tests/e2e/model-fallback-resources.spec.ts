@@ -44,7 +44,7 @@ async function setup(page: Page, studio: Studio) {
       json: { error: { code: 'ISOLATED_STOP', message: '配置验收不提交生成请求。' } },
     });
   });
-  await page.goto(`${studio.origin}/settings?tab=models`);
+  await page.goto(`${studio.origin}/admin?tab=models`);
   await expect(page.getByRole('heading', { name: '连接创作模型' })).toBeVisible();
   await page.getByRole('button', { name: /图片生成/ }).click();
   return { account, discoveries, forbidden };

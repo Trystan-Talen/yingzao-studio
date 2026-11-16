@@ -1,57 +1,42 @@
 import { t } from '../lib/i18n';
 import { LANGUAGES, PLATFORMS } from '../../contracts/catalog';
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { LockKeyhole, Save, ShieldCheck } from 'lucide-react';
 import { patch, post } from '../lib/api';
 import { Button, Field, PageHeader, Segments, useAction } from '../components/ui';
 import { useStudio } from '../context';
 import { GoogleAccount, GoogleCallbackNotice } from '../components/GoogleAccount';
-import { MailDeliveryStatus } from '../components/MailDeliveryStatus';
 import { PasswordSecurity } from '../components/PasswordSecurity';
 import { IdentityAccounts } from '../components/IdentityAccounts';
-import { ModelConnections } from '../components/ModelConnections';
 import { MemorySettings } from '../components/MemorySettings';
 export function Settings() {
   const { session } = useStudio();
-  const platformAdmin = !!session?.platformAdmin;
   const [search, setSearch] = useSearchParams();
-  const requested = search.get('tab');
-  const tab =
-    requested === 'memory'
-      ? 'memory'
-      : platformAdmin && requested === 'models'
-        ? 'models'
-        : platformAdmin && requested === 'mail'
-          ? 'mail'
-          : 'profile';
+  const tab = search.get('tab') === 'memory' ? 'memory' : 'profile';
   return (
     <div className="page settings-page">
-      <PageHeader title={t('设置')} description={t('管理个人资料、偏好与创作记忆。')} />
+      <PageHeader
+        title={t('设置')}
+        description={t('管理个人资料、偏好与创作记忆。')}
+        action={
+          session?.platformAdmin ? (
+            <Link className="button secondary" to="/admin">
+              {t('前往平台后台')}
+            </Link>
+          ) : undefined
+        }
+      />
       <Segments
         value={tab}
         onChange={(value) => setSearch(value === 'profile' ? {} : { tab: value })}
         options={[
           { value: 'profile', label: '个人偏好' },
           { value: 'memory', label: '创作记忆' },
-          ...(platformAdmin
-            ? [
-                { value: 'models', label: '平台模型服务' },
-                { value: 'mail', label: '邮件投递' },
-              ]
-            : []),
         ]}
       />
       <GoogleCallbackNotice result={search.get('google')} code={search.get('code')} />
-      {tab === 'memory' ? (
-        <MemorySettings />
-      ) : tab === 'models' ? (
-        <ModelConnections />
-      ) : tab === 'mail' ? (
-        <MailDeliveryStatus />
-      ) : (
-        <ProfileSettings />
-      )}
+      {tab === 'memory' ? <MemorySettings /> : <ProfileSettings />}
     </div>
   );
 }

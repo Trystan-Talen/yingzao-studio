@@ -521,17 +521,7 @@ export function JobSubmit({
         (isDemoGenerationBlocked(operation?.reason) ? (
           <DemoModeGenerationNotice confirmedDemo />
         ) : (
-          <Notice>
-            {t(operation?.reason ?? '该能力尚未连接生成服务。素材与参数仍可编辑并保存。')}{' '}
-            <Link
-              to={
-                input.providerId === 'native' ? '/settings?tab=models' : '/settings?tab=providers'
-              }
-            >
-              {t(input.providerId === 'native' ? '配置模型' : '连接服务')}
-              <ArrowUpRight size={12} />
-            </Link>
-          </Notice>
+          <Notice>{t(operation?.reason ?? '该功能暂未开放。素材与参数仍可编辑并保存。')}</Notice>
         ))}
       {!confirmGeneration && operation?.available && (
         <p className="field-hint">

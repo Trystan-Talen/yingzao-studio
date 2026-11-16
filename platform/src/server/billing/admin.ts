@@ -9,7 +9,7 @@ import { createCreditService } from '../tasks/credits';
 import { now } from '../tasks/types';
 import { EntitlementLimitsSchema, PlanLimitsSchema } from '../../contracts/entitlements';
 import { billingChannelSchema, type BillingChannel } from '../../contracts/billing-channel';
-const operator = { actorUserId: z.string().uuid(), reason: z.string().trim().min(20).max(2000) };
+const operator = { actorUserId: z.string().uuid(), reason: z.string().trim().min(6).max(2000) };
 const plan = z
   .object({
     id: z.string().uuid(),

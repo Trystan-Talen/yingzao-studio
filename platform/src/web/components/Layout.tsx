@@ -27,6 +27,7 @@ import {
   Wand2,
   Workflow,
   Zap,
+  ShieldCheck,
 } from 'lucide-react';
 import { useStudio } from '../context';
 import type { ProjectDto } from '../../contracts/core';
@@ -49,41 +50,40 @@ const primaryNavigation = [
   { to: '/assets', label: '素材', icon: Image },
   { to: '/tools', label: '工具', icon: Wand2 },
 ];
+// Desktop rail: the most used destinations. Everything else lives once in "More".
 const studioNavigation = [
-  { to: '/replica', label: '爆款复刻', icon: Copy },
-  { to: '/projects', label: '项目', icon: FolderOpen },
   { to: '/detail-pages', label: '详情页', icon: LayoutTemplate },
-  { to: '/brands', label: '品牌', icon: Palette },
-  { to: '/products', label: '产品库', icon: Package },
+  { to: '/projects', label: '项目', icon: FolderOpen },
 ];
 const moreNavigation = [
   {
-    label: '创作与项目',
+    label: '创作',
     items: [
-      { to: '/replica', label: '爆款复刻', icon: Copy },
-      { to: '/projects', label: '项目', icon: FolderOpen },
       { to: '/detail-pages', label: '商品详情页', icon: LayoutTemplate },
+      { to: '/projects', label: '项目', icon: FolderOpen },
+      { to: '/replica', label: '爆款复刻', icon: Copy },
     ],
   },
   {
-    label: '空间管理',
+    label: '资料库',
     items: [
       { to: '/brands', label: '品牌', icon: Palette },
       { to: '/products', label: '产品库', icon: Package },
       { to: '/characters', label: '人物', icon: UserRound },
-      { to: '/team', label: '团队', icon: Users },
-      { to: '/usage', label: '用量与订单', icon: Wallet },
     ],
   },
   {
-    label: '设置与帮助',
+    label: '空间与账户',
     items: [
+      { to: '/team', label: '团队', icon: Users },
+      { to: '/usage', label: '用量与订单', icon: Wallet },
       { to: '/developer', label: '开发者', icon: Code2 },
       { to: '/settings', label: '设置', icon: Settings2 },
       { to: '/support', label: '帮助与支持', icon: HelpCircle },
     ],
   },
 ];
+const adminNavigation = { to: '/admin', label: '平台后台', icon: ShieldCheck };
 type NavigationPanel = 'navigation' | 'more' | 'workspace' | 'account';
 
 function matchesNavigation(path: string, destination: string) {
@@ -113,13 +113,18 @@ export function Layout() {
   const navigate = useNavigate();
   const action = useAction();
   const locale = session?.user.preferences.locale;
-  const allItems = [...primaryNavigation, ...moreNavigation.flatMap((group) => group.items)];
+  const allItems = [
+    ...primaryNavigation,
+    ...moreNavigation.flatMap((group) => group.items),
+    adminNavigation,
+  ];
   const currentPage =
     allItems.find((item) => matchesNavigation(routeLocation.pathname, item.to))?.label ??
     '工作空间';
   const isHome = routeLocation.pathname === '/';
   // Management pages get a compact header; content pages keep the large editorial one.
   const isManagement = [
+    '/admin',
     '/settings',
     '/usage',
     '/team',
@@ -466,28 +471,40 @@ export function Layout() {
                 <span className="yz-panel-credit-unit">{t('积分')}</span>
               </Link>
               {workspace?.isDemo && <p className="yz-panel-demo">{t('演示空间 · 测试数据')}</p>}
-              {moreNavigation.map((group) => (
-                <section className="yz-panel-group" key={group.label} aria-label={t(group.label)}>
-                  <h3>{t(group.label)}</h3>
-                  <div>
-                    {group.items.map((item) => {
-                      const active = matchesNavigation(routeLocation.pathname, item.to);
-                      return (
-                        <Link
-                          key={item.to}
-                          to={item.to}
-                          className={active ? 'is-active' : undefined}
-                          aria-current={active ? 'page' : undefined}
-                          onClick={closeNavigation}
-                        >
-                          <item.icon size={18} strokeWidth={1.75} aria-hidden="true" />
-                          <span>{t(item.label)}</span>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </section>
-              ))}
+              {moreNavigation.map((group) => {
+                const items = group.items.filter(
+                  (item) =>
+                    panel !== 'more' || !studioNavigation.some((rail) => rail.to === item.to),
+                );
+                if (!items.length) return null;
+                return (
+                  <section className="yz-panel-group" key={group.label} aria-label={t(group.label)}>
+                    <h3>{t(group.label)}</h3>
+                    <div>
+                      {[
+                        ...items,
+                        ...(group.label === '空间与账户' && session?.platformAdmin
+                          ? [adminNavigation]
+                          : []),
+                      ].map((item) => {
+                        const active = matchesNavigation(routeLocation.pathname, item.to);
+                        return (
+                          <Link
+                            key={item.to}
+                            to={item.to}
+                            className={active ? 'is-active' : undefined}
+                            aria-current={active ? 'page' : undefined}
+                            onClick={closeNavigation}
+                          >
+                            <item.icon size={18} strokeWidth={1.75} aria-hidden="true" />
+                            <span>{t(item.label)}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </section>
+                );
+              })}
               {accountLinks}
             </>
           )}

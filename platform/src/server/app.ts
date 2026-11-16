@@ -30,6 +30,8 @@ import { createIdentityAuthService, type IdentityAuthOptions } from './auth/iden
 import { registerIdentityRoutes } from './auth/identity/routes';
 import { createEmailVerificationService } from './auth/email/service';
 import { registerEmailVerificationRoutes } from './auth/email/routes';
+import { createPlatformAdminService } from './admin/service';
+import { registerPlatformAdminRoutes } from './admin/routes';
 export function createServices(
   config: AppConfig,
   existingDb?: DatabaseContext,
@@ -65,7 +67,17 @@ export function createServices(
   const passwordRecovery = createPasswordRecoveryService(db, config);
   const identities = createIdentityAuthService(db, core, config, identityOptions);
   core.business.setBilling(billing);
-  return { ...tasks, billing, mail, google, passwordRecovery, identities, emailVerification };
+  const platformAdmin = createPlatformAdminService(db);
+  return {
+    ...tasks,
+    billing,
+    mail,
+    google,
+    passwordRecovery,
+    identities,
+    emailVerification,
+    platformAdmin,
+  };
 }
 export async function createApp(
   config: AppConfig,
@@ -254,6 +266,7 @@ export async function createApp(
   await registerPasswordRoutes(app, services.passwordRecovery, services.core);
   await registerIdentityRoutes(app, services.identities, services.core);
   await registerEmailVerificationRoutes(app, services.emailVerification, services.core);
+  await registerPlatformAdminRoutes(app, services.platformAdmin, services.core, services.db);
   await registerTaskRoutes(app, services);
   await registerMailRoutes(app, services.mail, services.core);
   await app.register(async (scoped) => {

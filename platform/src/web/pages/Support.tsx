@@ -120,13 +120,13 @@ export function Support() {
         <>
           <SupportChannels />
           <div className="support-cards">
-            <Link to="/settings?tab=providers">
+            <Link to="/">
               <span className="feature-symbol">
                 <LifeBuoy size={24} />
               </span>
-              <h3>{t('连接创作服务')}</h3>
-              <p>{t('从配置真实模型服务开始。')}</p>
-              <span>{t('管理服务 ↗')}</span>
+              <h3>{t('开始一次创作')}</h3>
+              <p>{t('写下需求、添加商品图，几分钟得到成品。')}</p>
+              <span>{t('去创作 ↗')}</span>
             </Link>
             <Link to="/developer">
               <span className="feature-symbol">
