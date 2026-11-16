@@ -431,9 +431,9 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     ar: 'مرات كتابة النصوص المجانية المتبقية اليوم',
   },
   '下次重置：': { en: 'Next reset:', ar: 'إعادة التعيين التالية:' },
-  '免费次数按工作空间统计，提交即消耗，失败不返还；供应商仍可能收费。': {
-    en: 'Free uses are counted per workspace and consumed on submission, with no refund on failure. The provider may still charge.',
-    ar: 'تُحتسب الاستخدامات المجانية لكل مساحة عمل وتُستهلك عند الإرسال، ولا تُسترد عند الفشل. وقد يفرض المزوّد رسومًا.',
+  '免费次数按工作空间统计，提交即消耗，失败不返还。': {
+    en: 'Free uses are counted per workspace and used on submit; failed requests are not refunded.',
+    ar: 'تُحتسب الاستخدامات المجانية لكل مساحة عمل وتُستهلك عند الإرسال؛ لا تُسترد الطلبات الفاشلة.',
   },
   生成设计方案: { en: 'Generate design plan', ar: 'إنشاء خطة تصميم' },
   '该任务没有可导入的结构化文字区域。': {

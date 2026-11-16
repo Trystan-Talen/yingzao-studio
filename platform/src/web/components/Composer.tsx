@@ -1612,7 +1612,7 @@ export function Composer({
             </div>
             <dl>
               <div>
-                <dt>{t('服务商')}</dt>
+                <dt>{t('模型服务')}</dt>
                 <dd>
                   {capabilities.data?.providers.find((item) => item.id === operation.providerId)
                     ?.name ?? operation.providerId}

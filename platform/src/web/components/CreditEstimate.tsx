@@ -31,11 +31,8 @@ export function CreditEstimate({
           ? t('预计 {credits} 积分').replace('{credits}', String(estimate.credits))
           : t(ready ? '积分暂无法预估' : '积分待核对')}
       </span>
-      <span
-        className="credit-estimate-note"
-        title={t('工作空间积分预估，以最终确认为准；供应商费用另计。')}
-      >
-        {t('空间积分 · 供应商费用另计')}
+      <span className="credit-estimate-note" title={t('积分预估，以最终确认为准。')}>
+        {t('预计消耗积分')}
       </span>
       {insufficient && (
         <span className="credit-estimate-warning" role="status">

@@ -873,7 +873,7 @@ export function JobSubmit({
             )}
             {mediaQuote ? (
               <p className="media-quote-note">
-                {t('确认后预留工作空间积分；供应商费用另计。失败与取消按实际执行情况结算。')}
+                {t('确认后预留积分，任务结束后按实际完成情况结算，未用完的预留会释放。')}
               </p>
             ) : (
               <Notice>

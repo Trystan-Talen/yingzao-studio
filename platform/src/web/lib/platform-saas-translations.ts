@@ -432,4 +432,38 @@ export const PLATFORM_SAAS_TRANSLATIONS: Readonly<
     en: ', then add selling points and photos in one click next time.',
     ar: '، ثم أضف نقاط البيع والصور بنقرة واحدة في المرة القادمة.',
   },
+  判定未产出: { en: 'Mark as not produced', ar: 'تحديد كغير منتَج' },
+  判定未产出并释放积分: {
+    en: 'Mark as not produced and release credits',
+    ar: 'تحديد كغير منتَج وتحرير الأرصدة',
+  },
+  '请先在模型服务商后台确认该请求没有产出。确认后待核对条目记为失败，商家预留的积分全部退回，商家可重新生成。':
+    {
+      en: "First confirm in the model provider's console that the request produced nothing. The held items are then marked failed, the merchant's reserved credits are fully returned, and they can generate again.",
+      ar: 'تأكد أولًا من لوحة مزوّد النموذج أن الطلب لم يُنتج شيئًا. بعدها تُسجَّل العناصر المعلّقة كفاشلة وتُعاد أرصدة التاجر المحجوزة بالكامل ويمكنه التوليد مجددًا.',
+    },
+  核对依据: { en: 'Evidence', ar: 'دليل التحقق' },
+  '至少 6 个字，例如服务商查询结果，会记录在操作记录中。': {
+    en: 'At least 6 characters, such as the provider lookup result; recorded in the audit log.',
+    ar: '6 أحرف على الأقل، مثل نتيجة الاستعلام لدى المزوّد؛ يُسجَّل في سجل العمليات.',
+  },
+  确认释放: { en: 'Confirm release', ar: 'تأكيد التحرير' },
+  平台创作模型: { en: 'Platform creative model', ar: 'نموذج الإبداع الخاص بالمنصة' },
+  '已释放该任务的预留积分。': {
+    en: "The task's reserved credits were released.",
+    ar: 'تم تحرير الأرصدة المحجوزة لهذه المهمة.',
+  },
+  '生成结果正在由平台核对，期间不会重复生成或重复扣费；如未产出，预留积分会全部退回。': {
+    en: 'The platform is reviewing this result. Nothing is regenerated or charged twice meanwhile; if nothing was produced, the reserved credits are returned in full.',
+    ar: 'تراجع المنصة هذه النتيجة. لن يُعاد التوليد أو الخصم مرتين خلال ذلك؛ وإذا لم يُنتج شيء تُعاد الأرصدة المحجوزة بالكامل.',
+  },
+  等待平台核对结果: { en: 'Waiting for platform review', ar: 'بانتظار مراجعة المنصة' },
+  延长积分有效期: { en: 'Extend credit validity', ar: 'تمديد صلاحية الأرصدة' },
+  恢复封存积分: { en: 'Restore archived credits', ar: 'استعادة الأرصدة المؤرشفة' },
+  导入套餐目录: { en: 'Import plan catalog', ar: 'استيراد كتالوج الباقات' },
+  配置推荐奖励: { en: 'Configure referral rewards', ar: 'إعداد مكافآت الإحالة' },
+  推荐渠道权限: { en: 'Referral channel permission', ar: 'صلاحية قناة الإحالة' },
+  配置默认权益: { en: 'Configure default entitlements', ar: 'إعداد الاستحقاقات الافتراضية' },
+  解除支付风险: { en: 'Resolve payment risk', ar: 'معالجة مخاطر الدفع' },
+  处理申诉: { en: 'Resolve appeal', ar: 'معالجة الاعتراض' },
 };

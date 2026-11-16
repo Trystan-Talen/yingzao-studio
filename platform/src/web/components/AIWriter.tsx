@@ -269,7 +269,7 @@ export function AIWriter({
           {entitlements.data.freeTextAssist.limit} · {t('下次重置：')}
           {dateTime(entitlements.data.freeTextAssist.resetAt)}
           <br />
-          {t('免费次数按工作空间统计，提交即消耗，失败不返还；供应商仍可能收费。')}
+          {t('免费次数按工作空间统计，提交即消耗，失败不返还。')}
         </p>
       )}
       <ModelCapabilityStatus capability={capability} />

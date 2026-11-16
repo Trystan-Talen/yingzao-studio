@@ -1,12 +1,12 @@
 export const CREATION_REFRESH_TRANSLATIONS: Readonly<Record<string, { en: string; ar: string }>> = {
   示例: { en: 'Example', ar: 'مثال' },
-  '空间积分 · 供应商费用另计': {
-    en: 'Workspace credits · Provider fees separate',
-    ar: 'رصيد مساحة العمل · رسوم المزوّد منفصلة',
+  预计消耗积分: {
+    en: 'Estimated credits',
+    ar: 'الأرصدة المقدّرة',
   },
-  '工作空间积分预估，以最终确认为准；供应商费用另计。': {
-    en: 'Estimated workspace credits, subject to final confirmation. Provider fees are separate.',
-    ar: 'رصيد مساحة العمل التقديري وفقًا للتأكيد النهائي. رسوم المزوّد منفصلة.',
+  '积分预估，以最终确认为准。': {
+    en: 'Credit estimate; the final confirmation is authoritative.',
+    ar: 'تقدير الأرصدة؛ التأكيد النهائي هو المعتمد.',
   },
   '你想创作什么？': { en: 'What would you like to create?', ar: 'ماذا تريد أن تنشئ؟' },
   '比如：给这款精华瓶做一张小红书氛围图，清晨窗边，干净自然。': {
@@ -94,8 +94,8 @@ export const CREATION_REFRESH_TRANSLATIONS: Readonly<Record<string, { en: string
     en: 'View configuration and billing details',
     ar: 'عرض تفاصيل الإعدادات والفوترة',
   },
-  '确认后预留工作空间积分；供应商费用另计。失败与取消按实际执行情况结算。': {
-    en: 'Workspace credits are reserved after confirmation; provider fees are separate. Failed or cancelled tasks are settled by actual execution.',
-    ar: 'يُحجز رصيد مساحة العمل بعد التأكيد؛ رسوم المزوّد منفصلة. تُسوّى المهام الفاشلة أو الملغاة حسب التنفيذ الفعلي.',
+  '确认后预留积分，任务结束后按实际完成情况结算，未用完的预留会释放。': {
+    en: 'Confirming reserves credits; they are settled by what actually completes, and unused reservations are released.',
+    ar: 'يحجز التأكيد الأرصدة، وتُسوّى حسب ما يكتمل فعليًا ويُفرج عن الحجز غير المستخدم.',
   },
 };

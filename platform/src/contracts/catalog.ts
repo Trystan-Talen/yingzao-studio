@@ -193,7 +193,7 @@ export const OPERATION_IDS = [
 ] as const;
 export type OperationId = (typeof OPERATION_IDS)[number];
 export const PROVIDERS = [
-  { id: 'native', name: '原生创作编排' },
+  { id: 'native', name: '平台创作模型' },
   { id: 'studio', name: '平台模型' },
   { id: 'dify', name: 'Dify（创作策划）' },
   { id: 'seedance', name: 'Seedance（视频生成）' },
