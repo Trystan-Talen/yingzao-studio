@@ -295,14 +295,8 @@ export function createModelConnectionsService(
     return {
       kind,
       protocol: saved?.protocol || MODEL_CONNECTION_PROTOCOLS[kind],
-      baseUrl:
-        saved?.base_url ||
-        (kind === 'video'
-          ? 'https://xingyunyinli.com/doubao/api/v3/contents/generations/tasks'
-          : 'https://xingyunyinli.com/v1'),
-      modelsUrl:
-        saved?.models_url ||
-        (kind === 'video' && !saved ? 'https://xingyunyinli.com/v1/models' : ''),
+      baseUrl: saved?.base_url || '',
+      modelsUrl: saved?.models_url || '',
       model: saved?.model || '',
       visionModel: saved?.vision_model || '',
       enabled: saved?.enabled === 1,

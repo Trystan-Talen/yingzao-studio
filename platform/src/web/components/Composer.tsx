@@ -20,7 +20,7 @@ import type { MemoryDto, ProductDto } from '../../contracts/knowledge';
 import { KnowledgeSelect } from './KnowledgeFields';
 import { MemoryEditor } from './MemorySettings';
 import '../styles/knowledge.css';
-import { IMAGE_KINDS, VIDEO_KINDS, LANGUAGES } from '../../contracts/catalog';
+import { IMAGE_KINDS, VIDEO_KINDS, LANGUAGES, PLATFORMS } from '../../contracts/catalog';
 import { api, CONFIRMATION_TIMEOUT_MS, useApi, useRefresh, type Page } from '../lib/api';
 import { jobDestination } from '../lib/job-navigation';
 import { jobInput, modelName, type Capabilities, type Job, type JobInput } from '../lib/tasks';
@@ -1462,15 +1462,8 @@ export function Composer({
         onChange={(event) => setPlatform(event.target.value)}
       >
         {[
-          ['通用电商', '通用电商'],
-          ['Amazon', 'Amazon（亚马逊）'],
-          ['TikTok', 'TikTok（海外短视频平台）'],
-          ['抖音', '抖音'],
-          ['小红书', '小红书'],
-          ['淘宝', '淘宝'],
-          ...(!['通用电商', 'Amazon', 'TikTok', '抖音', '小红书', '淘宝'].includes(platform)
-            ? [[platform, `${platform}（原草稿平台）`]]
-            : []),
+          ...PLATFORMS.map((value) => [value, value]),
+          ...(!PLATFORMS.includes(platform) ? [[platform, `${platform}（原草稿平台）`]] : []),
         ].map(([value, label]) => (
           <option key={value} value={value}>
             {t(label!)}

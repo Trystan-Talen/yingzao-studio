@@ -246,7 +246,7 @@ export function createWorker(
               )
               .get(input.providerId) as { n: number }
           ).n;
-          if (count >= limit || providerCount >= 4) continue;
+          if (count >= limit || providerCount >= (config.providerConcurrency ?? 8)) continue;
         }
         const until = new Date(Date.now() + 120000).toISOString();
         const changed = sql
@@ -1246,7 +1246,7 @@ export function createWorker(
     }
     if (stopped) return;
     await core.assets.processPendingExtractions(2);
-    while (!stopped && running.size < 2) {
+    while (!stopped && running.size < (config.workerConcurrency ?? 4)) {
       const item = claim();
       if (!item) break;
       const input = jobInputSchema.parse(JSON.parse(item.input_json));

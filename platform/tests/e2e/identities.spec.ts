@@ -57,15 +57,14 @@ test.describe('local SMS protocol fixture', () => {
   });
 });
 
-test('shows unavailable external identity methods without fake codes or QR images', async ({
+test('hides unavailable external identity methods without fake codes or QR images', async ({
   page,
   studio,
 }) => {
   await page.goto(studio.origin);
-  await expect(page.getByRole('button', { name: '手机验证码登录', exact: true })).toBeDisabled();
-  await expect(page.getByRole('button', { name: '微信扫码登录', exact: true })).toBeDisabled();
-  await expect(page.getByText('短信登录未启用', { exact: true })).toBeVisible();
-  await expect(page.getByText('微信登录未启用', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '登录工作空间' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '手机验证码登录', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '微信扫码登录', exact: true })).toHaveCount(0);
   expect(studio.services.db.sqlite.prepare('SELECT count(*) n FROM sms_challenges').get()).toEqual({
     n: 0,
   });

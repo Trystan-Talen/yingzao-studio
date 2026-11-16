@@ -21,6 +21,8 @@ const schema = z.object({
   MEDIA_DNS_MODE: z.enum(['system', 'public-doh']).default('system'),
   MEDIA_DOWNLOAD_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(120000),
   DEMO_MODE: z.enum(['true', 'false']).default('false'),
+  WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(4),
+  PROVIDER_CONCURRENCY: z.coerce.number().int().min(1).max(256).default(8),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   LOCAL_MATTING_INSTALLATION_DIR: z.string().trim().min(1).optional(),
   LOCAL_MATTING_WORK_DIR: z.string().trim().min(1).optional(),
@@ -62,6 +64,10 @@ export interface AppConfig {
   encryptionKey: string;
   isProduction: boolean;
   demoMode: boolean;
+  /** Items one worker process executes at once (model calls are mostly network waits). */
+  workerConcurrency?: number;
+  /** Running items per provider across all workspaces. */
+  providerConcurrency?: number;
   localMatting?: LocalMattingConfig;
   billing?: { stripeSecretKey?: string; stripeWebhookSecret?: string };
   exportWatermark?: ExportWatermarkConfig;
@@ -146,6 +152,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     encryptionKey: c.ENCRYPTION_KEY || fallback,
     isProduction: production,
     demoMode: demo,
+    workerConcurrency: c.WORKER_CONCURRENCY,
+    providerConcurrency: c.PROVIDER_CONCURRENCY,
     ...(c.LOCAL_MATTING_INSTALLATION_DIR
       ? {
           localMatting: {

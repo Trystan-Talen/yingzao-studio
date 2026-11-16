@@ -56,35 +56,35 @@ export function IdentityLoginButtons(props: { inviteToken?: string; referralCode
       {new URLSearchParams(location.search).get('identity') === 'error' && (
         <Notice tone="warning">{t('微信验证未完成，未创建新的登录会话。请重新发起。')}</Notice>
       )}
-      <div className="inline-actions">
-        <Button
-          variant="secondary"
-          disabled={!status.data?.sms.ready}
-          onClick={() => {
-            setOpen(true);
-            setChallenge(null);
-            setCode('');
-          }}
-        >
-          {t('手机验证码登录')}
-        </Button>
-        <Button
-          variant="secondary"
-          disabled={!status.data?.wechat.ready}
-          busy={action.busy}
-          onClick={() =>
-            void action.run(async () => {
-              rememberIdentityInvite(props);
-              openWechat(await post('/auth/wechat/start', {}));
-            })
-          }
-        >
-          {t('微信扫码登录')}
-        </Button>
-      </div>
-      {!status.data?.sms.ready && <p className="muted small">{t(status.data?.sms.reason ?? '')}</p>}
-      {!status.data?.wechat.ready && (
-        <p className="muted small">{t(status.data?.wechat.reason ?? '')}</p>
+      {(status.data?.sms.ready || status.data?.wechat.ready) && (
+        <div className="inline-actions">
+          {status.data?.sms.ready && (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setOpen(true);
+                setChallenge(null);
+                setCode('');
+              }}
+            >
+              {t('手机验证码登录')}
+            </Button>
+          )}
+          {status.data?.wechat.ready && (
+            <Button
+              variant="secondary"
+              busy={action.busy}
+              onClick={() =>
+                void action.run(async () => {
+                  rememberIdentityInvite(props);
+                  openWechat(await post('/auth/wechat/start', {}));
+                })
+              }
+            >
+              {t('微信扫码登录')}
+            </Button>
+          )}
+        </div>
       )}
       <Modal
         open={open}

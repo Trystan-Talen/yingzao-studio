@@ -274,7 +274,7 @@ describe('model resource configuration', () => {
     expect(service.runtime(wid, 'text')?.secret).toBe(input().secret);
     expect(service.revision(wid, 'image.generate')).not.toBe(revision);
   });
-  it('has three disabled slots, preserves the established generation providers, and performs no discovery on reads', async () => {
+  it('has three disabled empty slots, no vendor key settings, and performs no discovery on reads', async () => {
     const response = await request('GET', '/model-connections');
     expect(response.statusCode).toBe(200);
     expect(response.headers['cache-control']).toContain('no-store');
@@ -285,12 +285,10 @@ describe('model resource configuration', () => {
         configured: false,
         model: '',
         discoveryStatus: 'never',
+        baseUrl: '',
       });
-    const providers = await request('GET', '/providers');
-    expect(providers.statusCode).toBe(200);
-    expect(
-      providers.json().data.items.some((p: { providerId: string }) => p.providerId === 'native'),
-    ).toBe(false);
+    // Per-vendor provider keys are retired; only the platform model slots remain.
+    expect((await request('GET', '/providers')).statusCode).toBe(404);
   });
   it('encrypts keys at rest and never returns plaintext keys in responses', async () => {
     const response = await request('PUT', '/model-connections', input());

@@ -317,14 +317,19 @@ test('continues a complete general idea to the existing quote, and refresh only 
   const original = '  一只在月球看海的猫，水彩画。  ';
   const platform = harness.composer.getByRole('combobox', { name: '发布平台', exact: true });
   await expect(platform).toBeVisible();
-  await expect(platform.locator('option')).toHaveCount(6);
+  // The composer offers the same platform list as the default-platform setting.
   await expect(platform.locator('option')).toHaveText([
     '通用电商',
-    'Amazon（亚马逊）',
-    'TikTok（海外短视频平台）',
-    '抖音',
-    '小红书',
+    'Amazon',
+    'Shopify',
+    'TikTok',
+    'Etsy',
+    'eBay',
     '淘宝',
+    '京东',
+    '小红书',
+    '抖音',
+    '拼多多',
   ]);
   await platform.selectOption('Amazon');
   await harness.prompt.fill(original);

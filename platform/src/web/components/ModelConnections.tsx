@@ -608,7 +608,7 @@ function ModelConnectionEditor({
                   maxLength={1000}
                   value={draft.modelsUrl}
                   onChange={(event) => update({ modelsUrl: event.target.value })}
-                  placeholder="https://xingyunyinli.com/v1/models"
+                  placeholder="https://api.example.com/v1/models"
                   autoComplete="off"
                   spellCheck={false}
                   dir="ltr"

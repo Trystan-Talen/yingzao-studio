@@ -1009,8 +1009,10 @@ export function createTaskServices(db: DatabaseContext, core: CoreServices, conf
       args.push(`%${query.q}%`);
     }
     if (query.status) {
-      clauses.push('status=?');
-      args.push(query.status);
+      // A comma-separated list lets one request cover several states (active work).
+      const statuses = [...new Set(query.status.split(',').filter(Boolean))].slice(0, 8);
+      clauses.push(`status IN (${statuses.map(() => '?').join(',')})`);
+      args.push(...statuses);
     }
     if (query.projectId) {
       clauses.push('project_id=?');
