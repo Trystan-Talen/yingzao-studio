@@ -22,6 +22,7 @@ import {
   type RemoteTask,
 } from '../server/tasks/types';
 import { createStudioProvider } from '../server/providers/studio';
+import { createDemoProvider } from '../server/providers/demo';
 import {
   createNativeProvider,
   readNativeFrame,
@@ -105,6 +106,13 @@ export function createWorker(
     local: localProvider,
     ...overrides,
   };
+  // Demo mode replaces model calls with labelled local samples (never in production).
+  let demoAdapter: Promise<ProviderAdapter> | undefined;
+  const demo = () =>
+    (demoAdapter ??= createDemoProvider({
+      folder: join(config.storageDir, '.demo-samples'),
+      delayMs: 1500,
+    }));
   let stopped = false;
   let ticking: Promise<void> | undefined;
   const running = new Set<Promise<void>>();
@@ -794,8 +802,13 @@ export function createWorker(
                   : services.settings.connections.runtime(i.workspace_id, 'image'),
             }
           : undefined;
-      const adapter =
-        input.providerId === 'native' && !overrides.native
+      const demoGeneration =
+        config.demoMode &&
+        (input.providerId === 'native' || input.providerId === 'studio') &&
+        !overrides[input.providerId];
+      const adapter = demoGeneration
+        ? await demo()
+        : input.providerId === 'native' && !overrides.native
           ? createNativeProvider({ image: imageConnection, video: videoConnection })
           : studioResources && !overrides.studio
             ? createStudioProvider(studioResources)
@@ -809,6 +822,7 @@ export function createWorker(
           : services.settings.secret(i.workspace_id, input.providerId);
       if (
         input.providerId === 'native' &&
+        !demoGeneration &&
         i.phase !== 'polling' &&
         !hasNativeProcessingCheckpoint(db, i, input) &&
         (!input.nativeRevision ||

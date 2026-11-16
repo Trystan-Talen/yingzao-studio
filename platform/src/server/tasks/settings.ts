@@ -7,9 +7,26 @@ import { AppError } from '../errors';
 import { hasFfmpeg, hasFfprobe } from '../providers/local';
 import { ProviderError } from './types';
 import { createModelCapabilityService } from './model-capabilities';
-import { createModelConnectionsService } from './model-connections';
+import { createModelConnectionsService, type RuntimeModelConnection } from './model-connections';
 import { nativeImageModel, nativeVideoModel, validateNativeInput } from '../providers/native';
 import { frozenCreativeContext, frozenNativeImageEdit } from './creative-briefs';
+/** Stand-in model identities shown in demo mode; generation uses the demo provider. */
+const DEMO_CONNECTIONS = {
+  text: { model: 'demo-text', protocol: 'openai-chat', visionModel: 'demo-vision' },
+  image: { model: 'demo-image', protocol: 'openai-images', visionModel: '' },
+  video: { model: 'demo-video', protocol: 'seedance-native', visionModel: '' },
+} as const;
+/** Runtime stand-ins for input validation in demo mode; never used for network calls. */
+export function demoRuntimeConnection(kind: 'text' | 'image' | 'video'): RuntimeModelConnection {
+  return {
+    id: kind,
+    kind,
+    baseUrl: 'https://demo.invalid/v1',
+    secret: 'demo',
+    revision: 'demo',
+    ...DEMO_CONNECTIONS[kind],
+  };
+}
 export function createSettingsService(db: DatabaseContext, config: AppConfig) {
   const connections = createModelConnectionsService(db, config);
   const ffmpeg = hasFfmpeg();
@@ -22,7 +39,9 @@ export function createSettingsService(db: DatabaseContext, config: AppConfig) {
     // Capability discovery uses metadata, never decrypts unrelated planner credentials.
     const configuredConnection = (kind: 'text' | 'image' | 'video') => {
       const connection = connections.get(wid, kind);
-      return connection.configured && connection.enabled ? connection : undefined;
+      if (connection.configured && connection.enabled) return connection;
+      // Demo mode renders labelled local samples; no model credentials are involved.
+      return config.demoMode ? { ...connection, ...DEMO_CONNECTIONS[kind] } : undefined;
     };
     const image = configuredConnection('image');
     const video = configuredConnection('video');
@@ -80,11 +99,7 @@ export function createSettingsService(db: DatabaseContext, config: AppConfig) {
       image ? [nativeImageModel(image.model, image.protocol)] : [],
       8,
       'image',
-      config.demoMode
-        ? '演示模式不调用自定义模型，请在正式模式配置并生成'
-        : image
-          ? null
-          : '请在模型配置中启用图片服务',
+      image ? null : '平台图片模型暂未开放，请联系平台管理员',
     );
     add(
       'video.generate',
@@ -92,13 +107,11 @@ export function createSettingsService(db: DatabaseContext, config: AppConfig) {
       video ? [nativeVideoModel(video.model)] : [],
       5,
       'second',
-      config.demoMode
-        ? '演示模式不调用自定义模型，请在正式模式配置并生成'
-        : !ffmpeg || !ffprobe
-          ? '请先安装 FFmpeg（媒体处理工具）与 ffprobe（媒体探测工具），再生成视频'
-          : image && video
-            ? null
-            : '请在模型配置中启用图片与视频服务',
+      !ffmpeg || !ffprobe
+        ? '服务器缺少 FFmpeg 与 ffprobe，暂时无法生成视频'
+        : image && video
+          ? null
+          : '平台视频模型暂未开放，请联系平台管理员',
     );
     for (const operation of operations) {
       if (operation.providerId === 'native') {
@@ -243,10 +256,12 @@ export function createSettingsService(db: DatabaseContext, config: AppConfig) {
       if (input.providerId === 'native') {
         if (input.planningMode !== 'direct' && !c.planningAvailable)
           throw new AppError(503, 'CREATIVE_PLANNER_UNAVAILABLE', c.planningReason!);
+        const runtime = (kind: 'image' | 'video') =>
+          connections.runtime(wid, kind) ??
+          (config.demoMode ? demoRuntimeConnection(kind) : undefined);
         validateNativeInput(input, {
-          image: connections.runtime(wid, 'image'),
-          video:
-            input.operation === 'video.generate' ? connections.runtime(wid, 'video') : undefined,
+          image: runtime('image'),
+          video: input.operation === 'video.generate' ? runtime('video') : undefined,
         });
         if (
           input.nativeRevision &&
