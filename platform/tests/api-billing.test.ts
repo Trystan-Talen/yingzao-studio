@@ -43,7 +43,6 @@ beforeEach(async () => {
     encryptionKey: 'fixture-encryption',
     isProduction: false,
     demoMode: false,
-    environmentSecrets: {},
     billing: { stripeSecretKey: 'sk_test_fixture_only', stripeWebhookSecret: 'whsec_fixture_only' },
   };
   credits = createCreditService(db);

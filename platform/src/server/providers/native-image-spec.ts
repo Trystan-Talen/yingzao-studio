@@ -1,7 +1,6 @@
 import type { JobInput } from '../../contracts/jobs';
 import { ProviderError } from '../tasks/types';
-import { seedreamSize } from './documented-models';
-import { imageSize } from './openai';
+import { imageSize, seedreamSize } from './documented-models';
 
 export interface NativeImageSpecification {
   size: string;

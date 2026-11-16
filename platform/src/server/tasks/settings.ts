@@ -1,164 +1,22 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
-import { PROVIDERS, RETIRED_PROVIDER_IDS, TOOLS, type ProviderId } from '../../contracts/catalog';
-import type {
-  CapabilitiesDto,
-  ProviderSettingDto,
-  OperationCapability,
-  JobInput,
-} from '../../contracts/jobs';
+import { PROVIDERS, TOOLS, type ProviderId } from '../../contracts/catalog';
+import type { CapabilitiesDto, OperationCapability, JobInput } from '../../contracts/jobs';
 import type { AppConfig } from '../config';
 import type { DatabaseContext } from '../db/connection';
 import type { Actor } from '../../contracts/core';
 import { AppError } from '../errors';
 import { hasFfmpeg, hasFfprobe } from '../providers/local';
-import { validateSeedanceInput } from '../providers/seedance';
-import { validateImageGatewayInput } from '../providers/openai';
 import { ProviderError } from './types';
 import { createModelCapabilityService } from './model-capabilities';
 import { createModelConnectionsService } from './model-connections';
 import { nativeImageModel, nativeVideoModel, validateNativeInput } from '../providers/native';
-import {
-  approvedCreativePrompt,
-  frozenCreativeContext,
-  frozenNativeImageEdit,
-} from './creative-briefs';
-interface Setting {
-  provider_id: ProviderId;
-  encrypted_secret: string | null;
-  key_hint: string | null;
-  enabled: number;
-  updated_at: string;
-}
-export const OPENAI_OPERATIONS = [
-  'image-erase',
-  'model-replace',
-  'image.generate',
-  'image-replica',
-  'image-naturalize',
-  'product-tagging',
-  'image-inpaint',
-  'product-replace',
-  'scene-replace',
-  'image-translate',
-  'image-extend',
-  'product-recolor',
-  'image-fusion',
-  'image.text-edit',
-  'image.ocr',
-  'text.assist',
-];
-export const FLYELEP_OPERATIONS = [
-  'image.generate',
-  'image-replica',
-  'image-fusion',
-  'product-tagging',
-  'image-inpaint',
-  'product-replace',
-  'scene-replace',
-  'image-cutout',
-  'image-upscale',
-  'image-extend',
-  'product-recolor',
-  'image-enhance',
-  'image.text-edit',
-  'image.ocr',
-  'text.assist',
-];
+import { frozenCreativeContext, frozenNativeImageEdit } from './creative-briefs';
 export function createSettingsService(db: DatabaseContext, config: AppConfig) {
   const connections = createModelConnectionsService(db, config);
-  const key = createHash('sha256').update(config.encryptionKey).digest();
   const ffmpeg = hasFfmpeg();
   const ffprobe = hasFfprobe();
-  const encrypt = (value: string) => {
-    const iv = randomBytes(12);
-    const cipher = createCipheriv('aes-256-gcm', key, iv);
-    const encrypted = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
-    return [
-      iv.toString('base64'),
-      cipher.getAuthTag().toString('base64'),
-      encrypted.toString('base64'),
-    ].join('.');
-  };
-  const decrypt = (value: string) => {
-    const [iv, tag, data] = value.split('.');
-    if (!iv || !tag || !data) throw new AppError(500, 'CONFIGURATION_INVALID', '服务配置无法解密');
-    const cipher = createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64'));
-    cipher.setAuthTag(Buffer.from(tag, 'base64'));
-    return Buffer.concat([cipher.update(Buffer.from(data, 'base64')), cipher.final()]).toString(
-      'utf8',
-    );
-  };
-  function get(wid: string, id: string) {
-    return db.sqlite
-      .prepare('SELECT * FROM provider_settings WHERE workspace_id=? AND provider_id=?')
-      .get(wid, id) as Setting | undefined;
-  }
-  function secret(wid: string, id: ProviderId): string | undefined {
-    if (id === 'local' || id === 'native' || id === 'studio') return undefined;
-    const row = get(wid, id);
-    if (row?.enabled === 0) return undefined;
-    return row?.encrypted_secret
-      ? decrypt(row.encrypted_secret)
-      : config.environmentSecrets[id] || undefined;
-  }
-  function list(wid: string): ProviderSettingDto[] {
-    return PROVIDERS.filter((p) => p.id !== 'local' && p.id !== 'native' && p.id !== 'studio').map(
-      (p) => {
-        const row = get(wid, p.id);
-        const value = secret(wid, p.id);
-        return {
-          providerId: p.id,
-          name:
-            p.id === 'openai' && config.imageGateway?.model === 'doubao-seedream-5.0-lite'
-              ? 'Seedream（豆包生图）'
-              : p.name,
-          configured: Boolean(value),
-          enabled: row?.enabled !== 0,
-          keyHint: row?.key_hint || (value ? `…${value.slice(-4)}` : null),
-          source: row?.encrypted_secret
-            ? 'workspace'
-            : config.environmentSecrets[p.id]
-              ? 'environment'
-              : 'none',
-          updatedAt: row?.updated_at || null,
-          liveVerified: false,
-        };
-      },
-    );
-  }
-  function update(
-    wid: string,
-    input: {
-      providerId: Exclude<ProviderId, 'local'>;
-      secret?: string;
-      enabled: boolean;
-      removeSecret?: boolean;
-    },
-  ) {
-    const old = get(wid, input.providerId);
-    const encrypted = input.removeSecret
-      ? null
-      : input.secret
-        ? encrypt(input.secret)
-        : old?.encrypted_secret || null;
-    db.sqlite
-      .prepare(
-        'INSERT INTO provider_settings VALUES(?,?,?,?,?,?) ON CONFLICT(workspace_id,provider_id) DO UPDATE SET encrypted_secret=excluded.encrypted_secret,key_hint=excluded.key_hint,enabled=excluded.enabled,updated_at=excluded.updated_at',
-      )
-      .run(
-        wid,
-        input.providerId,
-        encrypted,
-        input.secret
-          ? `…${input.secret.slice(-4)}`
-          : input.removeSecret
-            ? null
-            : old?.key_hint || null,
-        input.enabled ? 1 : 0,
-        new Date().toISOString(),
-      );
-    modelCapabilities.invalidate(wid, input.providerId);
-    return list(wid).find((p) => p.providerId === input.providerId)!;
+  /** Former per-vendor keys are retired; platform models use the operator configuration. */
+  function secret(_wid: string, _id: ProviderId): string | undefined {
+    return undefined;
   }
   function capabilities(wid: string): CapabilitiesDto {
     // Capability discovery uses metadata, never decrypts unrelated planner credentials.
@@ -171,17 +29,8 @@ export function createSettingsService(db: DatabaseContext, config: AppConfig) {
     const text = configuredConnection('text');
     const providers = PROVIDERS.map((p) => ({
       ...p,
-      name:
-        p.id === 'openai' && config.imageGateway?.model === 'doubao-seedream-5.0-lite'
-          ? 'Seedream（豆包生图）'
-          : p.name,
-      configured:
-        p.id === 'local' ||
-        (p.id === 'native' || p.id === 'studio'
-          ? Boolean(image)
-          : RETIRED_PROVIDER_IDS.includes(p.id)
-            ? false
-            : Boolean(secret(wid, p.id))),
+      name: p.name,
+      configured: p.id === 'local' || ((p.id === 'native' || p.id === 'studio') && Boolean(image)),
     }));
     const operations: OperationCapability[] = [];
     const add = (
@@ -223,14 +72,6 @@ export function createSettingsService(db: DatabaseContext, config: AppConfig) {
         priceCredits: price,
         unit,
         liveVerified: providerId === 'local',
-        ...(providerId === 'openai' && config.imageGateway?.model === 'doubao-seedream-5.0-lite'
-          ? { maxCount: 1 }
-          : {}),
-        ...(providerId === 'dify' ||
-        providerId === 'seedance' ||
-        (providerId === 'openai' && config.imageGateway?.model === 'gpt-image-2')
-          ? { inputMode: 'text-only' as const, maxCount: 1 }
-          : {}),
       });
     };
     add(
@@ -417,51 +258,6 @@ export function createSettingsService(db: DatabaseContext, config: AppConfig) {
             '模型配置已改变，请重新规划并获取报价。',
           );
       }
-      if (input.providerId === 'seedance') validateSeedanceInput(input);
-      if (input.providerId === 'openai' && config.imageGateway) {
-        let gatewayInput = input;
-        if (actor && input.creativeBriefId) {
-          const prompt = approvedCreativePrompt(db, actor, wid, input);
-          const context = frozenCreativeContext(db, actor, wid, input);
-          if (prompt && context)
-            gatewayInput = {
-              ...input,
-              prompt,
-              brandId: undefined,
-              characterId: undefined,
-              referenceAssetIds: [
-                ...new Set([
-                  ...input.referenceAssetIds,
-                  ...context.materials
-                    .filter(
-                      (material) => material.kind === 'image' && material.role === 'reference',
-                    )
-                    .map((material) => material.id),
-                ]),
-              ],
-            };
-        }
-        validateImageGatewayInput(gatewayInput, config.imageGateway);
-      }
-      if (
-        input.providerId === 'dify' &&
-        (!['ideas', 'detail-page'].includes(input.options.assistantMode) ||
-          input.assetIds.length ||
-          input.referenceAssetIds.length ||
-          input.maskAssetId ||
-          input.backgroundAssetId ||
-          input.backgroundAudioAssetId ||
-          input.brandId ||
-          input.characterId ||
-          input.referenceText ||
-          input.conversationContext ||
-          input.linkUrl ||
-          input.options.designs?.length ||
-          input.options.count !== 1 ||
-          !input.prompt.trim() ||
-          input.prompt.length > 8000)
-      )
-        throw new ProviderError('当前创作策划只接受文字需求，请移除附件并选择创作建议模式。');
     } catch (error) {
       if (error instanceof ProviderError)
         throw new AppError(400, 'MODEL_INPUT_INVALID', error.message);
@@ -490,8 +286,6 @@ export function createSettingsService(db: DatabaseContext, config: AppConfig) {
   });
   return {
     secret,
-    list,
-    update,
     capabilities,
     validateCapability,
     modelCapabilities,

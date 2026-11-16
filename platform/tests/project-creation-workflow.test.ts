@@ -33,7 +33,6 @@ beforeEach(async () => {
     encryptionKey: 'workflow-creation-encryption',
     isProduction: false,
     demoMode: true,
-    environmentSecrets: { dify: 'isolated-quote-only-fixture' },
   };
   instance = await createApp(config, { serveWeb: false });
   const account = await instance.services.core.auth.register({

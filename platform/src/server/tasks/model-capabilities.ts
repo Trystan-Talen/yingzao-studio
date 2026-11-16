@@ -13,16 +13,6 @@ import type {
   ModelCapabilityQuery,
 } from '../../contracts/model-capabilities';
 import { AppError } from '../errors';
-import { imageSize } from '../providers/openai';
-import { seedreamSize } from '../providers/documented-models';
-import {
-  MetadataError,
-  modelMetadataMode,
-  object,
-  readModelMetadata,
-  resolveSchema,
-  type ModelMetadata,
-} from '../providers/model-metadata';
 
 const TTL = 5 * 60_000;
 const FAILURE_TTL = 5000;
@@ -57,64 +47,6 @@ export function capabilityInputMode(input: JobInput): 'text' | 'image' {
   return input.assetIds.length || input.referenceAssetIds.length ? 'image' : 'text';
 }
 
-/** Evaluate a bounded supported subset against the values our adapter actually serializes. */
-function accepts(
-  document: Record<string, unknown>,
-  raw: unknown,
-  value: unknown,
-  depth = 0,
-  budget = { remaining: 512 },
-): boolean {
-  if (--budget.remaining < 0) return false;
-  const schema = resolveSchema(document, raw);
-  if (!schema || depth > 12) return false;
-  if (Object.hasOwn(schema, 'const') && schema.const !== value) return false;
-  if (Array.isArray(schema.enum) && !schema.enum.includes(value)) return false;
-  if (
-    Array.isArray(schema.anyOf) &&
-    !schema.anyOf.some((s) => accepts(document, s, value, depth + 1, budget))
-  )
-    return false;
-  if (
-    Array.isArray(schema.oneOf) &&
-    schema.oneOf.filter((s) => accepts(document, s, value, depth + 1, budget)).length !== 1
-  )
-    return false;
-  if (
-    Array.isArray(schema.allOf) &&
-    !schema.allOf.every((s) => accepts(document, s, value, depth + 1, budget))
-  )
-    return false;
-  if (schema.not || schema.if || schema.then || schema.else) return false;
-  if (typeof schema.type === 'string') {
-    if (schema.type === 'integer' ? !Number.isInteger(value) : typeof value !== schema.type)
-      return false;
-  }
-  if (
-    Array.isArray(schema.type) &&
-    !schema.type.some((type) =>
-      type === 'integer' ? Number.isInteger(value) : typeof value === type,
-    )
-  )
-    return false;
-  if (typeof value === 'number') {
-    if (typeof schema.minimum === 'number' && value < schema.minimum) return false;
-    if (typeof schema.maximum === 'number' && value > schema.maximum) return false;
-    if (typeof schema.exclusiveMinimum === 'number' && value <= schema.exclusiveMinimum)
-      return false;
-    if (typeof schema.exclusiveMaximum === 'number' && value >= schema.exclusiveMaximum)
-      return false;
-    if (typeof schema.multipleOf === 'number' && value % schema.multipleOf !== 0) return false;
-  }
-  if (typeof value === 'string') {
-    if (typeof schema.minLength === 'number' && value.length < schema.minLength) return false;
-    if (typeof schema.maxLength === 'number' && value.length > schema.maxLength) return false;
-    // Do not execute untrusted regular expressions; patterns need an explicit adapter mapping.
-    if (schema.pattern) return false;
-  }
-  return budget.remaining >= 0;
-}
-
 function localParameters(
   config: AppConfig,
   query: ModelCapabilityQuery,
@@ -137,32 +69,9 @@ function localParameters(
     'count',
     Array.from({ length: adapterMaxCount(query, operation) }, (_, i) => i + 1),
   );
-  if (
-    query.providerId === 'openai' &&
-    query.operation !== 'text.assist' &&
-    query.operation !== 'image.ocr'
-  ) {
-    if (config.imageGateway?.model !== 'doubao-seedream-5.0-lite')
-      add('quality', [config.imageGateway ? 'low' : 'high'], false);
-    const sizes =
-      config.imageGateway?.model === 'doubao-seedream-5.0-lite'
-        ? model.ratios.flatMap((ratio) =>
-            model.resolutions.map((resolution) => seedreamSize(ratio, resolution)!),
-          )
-        : config.imageGateway
-          ? ['1024x1024']
-          : model.ratios.flatMap((ratio) =>
-              model.resolutions.map((resolution) => imageSize(ratio, resolution)),
-            );
-    add('size', sizes, false); // derived from ratio/resolution, not a separate request override
-    add('format', ['png'], false);
-  }
-  if (query.providerId === 'seedance' && !model.audio) add('generateAudio', [false], false);
   if (model.audio?.mode === 'generated') add('generateAudio', [false, true]);
   if (query.providerId === 'local' && query.operation === 'local.convert')
     add('format', ['png', 'jpeg', 'webp']);
-  if (query.providerId === 'fal' && query.operation === 'image-cutout')
-    add('format', ['png'], false);
   return result;
 }
 
@@ -175,58 +84,6 @@ function adapterMaxCount(query: ModelCapabilityQuery, operation: OperationCapabi
   );
 }
 
-function applySchema(
-  query: ModelCapabilityQuery,
-  dto: ModelCapabilitiesDto,
-  metadata: ModelMetadata,
-) {
-  const document = metadata.document!;
-  const props = metadata.properties!;
-  let verified = 0;
-  let incompatible = false;
-  // Only map fields actually transmitted by the relevant adapter. "auto", 4K endpoint
-  // selection, and local batching are local semantics, never invented upstream enums.
-  for (const parameter of dto.parameters) {
-    let name: string | undefined;
-    let serialize = (v: string | number | boolean): unknown => v;
-    if (parameter.key === 'ratio' && !parameter.values.includes('auto')) {
-      if (query.modelId === 'wan-2.6' && query.inputMode === 'image') continue;
-      name = 'aspect_ratio';
-    }
-    if (parameter.key === 'resolution' && query.modelId === 'wan-2.6') {
-      name = 'resolution';
-      serialize = (v) => String(v).toLowerCase();
-    }
-    if (parameter.key === 'duration') {
-      name = query.operation === 'video.extend' ? 'num_frames' : 'duration';
-      serialize = query.operation === 'video.extend' ? (v) => Number(v) * 24 + 1 : (v) => String(v);
-    }
-    if (parameter.key === 'generateAudio') name = 'generate_audio';
-    if (parameter.key === 'format' && query.operation === 'image-cutout') name = 'output_format';
-    if (!name) continue;
-    let schema = props[name];
-    if (query.operation === 'model-replace' && name === 'aspect_ratio')
-      schema = object(resolveSchema(document, schema)?.properties)?.ratio;
-    parameter.values = parameter.values.filter((v) => accepts(document, schema, serialize(v)));
-    parameter.adjustable = parameter.adjustable && parameter.values.length > 1;
-    parameter.source = 'upstream-schema';
-    verified++;
-    if (!parameter.values.length) incompatible = true;
-    if (parameter.key === 'ratio') dto.model.ratios = parameter.values as string[];
-    if (parameter.key === 'resolution') dto.model.resolutions = parameter.values as string[];
-    if (parameter.key === 'duration') dto.model.durations = parameter.values as number[];
-  }
-  dto.parametersVerified = verified > 0 && !incompatible;
-  if (incompatible) {
-    dto.status = 'unavailable';
-    dto.canGenerate = false;
-    dto.reasonCode = 'NO_COMPATIBLE_OPTIONS';
-  } else {
-    dto.status = verified ? 'ready' : 'limited';
-    dto.reasonCode = verified ? 'SCHEMA_VERIFIED' : 'SCHEMA_PARTIAL';
-  }
-}
-
 export function createModelCapabilityService(config: AppConfig, dependencies: Dependencies) {
   const cache = new Map<string, CacheEntry>();
   const inFlight = new Map<string, Promise<ModelCapabilitiesDto>>();
@@ -236,8 +93,6 @@ export function createModelCapabilityService(config: AppConfig, dependencies: De
       .update(
         JSON.stringify([
           secret || null,
-          config.imageGateway || null,
-          config.seedance || null,
           dependencies.configurationRevision?.(wid, query.providerId, query.operation) || '',
         ]),
       )
@@ -247,7 +102,7 @@ export function createModelCapabilityService(config: AppConfig, dependencies: De
       query.providerId,
       query.operation,
       query.modelId,
-      modelMetadataMode(query),
+      'shared',
       fingerprint,
     ]);
     return { key, secret };
@@ -312,71 +167,10 @@ export function createModelCapabilityService(config: AppConfig, dependencies: De
         reasonCode: 'LOCAL_ONLY',
         reason: '',
       };
-      if (input.providerId === 'openai' && input.modelId === 'doubao-seedream-5.0-lite') {
-        dto.sizePresets = model.resolutions.flatMap((resolution) =>
-          model.ratios.flatMap((ratio) => {
-            const size = seedreamSize(ratio, resolution);
-            return size ? [{ ratio, resolution, size }] : [];
-          }),
-        );
-      }
-      // A Wan source image controls its output aspect ratio; there is no aspect_ratio input.
-      if (
-        input.providerId === 'fal' &&
-        input.modelId === 'wan-2.6' &&
-        input.inputMode === 'image'
-      ) {
-        dto.model.ratios = [];
-        dto.parameters = dto.parameters.filter((p) => p.key !== 'ratio');
-      }
       if (!operation.available) {
         dto.canGenerate = false;
         dto.status = 'unavailable';
         dto.reasonCode = 'NOT_CONFIGURED';
-      } else if (input.providerId !== 'local') {
-        try {
-          const metadata = await readModelMetadata(config, input, current.secret!);
-          if (metadata.kind !== 'unsupported') {
-            dto.fetchedAt = new Date().toISOString();
-            dto.modelVerified = metadata.available;
-            dto.source = metadata.kind === 'schema' ? 'upstream-schema' : 'upstream-model-list';
-            dto.reasonCode = 'MODEL_LIST_ONLY';
-          }
-          if (!metadata.available) {
-            dto.status = 'unavailable';
-            dto.canGenerate = false;
-            dto.reasonCode = 'MODEL_NOT_AVAILABLE';
-          } else if (metadata.kind === 'schema') applySchema(input, dto, metadata);
-          else if (metadata.kind === 'documented') {
-            dto.source = 'provider-documentation';
-            dto.reasonCode = 'DOCUMENTED_PARAMETERS';
-            dto.documentation = metadata.documentation;
-            dto.catalog = metadata.catalog;
-            for (const parameter of dto.parameters) {
-              if (
-                ['ratio', 'resolution', 'duration', 'size', 'generateAudio', 'format'].includes(
-                  parameter.key,
-                )
-              )
-                parameter.source = 'provider-documentation';
-            }
-          }
-        } catch (error) {
-          dto.status = 'unavailable';
-          dto.canGenerate = false;
-          dto.source = 'none';
-          dto.reasonCode =
-            error instanceof MetadataError
-              ? (
-                  {
-                    UNAVAILABLE: 'UPSTREAM_UNAVAILABLE',
-                    UNAUTHORIZED: 'UPSTREAM_UNAUTHORIZED',
-                    INVALID: 'UPSTREAM_INVALID',
-                    CONFIGURATION: 'CONFIGURATION_INVALID',
-                  } as const
-                )[error.code]
-              : 'UPSTREAM_UNAVAILABLE';
-        }
       }
       if (identity(wid, input).key !== current.key) {
         dto.status = 'unavailable';

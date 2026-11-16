@@ -148,7 +148,6 @@ beforeEach(async () => {
     encryptionKey: 'isolated-stream-encryption',
     isProduction: false,
     demoMode: false,
-    environmentSecrets: {},
   };
   instance = await createApp(config, { serveWeb: false });
   baseUrl = await instance.app.listen({ host: '127.0.0.1', port: 0 });

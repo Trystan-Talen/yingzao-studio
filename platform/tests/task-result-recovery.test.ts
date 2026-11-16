@@ -44,7 +44,6 @@ beforeEach(async () => {
       encryptionKey: 'fixture-encryption',
       isProduction: false,
       demoMode: true,
-      environmentSecrets: { openai: 'fixture-provider-key' },
     },
     { serveWeb: false },
   );

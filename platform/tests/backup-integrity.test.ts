@@ -23,7 +23,6 @@ beforeEach(async () => {
     encryptionKey: 'isolated-backup-encryption',
     isProduction: false,
     demoMode: false,
-    environmentSecrets: {},
   };
   application = await createApp(config, { serveWeb: false });
   const account = await application.services.core.auth.register({

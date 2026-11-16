@@ -54,18 +54,6 @@ const config: AppConfig = {
   isProduction: false,
   demoMode: true,
   // These are literal placeholders only. No environment or workspace secret is read.
-  environmentSecrets: {
-    openai: 'local-preview-placeholder',
-    dify: 'local-preview-placeholder',
-    seedance: 'local-preview-placeholder',
-    fal: 'local-preview-placeholder',
-    flyelep: 'local-preview-placeholder',
-    tikhub: 'local-preview-placeholder',
-  },
-  imageGateway: {
-    baseUrl: 'https://preview.invalid/v1',
-    model: 'doubao-seedream-5.0-lite',
-  },
   smtp: { enabled: false },
   google: { enabled: false },
   sms: { enabled: false },

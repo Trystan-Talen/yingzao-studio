@@ -28,7 +28,6 @@ beforeEach(async () => {
       encryptionKey: 'isolated-collection-encryption',
       isProduction: false,
       demoMode: false,
-      environmentSecrets: {},
     },
     { serveWeb: false },
   );

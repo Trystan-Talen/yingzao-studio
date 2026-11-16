@@ -141,7 +141,6 @@ beforeEach(async () => {
       encryptionKey: 'isolated-encryption',
       isProduction: false,
       demoMode: false,
-      environmentSecrets: {},
     },
     { serveWeb: false },
   );
@@ -926,26 +925,6 @@ it('drops a memory below the eligibility threshold on a new request instead of r
   } finally {
     clock.mockRestore();
   }
-});
-
-it('allows nonnative media to restart after the actual native text planner connection changes', async () => {
-  app.services.config.environmentSecrets.openai = 'unused-isolated-image-key';
-  const input = {
-    ...raw(),
-    providerId: 'openai' as const,
-    prompt: '保留参考白杯，制作展示图',
-    useMemory: true,
-    options: { ...raw().options, model: 'gpt-image-2' },
-  };
-  planner.mockRejectedValueOnce(
-    new ProviderError('原文字连接结果未知', true, 'PROVIDER_CONNECTION'),
-  );
-  await expect(prepare(input)).rejects.toMatchObject({ code: 'CREATIVE_BRIEF_UNCERTAIN' });
-  app.services.settings.connections.update(wid, textConnection('explicit-new-text-model'));
-  planner.mockImplementation(async (request) => plan(request, false));
-  expect((await prepare(input)).status).toBe('ready');
-  expect(planner).toHaveBeenCalledTimes(2);
-  expect(planner.mock.calls.at(-1)![1].model).toBe('explicit-new-text-model');
 });
 
 it('retains native unknown-result protection for legacy records without the additional planner identity', async () => {

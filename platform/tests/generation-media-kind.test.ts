@@ -109,20 +109,6 @@ beforeEach(async () => {
     encryptionKey: 'media-kind-fixture-encryption',
     isProduction: false,
     demoMode: false,
-    environmentSecrets: {
-      openai: 'fixture-image-not-a-real-key',
-      seedance: 'fixture-video-not-a-real-key',
-    },
-    imageGateway: {
-      baseUrl: 'https://image.example.test/v1',
-      model: 'gpt-image-2',
-      quality: 'low',
-      size: '1024x1024',
-    },
-    seedance: {
-      taskBaseUrl: 'https://video.example.test/api/v3/contents/generations/tasks',
-      model: 'doubao-seedance-2.0',
-    },
   };
   const credits = createCreditService(db);
   core = createCoreServices(db, config, {

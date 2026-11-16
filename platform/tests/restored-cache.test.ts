@@ -41,7 +41,6 @@ beforeEach(async () => {
       encryptionKey: 'local-cache-encryption',
       isProduction: false,
       demoMode: false,
-      environmentSecrets: { openai: 'fixture-NOT-A-REAL-API-KEY' },
     },
     { serveWeb: false },
   );

@@ -1,16 +1,4 @@
-import type { ModelCapability } from '../../contracts/jobs';
-
-/** Audited request contracts, not a claim of a live schema or a paid generation test.
- * Keep exact model IDs: aliases for another version must not inherit these limits.
- * Source documents were read on 2026-11-02 (UTC). */
-export const GENERATION_DOCUMENTS = {
-  seedream: 'https://docs.volcengine.com/docs/ark/image-generation-api?lang=zh',
-  seedance: 'https://ark.volcengine.com/region:cn-beijing/docs/create-video-generation-task-api',
-  gateway:
-    'https://github.com/QuantumNous/new-api-plugins/blob/main/plugins/tasks/doubao/1.0.0/plugin.js',
-} as const;
-export const DOCUMENT_REVIEWED_AT = '2026-11-02';
-
+/** Wire sizes for the supported image protocols (Seedream presets, OpenAI-compatible sizes). */
 export const SEEDREAM_SIZE_PRESETS: Record<string, Record<string, string>> = {
   '2K': {
     '1:1': '2048x2048',
@@ -47,22 +35,13 @@ export function seedreamSize(ratio: string, resolution: string): string | undefi
   const sizes = SEEDREAM_SIZE_PRESETS[resolution.toUpperCase()];
   return sizes && Object.hasOwn(sizes, ratio) ? sizes[ratio] : undefined;
 }
-export function seedanceModel(model = 'doubao-seedance-2.0'): ModelCapability {
-  const documented = model === 'doubao-seedance-2.0';
-  return {
-    id: model,
-    name: documented ? 'Seedance 2.0' : model,
-    ratios: documented
-      ? ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9', 'adaptive']
-      : ['16:9', '9:16', '1:1'],
-    resolutions: documented ? ['480p', '720p', '1080p', '4K'] : ['480p', '720p'],
-    durations: documented ? Array.from({ length: 12 }, (_, n) => n + 4) : [5],
-    ...(documented
-      ? { audio: { mode: 'generated' as const, note: '可生成与画面同步的声音，也可关闭声音。' } }
-      : {}),
-    textOverlay: {
-      mode: 'unsupported',
-      note: '当前接入支持文字生成视频；参考素材和字幕暂未开放。',
-    },
-  };
+/** OpenAI-compatible image sizes: 1K long edge 1536 (square 1024), 2K long edge 2048. */
+export function imageSize(ratio: string, resolution: string): string {
+  if (ratio === 'auto') return 'auto';
+  const [a, b] = ratio.split(':').map(Number);
+  if (!a || !b) return '1024x1024';
+  const long = resolution === '2K' ? 2048 : 1536;
+  const w = Math.round((a >= b ? long : (long * a) / b) / 16) * 16;
+  const h = Math.round((b >= a ? long : (long * b) / a) / 16) * 16;
+  return a === b ? (resolution === '2K' ? '2048x2048' : '1024x1024') : `${w}x${h}`;
 }

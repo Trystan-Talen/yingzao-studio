@@ -21,10 +21,7 @@ import {
   type ProviderResult,
   type RemoteTask,
 } from '../server/tasks/types';
-import { createOpenaiProvider } from '../server/providers/openai';
-import { createDifyProvider } from '../server/providers/dify';
 import { createStudioProvider } from '../server/providers/studio';
-import { createSeedanceProvider } from '../server/providers/seedance';
 import {
   createNativeProvider,
   readNativeFrame,
@@ -33,10 +30,7 @@ import {
 import { validateNativeImageArtifact } from '../server/providers/native-image-spec';
 import { renderNativeVideoTailHold } from '../server/providers/native-video-tail-hold';
 import { inputHash } from '../server/tasks/validation';
-import { falProvider } from '../server/providers/fal';
-import { flyelepProvider } from '../server/providers/flyelep';
 import { localProvider } from '../server/providers/local';
-import { tikhubProvider } from '../server/providers/tikhub';
 import { downloadPublicMedia } from '../server/providers/http';
 import { composeErasureResult } from '../server/providers/erasure';
 import { AppError } from '../server/errors';
@@ -85,6 +79,13 @@ interface StoredOutput {
   expectedImageSize?: ProviderOutput['expectedImageSize'];
   processing?: ProviderOutput['processing'];
 }
+/** Former vendor integrations: queued legacy items fail clearly instead of calling them. */
+function retiredProvider(id: string): ProviderAdapter {
+  const retired = () => {
+    throw new ProviderError('该服务已下线，请改用平台模型重新提交。', false, 'PROVIDER_RETIRED');
+  };
+  return { id, execute: async () => retired(), poll: async () => retired() };
+}
 export function createWorker(
   services: TaskServices,
   overrides: Partial<Record<ProviderId, ProviderAdapter>> = {},
@@ -93,14 +94,14 @@ export function createWorker(
     sql = db.sqlite;
   const owner = randomUUID();
   const adapters: Record<ProviderId, ProviderAdapter> = {
-    tikhub: tikhubProvider,
-    openai: createOpenaiProvider(config.imageGateway),
-    dify: createDifyProvider(config.dify),
-    seedance: createSeedanceProvider(config.seedance),
+    tikhub: retiredProvider('tikhub'),
+    openai: retiredProvider('openai'),
+    dify: retiredProvider('dify'),
+    seedance: retiredProvider('seedance'),
     native: createNativeProvider({}),
     studio: createStudioProvider({}),
-    fal: falProvider,
-    flyelep: flyelepProvider,
+    fal: retiredProvider('fal'),
+    flyelep: retiredProvider('flyelep'),
     local: localProvider,
     ...overrides,
   };
@@ -399,8 +400,7 @@ export function createWorker(
       resultData = parsed.data;
     }
     const waived = result.billingDisposition === 'no-visible-text';
-    if (waived && (input.operation !== 'image-translate' || input.providerId !== 'openai'))
-      throw new ProviderError('不支持此任务的免扣费结果，需核对服务商结果。', true);
+    if (waived) throw new ProviderError('不支持此任务的免扣费结果，需核对服务商结果。', true);
     const projectId = input.projectId || null;
     const context = {
       workspaceId: i.workspace_id,

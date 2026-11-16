@@ -48,7 +48,6 @@ beforeEach(async () => {
       encryptionKey: 'knowledge-fixture-encryption',
       isProduction: false,
       demoMode: true,
-      environmentSecrets: {},
     },
     { serveWeb: false },
   );

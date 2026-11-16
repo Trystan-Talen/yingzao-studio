@@ -130,7 +130,6 @@ beforeEach(async () => {
       encryptionKey: 'synthetic-encryption',
       demoMode: false,
       isProduction: false,
-      environmentSecrets: {},
     },
     { serveWeb: false },
   );

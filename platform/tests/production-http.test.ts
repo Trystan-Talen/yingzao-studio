@@ -26,7 +26,6 @@ async function app(production = true, origin = 'https://studio.example.test', we
     encryptionKey: 'isolated-production-encryption',
     isProduction: production,
     demoMode: false,
-    environmentSecrets: {},
   };
   application = await createApp(config, { serveWeb: !!webRoot, webRoot });
   application.app.get('/test-page', (_request, reply) =>

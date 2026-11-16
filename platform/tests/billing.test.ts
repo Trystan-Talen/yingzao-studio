@@ -65,7 +65,6 @@ async function setupBilling(environment: 'test' | 'live' = 'test') {
     encryptionKey: 'test-encryption',
     isProduction: false,
     demoMode: false,
-    environmentSecrets: {},
     billing: {
       stripeSecretKey: `sk_${environment}_fixture_only`,
       stripeWebhookSecret: webhookSecret,

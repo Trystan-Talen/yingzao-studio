@@ -2,8 +2,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm, readFile, writeFile, readdir } from 'node:fs/promises';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
@@ -33,6 +31,16 @@ let temp: string,
   wid: string,
   png: Buffer;
 const workers: ReturnType<typeof createWorker>[] = [];
+/** Platform image model used by every tenant; no request leaves the test process. */
+const imageConnection = {
+  kind: 'image' as const,
+  protocol: 'openai-images' as const,
+  baseUrl: 'https://images.fixture.example/v1',
+  modelsUrl: '',
+  model: 'gpt-image-2',
+  enabled: true,
+  secret: 'fixture-NOT-A-REAL-IMAGE-KEY',
+};
 beforeEach(async () => {
   temp = await mkdtemp(join(tmpdir(), 'yingzao-tasks-'));
   db = createDatabaseContext(join(temp, 'test.sqlite'));
@@ -47,10 +55,6 @@ beforeEach(async () => {
     encryptionKey: 'test-encryption-key',
     isProduction: false,
     demoMode: false,
-    environmentSecrets: {
-      openai: 'fixture-NOT-A-REAL-API-KEY',
-      fal: 'fixture-fal-NOT-A-REAL-API-KEY',
-    },
   };
   const credits = createCreditService(db);
   core = createCoreServices(db, config, {
@@ -72,6 +76,7 @@ beforeEach(async () => {
     scopes: [],
   };
   wid = registered.workspace.id;
+  tasks.settings.connections.update(wid, imageConnection);
   credits.forChannel('api').grant({
     workspaceId: wid,
     userId: actor.userId,
@@ -100,7 +105,7 @@ async function mediaFiles() {
 function input(overrides: Partial<JobInput> = {}): JobInput {
   return jobInputSchema.parse({
     operation: 'image.generate',
-    providerId: 'openai',
+    providerId: 'studio',
     prompt: 'A product on a clean background',
     ...overrides,
   });
@@ -115,7 +120,7 @@ function worker(adapter: ProviderAdapter) {
   return w;
 }
 const complete = (): ProviderAdapter => ({
-  id: 'openai',
+  id: 'studio',
   execute: async () => ({
     state: 'complete',
     outputs: [{ buffer: png, mimeType: 'image/png', name: 'fixture.png' }],
@@ -147,7 +152,7 @@ describe('durable tasks, credits and worker integration', () => {
               outputs: [{ buffer: png, mimeType: 'image/png', name: 'late.png' }],
             };
       });
-      const w = worker({ id: 'openai', execute });
+      const w = worker({ id: 'studio', execute });
       const item = w.claim()!;
       const running = w.runItem(item);
       await started;
@@ -205,7 +210,7 @@ describe('durable tasks, credits and worker integration', () => {
       throw new Error('synthetic database write failure');
     });
     const w = worker({
-      id: 'openai',
+      id: 'studio',
       execute: async () => ({ state: 'failed', message: 'Synthetic provider rejection' }),
     });
     await w.tick();
@@ -220,7 +225,7 @@ describe('durable tasks, credits and worker integration', () => {
     expect(tasks.balance(actor, wid).reserved).toBe(8);
   });
   it('refuses missing capability before reserving or creating a job', () => {
-    tasks.settings.update(wid, { providerId: 'openai', enabled: false });
+    tasks.settings.connections.update(wid, { ...imageConnection, enabled: false });
     expect(() => tasks.quote(actor, wid, input())).toThrow(AppError);
     expect(tasks.balance(actor, wid).reserved).toBe(0);
     expect(tasks.list(actor, wid).total).toBe(0);
@@ -245,7 +250,7 @@ describe('durable tasks, credits and worker integration', () => {
     const i = input({
         options: jobInputSchema.parse({
           operation: 'image.generate',
-          providerId: 'openai',
+          providerId: 'studio',
           options: { count: 20 },
         }).options,
       }),
@@ -301,7 +306,7 @@ describe('durable tasks, credits and worker integration', () => {
     const manifest = JSON.stringify([{ path: cached, name: 'fixture.png', mimeType: 'image/png' }]);
     db.sqlite.prepare('UPDATE job_items SET result_json=? WHERE id=?').run(manifest, item.id);
     const execute = vi.fn(complete().execute);
-    const restarted = worker({ id: 'openai', execute });
+    const restarted = worker({ id: 'studio', execute });
     await restarted.tick();
     await restarted.drain();
     expect(execute).not.toHaveBeenCalled();
@@ -318,7 +323,7 @@ describe('durable tasks, credits and worker integration', () => {
   it('removes only newly written cache files when a later provider output is invalid before manifest persistence', async () => {
     const { job } = submit();
     const w = worker({
-      id: 'openai',
+      id: 'studio',
       execute: async () => ({
         state: 'complete',
         outputs: [
@@ -362,7 +367,7 @@ describe('durable tasks, credits and worker integration', () => {
       .prepare("UPDATE job_items SET phase='downloading',result_json=? WHERE id=?")
       .run(pendingManifest, pending.id);
     const execute = vi.fn(complete().execute);
-    const restarted = worker({ id: 'openai', execute });
+    const restarted = worker({ id: 'studio', execute });
     await restarted.tick();
     await restarted.drain();
     expect(execute).not.toHaveBeenCalled();
@@ -377,7 +382,7 @@ describe('durable tasks, credits and worker integration', () => {
   it('releases definitive failure and preserves uncertain submissions for reconciliation', async () => {
     const failed = submit().job,
       w1 = worker({
-        id: 'openai',
+        id: 'studio',
         execute: async () => ({ state: 'failed', message: 'Fixture rejection' }),
       });
     await w1.runItem(w1.claim()!);
@@ -385,7 +390,7 @@ describe('durable tasks, credits and worker integration', () => {
     expect(tasks.balance(actor, wid)).toMatchObject({ balance: 500, reserved: 0 });
     const unknown = submit().job,
       w2 = worker({
-        id: 'openai',
+        id: 'studio',
         execute: async () => {
           throw new ProviderError('Timed out after transmission', true);
         },
@@ -400,7 +405,7 @@ describe('durable tasks, credits and worker integration', () => {
       { job } = submit(i);
     let call = 0;
     const w = worker({
-      id: 'openai',
+      id: 'studio',
       execute: async () =>
         call++ === 0
           ? {
@@ -428,7 +433,7 @@ describe('durable tasks, credits and worker integration', () => {
     expect(tasks.balance(actor, wid).reserved).toBe(0);
     const running = submit().job,
       w = worker({
-        id: 'openai',
+        id: 'studio',
         execute: async () => ({ state: 'submitted', remote: { id: 'remote-fixture' } }),
         poll: async () => ({ state: 'running', stage: 'Fixture pending' }),
       });
@@ -444,7 +449,7 @@ describe('durable tasks, credits and worker integration', () => {
     let executeCount = 0,
       pollCount = 0;
     const adapter: ProviderAdapter = {
-      id: 'openai',
+      id: 'studio',
       execute: async () => {
         executeCount++;
         return { state: 'submitted', remote: { id: 'remote-1' } };
@@ -480,7 +485,7 @@ describe('durable tasks, credits and worker integration', () => {
   it('guards stale lease holders before remote side effects', async () => {
     let calls = 0;
     const adapter: ProviderAdapter = {
-      id: 'openai',
+      id: 'studio',
       execute: async () => {
         calls++;
         return { state: 'failed', message: 'fixture' };
@@ -574,7 +579,7 @@ describe('durable tasks, credits and worker integration', () => {
     const active = submit(input(), memberActor, team.id).job,
       queued = submit(input(), memberActor, team.id).job;
     const w = worker({
-      id: 'openai',
+      id: 'studio',
       execute: async () => ({ state: 'submitted', remote: { id: 'remote-team' } }),
       poll: async () => ({
         state: 'complete',
@@ -645,7 +650,7 @@ describe('security and recovery regressions', () => {
   it('cancels revoked keys before claim and immediately before transmission', async () => {
     let calls = 0;
     const w = worker({
-      id: 'openai',
+      id: 'studio',
       execute: async () => {
         calls++;
         return { state: 'failed', message: 'fixture' };
@@ -689,7 +694,7 @@ describe('security and recovery regressions', () => {
     };
     const { job } = submit(input(), api);
     const w = worker({
-      id: 'openai',
+      id: 'studio',
       execute: async () => ({ state: 'submitted', remote: { id: 'fixture-existing' } }),
       poll: async () => ({
         state: 'complete',
@@ -712,7 +717,7 @@ describe('security and recovery regressions', () => {
   it('does not count successful polling against transient recovery retry allowance', async () => {
     const { job } = submit();
     const w = worker({
-      id: 'openai',
+      id: 'studio',
       execute: async () => ({ state: 'submitted', remote: { id: 'fixture-long-running' } }),
       poll: async () => {
         throw new ProviderError('Temporary query outage');
@@ -733,7 +738,7 @@ describe('security and recovery regressions', () => {
     let calls = 0;
     submit();
     const w = worker({
-      id: 'openai',
+      id: 'studio',
       execute: async () => {
         calls++;
         return { state: 'failed', message: 'fixture' };
@@ -747,103 +752,6 @@ describe('security and recovery regressions', () => {
 });
 
 describe('explicit layer output transactions and media-based estimates', () => {
-  it('stores every layer once, charges once, and applies a complete pending group after revision checks', async () => {
-    const source = await core.assets.ingest(actor, wid, {
-      buffer: png,
-      name: 'source.png',
-      mimeType: 'image/png',
-    });
-    const project = core.projects.create(actor, wid, { name: 'Layered project' });
-    const doc = core.documents.get(actor, wid, project.documentId);
-    const i = input({
-      operation: 'image.layers',
-      providerId: 'fal',
-      assetIds: [source.id],
-      projectId: project.id,
-      documentId: doc.id,
-      baseRevision: doc.revision,
-      options: { ...input().options, count: 4 },
-    });
-    const { job, quote } = submit(i);
-    expect(quote.units).toBe(1);
-    expect(quote.maxCredits).toBe(12);
-    expect(job.items).toHaveLength(1);
-    const w = worker({
-      id: 'fal',
-      execute: async () => ({
-        state: 'complete',
-        outputKind: 'layers',
-        outputs: [1, 2, 3, 4].map((n) => ({
-          buffer: png,
-          name: `layer-${n}.png`,
-          mimeType: 'image/png',
-        })),
-      }),
-    });
-    const item = w.claim()!;
-    await w.runItem(item);
-    await w.runItem(item);
-    const done = tasks.get(actor, wid, job.id);
-    expect(done.status).toBe('succeeded');
-    expect(done.outputAssets).toHaveLength(4);
-    expect(done.items[0]).toMatchObject({
-      assetIds: done.outputAssets.map((a) => a.id),
-      outputKind: 'layers',
-    });
-    expect(tasks.balance(actor, wid)).toMatchObject({ balance: 488, reserved: 0, spent: 12 });
-    expect(
-      db.sqlite.prepare("SELECT COUNT(*) n FROM credit_ledger WHERE kind='settle'").get(),
-    ).toEqual({ n: 1 });
-    core.documents.save(actor, wid, doc.id, { expectedRevision: 1, scene: blankScene(700, 600) });
-    const pending = tasks.pending(actor, wid, doc.id)[0]!;
-    expect(pending.assetIds).toHaveLength(4);
-    expect(pending.outputKind).toBe('layers');
-    expect(() => tasks.apply(actor, wid, pending.id, 1, 'new-layer')).toThrow(AppError);
-    const applied = tasks.apply(actor, wid, pending.id, 2, 'new-layer');
-    expect(applied.scene.layers).toHaveLength(1);
-    const group = applied.scene.layers[0]!;
-    expect(group.type).toBe('group');
-    if (group.type !== 'group') throw new Error('expected grouped layers');
-    expect(group.children.map((c) => (c.type === 'image' ? c.assetId : null))).toEqual(
-      pending.assetIds,
-    );
-    expect(
-      group.children.every(
-        (c) => c.x === 0 && c.y === 0 && c.width === group.width && c.height === group.height,
-      ),
-    ).toBe(true);
-    expect(tasks.pending(actor, wid, doc.id)).toHaveLength(0);
-  });
-  it('never persists a partial layer set or settles when one layer is invalid', async () => {
-    const source = await core.assets.ingest(actor, wid, {
-      buffer: png,
-      name: 'source.png',
-      mimeType: 'image/png',
-    });
-    const { job } = submit(
-      input({ operation: 'image.layers', providerId: 'fal', assetIds: [source.id] }),
-    );
-    const filesBefore = await mediaFiles();
-    const w = worker({
-      id: 'fal',
-      execute: async () => ({
-        state: 'complete',
-        outputKind: 'layers',
-        outputs: [
-          { buffer: png, name: 'valid.png', mimeType: 'image/png' },
-          { buffer: Buffer.from('not image'), name: 'invalid.png', mimeType: 'image/png' },
-        ],
-      }),
-    });
-    await w.runItem(w.claim()!);
-    expect(tasks.get(actor, wid, job.id).outputAssets).toHaveLength(0);
-    expect(db.sqlite.prepare('SELECT COUNT(*) n FROM job_item_assets').get()).toEqual({ n: 0 });
-    expect(
-      db.sqlite.prepare('SELECT COUNT(*) n FROM assets WHERE source_job_id=?').get(job.id),
-    ).toEqual({ n: 0 });
-    expect(tasks.balance(actor, wid)).toMatchObject({ balance: 500, reserved: 12, spent: 0 });
-    expect(await mediaFiles()).toEqual(filesBefore);
-  });
   it('removes newly prepared files after rolled-back commits and recovers the same result without calling the provider again', async () => {
     const { job } = submit();
     const adapter = complete();
@@ -897,7 +805,7 @@ describe('explicit layer output transactions and media-based estimates', () => {
   it('does not widen multi-output permission to unrelated providers and operations', async () => {
     const { job } = submit();
     const w = worker({
-      id: 'openai',
+      id: 'studio',
       execute: async () => ({
         state: 'complete',
         outputKind: 'layers',
@@ -919,67 +827,6 @@ describe('explicit layer output transactions and media-based estimates', () => {
     });
     expect(tasks.balance(actor, wid)).toMatchObject({ balance: 500, reserved: 8, spent: 0 });
   });
-  it('quotes source-video operations using actual duration and extension using newly requested seconds', async () => {
-    const path = join(temp, 'fixture-video.mp4');
-    await promisify(execFile)('ffmpeg', [
-      '-hide_banner',
-      '-loglevel',
-      'error',
-      '-f',
-      'lavfi',
-      '-i',
-      'color=c=red:s=720x720:r=24',
-      '-t',
-      '3.25',
-      '-c:v',
-      'libx264',
-      '-preset',
-      'ultrafast',
-      '-pix_fmt',
-      'yuv420p',
-      path,
-    ]);
-    const source = await core.assets.ingest(actor, wid, {
-      buffer: await readFile(path),
-      name: 'fixture.mp4',
-      mimeType: 'video/mp4',
-    });
-    expect(source.durationMs).toBeGreaterThan(3000);
-    for (const operation of [
-      'video-replica',
-      'video.edit',
-      'video.upscale',
-      'video.translate',
-    ] as const) {
-      const q = tasks.quote(
-        actor,
-        wid,
-        input({
-          providerId: 'fal',
-          operation,
-          assetIds: [source.id],
-          options: {
-            ...input().options,
-            duration: operation === 'video-replica' ? Math.ceil(source.durationMs! / 1000) : 9,
-            language: 'en',
-            ...(operation === 'video-replica' ? { ratio: 'auto', resolution: 'auto' } : {}),
-          },
-        }),
-      );
-      expect(q.units).toBe(4);
-    }
-    const extension = tasks.quote(
-      actor,
-      wid,
-      input({
-        providerId: 'fal',
-        operation: 'video.extend',
-        assetIds: [source.id],
-        options: { ...input().options, duration: 9 },
-      }),
-    );
-    expect(extension.units).toBe(9);
-  });
 });
 
 describe('immutable provider references', () => {
@@ -996,7 +843,7 @@ describe('immutable provider references', () => {
     });
     const { job } = submit(input({ assetIds: [source.id] }));
     const w = worker({
-      id: 'openai',
+      id: 'studio',
       execute: async () => ({ state: 'submitted', remote: { id: 'signed-fixture' } }),
     });
     await w.runItem(w.claim()!);
@@ -1042,7 +889,7 @@ describe('immutable provider references', () => {
     const job = tasks.submit(actor, wid, i, quote.id, randomUUID());
     let captured: JobInput | undefined;
     const w = worker({
-      id: 'openai',
+      id: 'studio',
       execute: async (context) => {
         captured = context.input;
         return { state: 'failed', message: 'fixture' };
@@ -1063,7 +910,7 @@ describe('immutable provider references', () => {
     const i = input({
       options: jobInputSchema.parse({
         operation: 'image.generate',
-        providerId: 'openai',
+        providerId: 'studio',
         options: {
           count: 2,
           designs: [
@@ -1190,7 +1037,7 @@ describe('conversation snapshots and stable asset references', () => {
     core.identity.withdraw(actor, wid, character.id, { reason: '测试撤回不再用于生成' });
     let executed = false;
     const w = worker({
-      id: 'openai',
+      id: 'studio',
       execute: async () => {
         executed = true;
         return {
@@ -1207,63 +1054,6 @@ describe('conversation snapshots and stable asset references', () => {
   });
 });
 
-it('signs the mask representation and converts transparent edit regions to the official Flyelep white-mask convention', async () => {
-  config.publicOrigin = 'https://studio.example.com';
-  config.environmentSecrets.flyelep = 'fixture-NOT-A-REAL-FLYELEP-KEY';
-  const source = await core.assets.ingest(actor, wid, {
-    buffer: png,
-    name: 'source.png',
-    mimeType: 'image/png',
-  });
-  const pixels = Buffer.alloc(64 * 64 * 4, 0);
-  for (let y = 0; y < 64; y++) for (let x = 32; x < 64; x++) pixels[(y * 64 + x) * 4 + 3] = 255;
-  const mask = await core.assets.ingest(actor, wid, {
-    buffer: await sharp(pixels, { raw: { width: 64, height: 64, channels: 4 } })
-      .png()
-      .toBuffer(),
-    name: 'mask.png',
-    mimeType: 'image/png',
-  });
-  const { job } = submit(
-    input({
-      providerId: 'flyelep',
-      operation: 'image-inpaint',
-      assetIds: [source.id],
-      maskAssetId: mask.id,
-    }),
-  );
-  db.sqlite.prepare("UPDATE jobs SET status='running' WHERE id=?").run(job.id);
-  const url = new URL(tasks.signedAssetUrl(wid, actor.userId, job.id, mask.id, 'mask-white'));
-  expect(
-    tasks.verifyMedia(
-      wid,
-      actor.userId,
-      job.id,
-      mask.id,
-      url.searchParams.get('expires')!,
-      url.searchParams.get('signature')!,
-      'mask-white',
-    ),
-  ).toBe(true);
-  expect(
-    tasks.verifyMedia(
-      wid,
-      actor.userId,
-      job.id,
-      mask.id,
-      url.searchParams.get('expires')!,
-      url.searchParams.get('signature')!,
-    ),
-  ).toBe(false);
-  const file = await tasks.readProviderMedia(wid, actor.userId, job.id, mask.id, 'mask-white'),
-    { data, info } = await sharp(file.buffer).raw().toBuffer({ resolveWithObject: true });
-  expect(data[0]).toBe(255);
-  expect(data[40 * info.channels]).toBe(0);
-  await expect(
-    tasks.readProviderMedia(wid, actor.userId, job.id, source.id, 'mask-white'),
-  ).rejects.toMatchObject({ code: 'ASSET_REFERENCE' });
-});
-
 it('releases no-text translation reservations once and reuses the original detection across languages and worker restarts', async () => {
   const asset = await core.assets.ingest(actor, wid, {
     buffer: png,
@@ -1272,14 +1062,14 @@ it('releases no-text translation reservations once and reuses the original detec
   });
   const translation = jobInputSchema.parse({
     operation: 'image-translate',
-    providerId: 'openai',
+    providerId: 'studio',
     assetIds: [asset.id],
     options: { languages: ['en', 'fr'] },
   });
   const initial = tasks.balance(actor, wid);
   let checks = 0;
   const adapter: ProviderAdapter = {
-    id: 'openai',
+    id: 'studio',
     execute: async (context) => {
       const hasText = await context.textPresence!(asset.id, 'contract-detector-v1', async () => {
         checks++;
@@ -1341,7 +1131,7 @@ it('recovers a persisted no-text result without repeating detection or charging 
   const { job } = submit(
     jobInputSchema.parse({
       operation: 'image-translate',
-      providerId: 'openai',
+      providerId: 'studio',
       assetIds: [asset.id],
       options: { languages: ['en'] },
     }),
@@ -1370,7 +1160,7 @@ it('recovers a persisted no-text result without repeating detection or charging 
     );
   let submitted = 0;
   const w = worker({
-    id: 'openai',
+    id: 'studio',
     execute: async () => {
       submitted++;
       throw new Error('must not submit again');

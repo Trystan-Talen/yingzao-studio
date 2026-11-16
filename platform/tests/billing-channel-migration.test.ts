@@ -37,7 +37,6 @@ it('upgrades an API-key in-flight reservation as web and finishes it there exact
       encryptionKey: 'fixture-only',
       isProduction: false,
       demoMode: true,
-      environmentSecrets: { openai: 'fixture-only' },
     };
     const core = createCoreServices(db, config),
       registered = await core.auth.register({

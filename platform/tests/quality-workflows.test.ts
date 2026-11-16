@@ -43,7 +43,6 @@ beforeEach(async () => {
     encryptionKey: 'test-encryption',
     isProduction: false,
     demoMode: false,
-    environmentSecrets: {},
   };
   credits = createCreditService(db);
   core = createCoreServices(db, config, {

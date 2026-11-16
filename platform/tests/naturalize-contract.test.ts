@@ -33,7 +33,6 @@ beforeEach(async () => {
       encryptionKey: 'naturalize-test',
       demoMode: false,
       isProduction: false,
-      environmentSecrets: { openai: 'offline-fixture' },
     },
     { serveWeb: false },
   );

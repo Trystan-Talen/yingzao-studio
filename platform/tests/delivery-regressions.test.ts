@@ -33,7 +33,6 @@ beforeEach(async () => {
     encryptionKey: 'test-encryption',
     isProduction: false,
     demoMode: true,
-    environmentSecrets: { openai: 'fixture-NOT-A-REAL-KEY' },
   };
   instance = await createApp(config, { serveWeb: false });
   const reg = await instance.app.inject({
@@ -309,7 +308,6 @@ describe('delivery regressions', () => {
         },
       ],
     });
-    expect(JSON.stringify(manifest)).not.toContain(config.environmentSecrets.openai);
     const exportAssets = await instance.app.inject({
       method: 'POST',
       url: '/api/v1/assets/download-zip',

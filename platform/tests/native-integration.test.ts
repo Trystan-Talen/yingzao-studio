@@ -49,7 +49,6 @@ beforeEach(async () => {
     encryptionKey: 'native-encryption-fixture',
     demoMode: false,
     isProduction: false,
-    environmentSecrets: {},
   };
   instance = await createApp(config, { serveWeb: false });
   const account = await instance.services.core.auth.register({

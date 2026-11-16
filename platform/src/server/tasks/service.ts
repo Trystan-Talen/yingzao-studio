@@ -1,4 +1,3 @@
-import { selectedMotionDuration } from '../providers/fal-motion';
 import { channelForActor, type BillingChannel } from '../../contracts/billing-channel';
 import { randomUUID, createHmac, timingSafeEqual } from 'node:crypto';
 import type { Actor } from '../../contracts/core';
@@ -420,12 +419,6 @@ export function createTaskServices(db: DatabaseContext, core: CoreServices, conf
   }
   function billableUnits(actor: Actor, wid: string, item: JobInput, unit: string): number {
     if (unit !== 'second') return 1;
-    if (item.operation === 'video.motion-replica') {
-      const video = core.assets.get(actor, wid, item.referenceAssetIds[0]!);
-      if (video.kind !== 'video' || !video.durationMs)
-        throw new AppError(400, 'VIDEO_DURATION_REQUIRED', '动作参考缺少探测时长');
-      return Math.ceil(selectedMotionDuration(item, video.durationMs));
-    }
     if (
       [
         'video-replica',

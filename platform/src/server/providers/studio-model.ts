@@ -10,8 +10,7 @@ import { isKnownSeedreamModel } from '../../contracts/model-connections';
 import { nativeProviderJson } from './native-http';
 import { nativeEndpoint } from './native-planner';
 import { withModelFallback } from './native-fallback';
-import { seedreamSize } from './documented-models';
-import { imageSize } from './openai';
+import { imageSize, seedreamSize } from './documented-models';
 import { canonicalImage } from './image-input';
 
 const chatResponse = z.object({

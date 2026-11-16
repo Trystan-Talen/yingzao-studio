@@ -26,7 +26,7 @@ async function harness(
   smsEnabled: boolean,
   productionMode: boolean,
   experienceProviders: boolean,
-  experienceImageGateway: boolean,
+  _experienceImageGateway: boolean,
 ) {
   const metadataRequests: string[] = [];
   let metadataTransform: ExperienceMetadataTransform | undefined;
@@ -59,18 +59,6 @@ async function harness(
     encryptionKey: randomBytes(32).toString('hex'),
     isProduction: productionMode,
     demoMode: experienceProviders,
-    environmentSecrets: experienceProviders
-      ? Object.fromEntries(
-          ['openai', 'dify', 'seedance', 'fal', 'flyelep', 'tikhub'].map((id) => [
-            id,
-            'local-experience-fixture',
-          ]),
-        )
-      : {},
-    imageGateway:
-      experienceProviders && experienceImageGateway
-        ? { baseUrl: 'https://preview.invalid/v1', model: 'doubao-seedream-5.0-lite' }
-        : undefined,
     passwordRecoveryEnabled: recovery,
     google: { enabled: false },
     sms: sms

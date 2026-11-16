@@ -63,9 +63,6 @@ const PublicShare = lazy(() =>
 const InvitePage = lazy(() =>
   import('./pages/Public').then((module) => ({ default: module.InvitePage })),
 );
-const AdvancedToolPage = lazy(() =>
-  import('./components/AdvancedTools').then((module) => ({ default: module.AdvancedToolPage })),
-);
 
 function page(content: ReactNode) {
   return (
@@ -131,7 +128,6 @@ export function App() {
           <Route path="detail-pages/:projectId" element={page(<DetailPageStudio />)} />
           <Route path="tools" element={page(<Tools />)} />
           <Route path="tools/:toolId" element={page(<ToolDetail />)} />
-          <Route path="advanced/:operationId" element={page(<AdvancedToolPage />)} />
           <Route path="projects" element={page(<Projects />)} />
           <Route path="assets" element={page(<Assets />)} />
           <Route path="brands" element={page(<Brands />)} />

@@ -636,7 +636,7 @@ export function Characters() {
                               );
                             const draft = jobInput({
                               operation: 'image.generate',
-                              providerId: 'openai',
+                              providerId: 'native',
                               characterId: character.id,
                               characterRevision: character.authorization.referenceRevision,
                               prompt: character.description || character.name,

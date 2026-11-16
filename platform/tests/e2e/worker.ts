@@ -27,9 +27,6 @@ if (
   new URL(config.publicOrigin).hostname !== '127.0.0.1' ||
   (config.smtp?.enabled &&
     (config.smtp.host !== '127.0.0.1' || config.smtp.tlsMode !== 'local-test')) ||
-  Object.values(config.environmentSecrets).some(
-    (value) => value && (!config.experienceProviders || value !== 'local-experience-fixture'),
-  ) ||
   config.billing?.stripeSecretKey ||
   config.google?.enabled ||
   !inside(config.storageDir) ||

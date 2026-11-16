@@ -28,7 +28,6 @@ beforeEach(async () => {
     encryptionKey: 'local-credit-encryption-fixture',
     isProduction: false,
     demoMode: false,
-    environmentSecrets: {},
   };
   app = await createApp(config, { serveWeb: false });
   const account = await app.services.core.auth.register({

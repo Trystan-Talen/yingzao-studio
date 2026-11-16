@@ -48,7 +48,6 @@ async function open(enabled = true, port = 9) {
     encryptionKey: 'isolated-encryption',
     isProduction: false,
     demoMode: false,
-    environmentSecrets: {},
     passwordRecoveryEnabled: enabled,
     smtp: enabled
       ? {

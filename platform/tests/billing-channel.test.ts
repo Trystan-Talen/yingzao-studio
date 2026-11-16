@@ -32,11 +32,6 @@ beforeEach(async () => {
     encryptionKey: 'takeover-fixture-encryption',
     isProduction: false,
     demoMode: true,
-    environmentSecrets: {
-      openai: 'fixture-not-a-real-key',
-      fal: 'fixture-not-a-real-key',
-      flyelep: 'fixture-not-a-real-key',
-    },
   };
   instance = await createApp(config, { serveWeb: false });
   const registered = await instance.app.inject({

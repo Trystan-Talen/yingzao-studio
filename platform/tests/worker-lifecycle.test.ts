@@ -22,7 +22,6 @@ beforeEach(async () => {
     encryptionKey: 'worker-lifecycle-encryption-fixture',
     demoMode: false,
     isProduction: false,
-    environmentSecrets: {},
   });
   worker = createWorker(services);
 });

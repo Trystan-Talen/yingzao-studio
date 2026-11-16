@@ -36,7 +36,6 @@ beforeEach(async () => {
     encryptionKey: 'local-encryption-fixture',
     isProduction: false,
     demoMode: false,
-    environmentSecrets: { openai: 'fixture-NOT-A-REAL-API-KEY' },
   };
   const credits = createCreditService(db);
   const core = createCoreServices(db, config, {

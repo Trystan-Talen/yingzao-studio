@@ -70,11 +70,6 @@ beforeEach(async () => {
       encryptionKey: 'fixture-encryption',
       isProduction: false,
       demoMode: true,
-      environmentSecrets: { openai: 'fixture-image-key', dify: 'fixture-dify-key' },
-      imageGateway: {
-        baseUrl: 'https://images.example.test/v1',
-        model: 'doubao-seedream-5.0-lite',
-      },
     },
     { serveWeb: false },
   );
@@ -178,20 +173,6 @@ it('persists a six-screen Dify plan and waits for a separate image quote/confirm
   const job = await submit(quoted);
   const image = vi.fn<ProviderAdapter['execute']>();
   const run = worker({
-    dify: {
-      id: 'dify',
-      execute: async () => ({
-        state: 'complete',
-        outputs: [
-          {
-            text: '六屏方案待确认',
-            mimeType: 'text/plain',
-            name: 'plan.txt',
-            resultData: { type: 'detail-page-plan', version: 1, plan: plan() },
-          },
-        ],
-      }),
-    },
     openai: { id: 'openai', execute: image },
   });
   await run.runItem(run.claim()!);

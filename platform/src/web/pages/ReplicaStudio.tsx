@@ -4,17 +4,15 @@ import { ArrowLeft, ArrowUpRight, Check, Copy, Link2, ScanEye } from 'lucide-rea
 import type { AssetDto, ProjectDto } from '../../contracts/core';
 import type { CreativePreparation } from '../../contracts/creative-intent';
 import type { JobInput } from '../../contracts/jobs';
-import { parseSocialVideoLink } from '../../contracts/social-import';
 import { Composer, type ComposerController } from '../components/Composer';
-import { JobSubmit } from '../components/JobSubmit';
 import { JobCard } from '../components/TaskCenter';
-import { Button, Empty, ErrorState, Field, Loading, Notice } from '../components/ui';
+import { Button, Empty, ErrorState, Loading, Notice } from '../components/ui';
 import { useStudio } from '../context';
 import { api, errorMessage, useApi, useRefresh, type Page } from '../lib/api';
 import { latestMediaDraftRecord, type CreationDraft } from '../lib/creation-recovery';
 import { selectMatchingJobSnapshot } from '../lib/job-snapshot';
 import { jobDestination } from '../lib/job-navigation';
-import { jobInput, type Capabilities, type Job } from '../lib/tasks';
+import { type Job } from '../lib/tasks';
 import { t } from '../lib/i18n';
 import '../styles/creative-studio.css';
 import '../styles/replica-studio.css';
@@ -38,7 +36,7 @@ function ReplicaWorkspace({ projectId }: { projectId?: string }) {
   const location = useLocation();
   const navigate = useNavigate();
   const refresh = useRefresh();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const requestedKind = params.get('kind') === 'video' ? 'video' : undefined;
   const [kind, setKind] = useState<'image' | 'video'>(requestedKind ?? 'image');
   const routeState = location.state as {
@@ -112,29 +110,6 @@ function ReplicaWorkspace({ projectId }: { projectId?: string }) {
     return () => cancelAnimationFrame(frame);
   }, [focusedReplica?.id]);
 
-  const [link, setLink] = useState('');
-  const [authorized, setAuthorized] = useState(false);
-  const [acceptedCost, setAcceptedCost] = useState(false);
-  const capabilities = useApi<Capabilities>('/capabilities');
-  const importOperation = capabilities.data?.operations.find(
-    (operation) => operation.id === 'media.import' && operation.providerId === 'tikhub',
-  );
-  let linkIssue: string | undefined;
-  try {
-    if (link.trim()) parseSocialVideoLink(link);
-  } catch (error) {
-    linkIssue = errorMessage(error);
-  }
-  const importId = params.get('importJob');
-  const importQuery = useApi<Job>(`/jobs/${importId ?? ''}`, !!importId, 3000);
-  const importJob = importQuery.data;
-  const imported =
-    importJob &&
-    workspace &&
-    importJob.workspaceId === workspace.id &&
-    importJob.operation === 'media.import'
-      ? importJob
-      : undefined;
   const [referenceError, setReferenceError] = useState('');
   const [acceptedReference, setAcceptedReference] = useState<string>();
   const referenceId = params.get('reference');
@@ -151,13 +126,6 @@ function ReplicaWorkspace({ projectId }: { projectId?: string }) {
       setReferenceError(errorMessage(error));
     }
   };
-  const importInput = jobInput({
-    operation: 'media.import',
-    providerId: 'tikhub',
-    ...(projectId ? { projectId } : {}),
-    linkUrl: link,
-    options: { referenceAuthorized: authorized, externalCostAccepted: acceptedCost, count: 1 },
-  });
   const stage = focusedReplica ? 3 : preparation?.status === 'ready' ? 2 : 1;
   const composerReady = draft.ready && (!projectId || !!project.data);
 
@@ -203,87 +171,7 @@ function ReplicaWorkspace({ projectId }: { projectId?: string }) {
           <Link2 size={18} />
           <h2>{t('参考作品')}</h2>
         </div>
-        <p>{t('图片可直接上传；视频可上传文件，或导入支持的公开分享链接。')}</p>
-        <details className="replica-import">
-          <summary>{t('从分享链接导入视频参考')}</summary>
-          <p className="field-hint">
-            {t('支持抖音与 TikTok（国际版抖音）公开视频；其他平台和图片请下载后上传。')}
-          </p>
-          <Field label={t('参考作品分享链接')}>
-            <textarea
-              value={link}
-              onChange={(event) => setLink(event.target.value)}
-              rows={2}
-              maxLength={4096}
-              placeholder={t('粘贴包含一个公开视频链接的分享内容')}
-            />
-          </Field>
-          {linkIssue && (
-            <p className="field-error" role="alert">
-              {linkIssue}
-            </p>
-          )}
-          <label className="checkbox">
-            <input
-              type="checkbox"
-              checked={authorized}
-              onChange={(event) => setAuthorized(event.target.checked)}
-            />
-            {t('我确认有权使用该参考作品')}
-          </label>
-          <label className="checkbox">
-            <input
-              type="checkbox"
-              checked={acceptedCost}
-              onChange={(event) => setAcceptedCost(event.target.checked)}
-            />
-            {t('我知晓链接解析服务可能另行收费')}
-          </label>
-          <JobSubmit
-            input={importInput}
-            operation={importOperation}
-            label="导入参考视频"
-            forceConfirmation
-            valid={!!link.trim() && !linkIssue && authorized && acceptedCost}
-            recoveryScope={`replica-import:${projectId ?? 'new'}`}
-            onCreated={(job) => {
-              const next = new URLSearchParams(params);
-              next.set('importJob', job.id);
-              setParams(next, { replace: true });
-              void refresh();
-            }}
-          />
-        </details>
-        {importQuery.error && <ErrorState error={importQuery.error} retry={importQuery.refetch} />}
-        {imported && (
-          <div className="replica-import-result">
-            <JobCard
-              job={imported}
-              compact
-              onJobCreated={(job) => {
-                const next = new URLSearchParams(params);
-                next.set('importJob', job.id);
-                setParams(next, { replace: true });
-              }}
-            />
-            {imported.outputAssets
-              .filter((asset) => asset.kind === 'video')
-              .map((asset) => (
-                <Button
-                  key={asset.id}
-                  variant="secondary"
-                  disabled={!canEdit || !composerReady || acceptedReference === asset.id}
-                  onClick={() => addReference(asset)}
-                >
-                  {t(acceptedReference === asset.id ? '已带入参考作品' : '用作参考作品')} ·{' '}
-                  {asset.name}
-                </Button>
-              ))}
-            {kind !== 'video' && !!imported.outputAssets.length && (
-              <p className="field-hint">{t('请先切换到视频复刻，再带入导入的参考作品。')}</p>
-            )}
-          </div>
-        )}
+        <p>{t('上传一张参考图片或一段参考视频，用作复刻对象。')}</p>
         {reference.error && <ErrorState error={reference.error} retry={reference.refetch} />}
         {reference.data && (
           <Button

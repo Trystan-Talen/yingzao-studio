@@ -614,7 +614,6 @@ describe('SMTP durable outbox using actual loopback TCP', () => {
         encryptionKey: key,
         isProduction: false,
         demoMode: false,
-        environmentSecrets: {},
         smtp: config(server.port),
       },
       db,

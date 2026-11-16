@@ -27,7 +27,6 @@ beforeEach(async () => {
       encryptionKey: 'fixture',
       demoMode: false,
       isProduction: false,
-      environmentSecrets: {},
     } as AppConfig,
     { serveWeb: false },
   );

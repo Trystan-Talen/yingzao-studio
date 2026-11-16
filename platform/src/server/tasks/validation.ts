@@ -1,4 +1,3 @@
-import { validateVideoAudioInput } from '../providers/video-audio';
 import { createHash } from 'node:crypto';
 import type { Actor } from '../../contracts/core';
 import { jobInputSchema, type JobInput } from '../../contracts/jobs';
@@ -6,11 +5,6 @@ import { TOOLS } from '../../contracts/catalog';
 import type { CoreServices } from '../core';
 import { AppError } from '../errors';
 import type { SettingsService } from './settings';
-import { isFalExtraOperation, validateFalExtraOptions } from '../providers/fal-extra';
-import { ProviderError } from './types';
-import { isFalReferenceModel, validateFalReferenceInput } from '../providers/fal-reference';
-import { buildWanPrompt } from '../providers/wan-options';
-import { validateFalMotionInput } from '../providers/fal-motion';
 import { parseSocialVideoLink } from '../../contracts/social-import';
 import { validateCreativeKnowledgeInput } from './creative-knowledge';
 export function canonical(value: unknown): string {
@@ -168,16 +162,6 @@ export function validateInput(
       'AUDIO_PROCESSOR_UNAVAILABLE',
       '背景音乐预检需要本机FFmpeg/ffprobe，请先配置媒体处理工具',
     );
-  try {
-    validateVideoAudioInput(
-      i,
-      i.backgroundAudioAssetId ? core.assets.get(actor, wid, i.backgroundAudioAssetId) : undefined,
-    );
-  } catch (error) {
-    if (error instanceof ProviderError)
-      throw new AppError(400, 'AUDIO_INPUT_INVALID', error.message);
-    throw error;
-  }
   const tool = TOOLS.find((t) => t.id === i.operation);
   if (i.backgroundAssetId && i.operation !== 'model-replace')
     throw new AppError(400, 'BACKGROUND_UNSUPPORTED', '只有模特替换支持独立背景参考');
@@ -220,18 +204,6 @@ export function validateInput(
         mask.height !== source.height
       )
         throw new AppError(400, 'MASK_SIZE', '消除蒙版须为与原图显示尺寸一致的PNG');
-      if (i.providerId === 'fal' && i.prompt.trim())
-        throw new AppError(
-          400,
-          'PROMPT_UNSUPPORTED',
-          'Bria消除只接受原图和蒙版，补充说明请使用OpenAI服务',
-        );
-      if (i.providerId === 'fal' && (source.width || 0) * (source.height || 0) > 25_000_000)
-        throw new AppError(
-          400,
-          'OUTPUT_PIXEL_LIMIT',
-          '此消除模型最多2500万像素，请先缩小图片或选择其他服务',
-        );
     } else {
       if (
         i.referenceAssetIds.length > 1 ||
@@ -243,12 +215,6 @@ export function validateInput(
           400,
           'REFERENCE_UNSUPPORTED',
           '请使用独立服装、目标模特与背景槽位，不接受额外参考或蒙版',
-        );
-      if (i.providerId === 'fal' && (i.backgroundAssetId || i.prompt.trim()))
-        throw new AppError(
-          400,
-          'TRYON_OPTIONS_UNSUPPORTED',
-          '此试衣模型不支持背景图或补充说明，请移除这些设置或选择OpenAI服务',
         );
     }
   }
@@ -271,106 +237,6 @@ export function validateInput(
     throw new AppError(400, 'INPUT_COUNT', '长图拼接至少需要两张图片');
   if (['image.generate', 'video.generate', 'text.assist'].includes(i.operation) && !i.prompt.trim())
     throw new AppError(400, 'PROMPT_REQUIRED', '请填写创作需求');
-  if (
-    i.providerId === 'openai' &&
-    i.operation !== 'product-replace' &&
-    i.assetIds.length + i.referenceAssetIds.length > 16
-  )
-    throw new AppError(400, 'INPUT_COUNT', '当前图片服务最多接受16张参考图');
-  if (i.providerId === 'fal' && i.operation === 'video.generate' && isFalReferenceModel(o.model)) {
-    try {
-      validateFalReferenceInput(i, assets);
-    } catch (error) {
-      if (error instanceof ProviderError)
-        throw new AppError(400, 'MODEL_INPUT_INVALID', error.message);
-      throw error;
-    }
-  }
-  if (i.providerId === 'fal' && i.operation === 'video.generate' && !isFalReferenceModel(o.model)) {
-    if (![5, 10, 15].includes(o.duration))
-      throw new AppError(400, 'DURATION_UNSUPPORTED', 'Wan 2.6 支持5、10或15秒');
-    if (!['720p', '1080p'].includes(o.resolution.toLowerCase()))
-      throw new AppError(400, 'RESOLUTION_UNSUPPORTED', 'Wan 2.6 支持720p或1080p');
-    if (i.assetIds.length > 1 || i.referenceAssetIds.length || o.referenceMode === 'first-last')
-      throw new AppError(
-        400,
-        'REFERENCE_UNSUPPORTED',
-        '当前 Wan 2.6 适配器支持文本或单张首帧参考；首尾帧需连接对应模型',
-      );
-    if (assets.some((asset) => asset.kind !== 'image'))
-      throw new AppError(400, 'IMAGE_REQUIRED', 'Wan单首帧只接受图片，音频或视频不能作为image_url');
-    try {
-      buildWanPrompt(i);
-    } catch (error) {
-      if (error instanceof ProviderError) throw new AppError(400, 'PROMPT_TOO_LONG', error.message);
-      throw error;
-    }
-  }
-  if (i.operation === 'video.motion-replica') {
-    try {
-      validateFalMotionInput(i, assets);
-    } catch (error) {
-      if (error instanceof ProviderError)
-        throw new AppError(400, 'MODEL_INPUT_INVALID', error.message);
-      throw error;
-    }
-  }
-  if (i.providerId === 'fal' && isFalExtraOperation(i.operation)) {
-    try {
-      validateFalExtraOptions(i);
-    } catch (error) {
-      if (error instanceof ProviderError)
-        throw new AppError(400, 'MODEL_INPUT_INVALID', error.message);
-      throw error;
-    }
-    const source = assets[0]!;
-    if (i.operation !== 'image.layers' && source.kind !== 'video')
-      throw new AppError(400, 'VIDEO_REQUIRED', '请选择视频原始素材');
-    if (i.operation === 'image.layers' && source.kind !== 'image')
-      throw new AppError(400, 'IMAGE_REQUIRED', '拆层需要图片素材');
-    if (i.referenceAssetIds.some((id) => core.assets.get(actor, wid, id).kind !== 'image'))
-      throw new AppError(400, 'IMAGE_REQUIRED', '此模型的参考素材必须是图片');
-    if (
-      i.operation === 'video-replica' &&
-      o.duration !== Math.ceil((source.durationMs || 0) / 1000)
-    )
-      throw new AppError(
-        400,
-        'DURATION_UNSUPPORTED',
-        '创意视频编辑时长跟随源视频，不接受独立输出时长',
-      );
-    if (['video-replica', 'video.edit'].includes(i.operation)) {
-      if (
-        !['video/mp4', 'video/quicktime'].includes(source.mimeType) ||
-        (source.durationMs || 0) < 3000 ||
-        (source.durationMs || 0) > 10050 ||
-        (source.width || 0) < 720 ||
-        (source.height || 0) < 720 ||
-        (source.width || 0) > 2160 ||
-        (source.height || 0) > 2160
-      )
-        throw new AppError(400, 'VIDEO_LIMIT', 'Kling编辑需要3–10秒MP4/MOV，宽高均为720–2160像素');
-      for (const id of i.referenceAssetIds) {
-        const ref = core.assets.get(actor, wid, id);
-        const ratio = (ref.width || 0) / (ref.height || 1);
-        if ((ref.width || 0) < 300 || (ref.height || 0) < 300 || ratio < 0.4 || ratio > 2.5)
-          throw new AppError(400, 'REFERENCE_LIMIT', '参考图宽高至少300像素，比例0.4–2.5');
-      }
-    }
-    if (i.operation === 'video.translate' && (source.durationMs || 0) > 480000)
-      throw new AppError(400, 'VIDEO_LIMIT', '视频口播翻译每次最多8分钟');
-    if (
-      i.operation === 'video.erase-subtitles' &&
-      (!(source.durationMs && source.durationMs > 0) || source.durationMs >= 5000)
-    )
-      throw new AppError(
-        400,
-        'VIDEO_LIMIT',
-        'Bria通用擦除仅支持小于5秒的短片，请先裁剪；不会自动截断源视频',
-      );
-  }
-  if (i.providerId === 'fal' && i.operation === 'image-upscale' && o.scale !== 4)
-    throw new AppError(400, 'SCALE_UNSUPPORTED', 'AuraSR 当前支持4倍放大');
   if (i.operation === 'image-upscale') {
     for (const id of i.assetIds) {
       const source = core.assets.get(actor, wid, id);
@@ -432,9 +298,6 @@ export function validateInput(
           '参考文档尚未完成文字提取，请在素材详情检查状态',
         );
     }
-  if (i.providerId === 'flyelep' && assets.length) {
-    /* Reachability is checked by the service before quoting. */
-  }
   if (!splitItems(i).length || splitItems(i).length > 20)
     throw new AppError(
       400,

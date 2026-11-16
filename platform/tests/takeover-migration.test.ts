@@ -34,7 +34,6 @@ it('upgrades legacy retry quotes with repeated inputs and duplicate live descend
       encryptionKey: 'migration-fixture',
       isProduction: false,
       demoMode: true,
-      environmentSecrets: { openai: 'fixture-not-a-key' },
     };
     const credits = createCreditService(db);
     const core = createCoreServices(db, config);

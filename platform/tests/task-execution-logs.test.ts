@@ -38,7 +38,6 @@ beforeEach(async () => {
       encryptionKey: 'task-log-encryption',
       demoMode: false,
       isProduction: false,
-      environmentSecrets: { openai: 'fixture-not-a-real-key' },
     },
     { serveWeb: false },
   );

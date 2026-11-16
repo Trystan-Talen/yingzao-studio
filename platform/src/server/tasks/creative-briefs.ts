@@ -1,8 +1,4 @@
-import {
-  runWithExecutionAudit,
-  emitExecutionAttempt,
-  withExecutionResource,
-} from '../providers/execution-audit';
+import { runWithExecutionAudit, emitExecutionAttempt } from '../providers/execution-audit';
 import { createBriefExecutionLogSink } from './execution-logs';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -25,13 +21,11 @@ import {
 } from '../../contracts/creative-strategy';
 import type { DatabaseContext } from '../db/connection';
 import { AppError } from '../errors';
-import { analyzeDifyIntent } from '../providers/dify';
 import { analyzeNativeIntent, type NativePlannerObserver } from '../providers/native-planner';
 import { ProviderError, type ItemRow } from './types';
 import type { TaskServices } from './service';
 import { simulateCreativeIntent } from './creative-intent-simulation';
 import { compileDirectCreation } from './direct-creation';
-import { isFalReferenceModel } from '../providers/fal-reference';
 import { compileCapturePrompt } from './creative-capture';
 import {
   compileNativeVideoPlan,
@@ -614,45 +608,7 @@ export function createCreativeBriefServices(
       return input.replica
         ? Boolean(capability.replicaAvailable)
         : visual.length <= 4 && visual.every((item) => item.kind === 'image');
-    if (input.providerId === 'openai' && input.operation === 'image.generate') {
-      // Documents become planner sources, while only actual images reach the image adapter.
-      if (visual.some((item) => !['image', 'document'].includes(item.kind))) return false;
-      const limit = s.config.imageGateway?.model === 'doubao-seedream-5.0-lite' ? 4 : 16;
-      return visual.filter((item) => item.kind === 'image').length <= limit;
-    }
-    if (input.providerId !== 'fal' || input.operation !== 'video.generate') return false;
-    const referenceIds = new Set([
-      ...input.referenceAssetIds,
-      ...visual.filter((item) => item.role === 'reference').map((item) => item.id),
-    ]);
-    const isImage = (id: string) => visual.some((item) => item.id === id && item.kind === 'image');
-    if (model.id === 'wan-2.6')
-      return (
-        input.options.referenceMode !== 'first-last' &&
-        input.assetIds.length <= 1 &&
-        referenceIds.size === 0 &&
-        input.assetIds.every(isImage)
-      );
-    if (!isFalReferenceModel(model.id)) return false;
-    const firstLast = input.options.referenceMode === 'first-last';
-    if (model.id === 'kling-o1-first-last' && !firstLast) return false;
-    if (model.id === 'kling-o1-reference' && firstLast) return false;
-    if (firstLast) {
-      // No image yet remains a supported capability, so the planner can ask for the frames.
-      if (input.assetIds.length && (input.assetIds.length !== 2 || !input.assetIds.every(isImage)))
-        return false;
-      if (model.id === 'kling-o1-first-last' && referenceIds.size) return false;
-    }
-    const references = firstLast ? [...referenceIds] : [...input.assetIds, ...referenceIds];
-    if (references.length > 7) return false;
-    const selected = references.map((id) => visual.find((item) => item.id === id));
-    return (
-      selected.every(
-        (item) =>
-          item?.kind === 'image' ||
-          (model.id === 'kling-o3-4k-reference' && item?.kind === 'video'),
-      ) && selected.filter((item) => item?.kind === 'video').length <= 1
-    );
+    return false;
   }
   async function prepare(actor: Actor, wid: string, raw: unknown): Promise<CreativePreparation> {
     s.core.requireAccess(actor, wid, 'write');
@@ -848,10 +804,7 @@ export function createCreativeBriefServices(
     answers.forEach((answer, index) =>
       sources.push({ id: `answer:${index}`, text: answer.answer }),
     );
-    if (
-      knowledge?.referenceAssetIds.length &&
-      (input.includeProductImages || (input.providerId === 'openai' && s.config.imageGateway))
-    ) {
+    if (knowledge?.referenceAssetIds.length && input.includeProductImages) {
       // Library images must pass the selected provider's actual limits before a text call.
       s.validate(actor, wid, {
         ...input,
@@ -1004,23 +957,17 @@ export function createCreativeBriefServices(
         'REPLICA_VISION_REQUIRED',
         '请在文本模型连接中配置视觉分析模型，再分析参考作品。',
       );
-    const secret = s.settings.secret(wid, 'dify');
-    if (!s.config.demoMode && !nativeText && (input.providerId === 'native' || !secret))
+    if (!s.config.demoMode && !nativeText)
       throw new AppError(
         409,
         'CREATIVE_PLANNER_UNAVAILABLE',
-        '需求整理服务未连接，请先在设置中连接策划服务',
+        '平台文本模型暂未开放，可关闭思考模式直接生成。',
       );
     // Match the planner actually used below, not just the media adapter selected by the client.
-    // A keyed digest also covers environment-provided Dify credentials without retaining them.
     const plannerRevision = createHmac('sha256', s.config.encryptionKey)
       .update(
         JSON.stringify(
-          s.config.demoMode
-            ? ['demo', 'intent-v1']
-            : nativeText
-              ? ['native-text', nativeText.revision]
-              : ['dify', s.config.dify?.baseUrl ?? 'https://api.dify.ai/v1', secret],
+          s.config.demoMode ? ['demo', 'intent-v1'] : ['native-text', nativeText?.revision ?? ''],
         ),
       )
       .digest('hex');
@@ -1117,7 +1064,7 @@ export function createCreativeBriefServices(
       createBriefExecutionLogSink(s.db, {
         workspaceId: wid,
         briefId: id,
-        providerId: s.config.demoMode ? 'local' : nativeText ? 'native' : 'dify',
+        providerId: s.config.demoMode ? 'local' : 'native',
       }),
       async () => {
         const plannerResource = { id: 'planner', name: '需求规划阶段' };
@@ -1128,45 +1075,6 @@ export function createCreativeBriefServices(
           stage: 'planning',
           message: '开始整理需求及核对已有分析；实际模型调用另行记录。',
         });
-        const difyPlan = () =>
-          withExecutionResource(
-            {
-              id: 'dify-intent',
-              name: 'Dify（工作流服务）需求规划',
-              kind: 'text',
-              baseUrl: s.config.dify?.baseUrl ?? 'https://api.dify.ai/v1',
-              protocol: 'dify-workflow',
-            },
-            async () => {
-              emitExecutionAttempt({ action: 'submit', status: 'started', stage: 'planning' });
-              try {
-                const response = await analyzeDifyIntent(request, secret!, {
-                  baseUrl: s.config.dify?.baseUrl,
-                  user: `yingzao_${createHash('sha256').update(`${wid}:${actor.userId}`).digest('hex').slice(0, 48)}`,
-                });
-                emitExecutionAttempt({
-                  action: 'submit',
-                  status: 'succeeded',
-                  stage: 'planning',
-                  metadata: { status: response.status },
-                  message: '工作流结果已通过解析；此适配器未采集原始接口响应元数据。',
-                });
-                return response;
-              } catch (error) {
-                emitExecutionAttempt(
-                  {
-                    action: 'submit',
-                    status:
-                      error instanceof ProviderError && error.ambiguous ? 'uncertain' : 'failed',
-                    stage: 'planning',
-                    message: error instanceof ProviderError ? error.message : '工作流规划失败。',
-                  },
-                  secret ? [secret] : [],
-                );
-                throw error;
-              }
-            },
-          );
         try {
           if (input.replica && nativeText) {
             // A clarification reuses the same owned, immutable analysis; user prose cannot replace it.
@@ -1238,12 +1146,10 @@ export function createCreativeBriefServices(
               : undefined) ??
               (s.config.demoMode
                 ? simulateCreativeIntent(request)
-                : nativeText
-                  ? await analyzeNativeIntent(request, nativeText, {
-                      onResponse: options.nativePlannerObserver,
-                      beforeFallback,
-                    })
-                  : await difyPlan()),
+                : await analyzeNativeIntent(request, nativeText!, {
+                    onResponse: options.nativePlannerObserver,
+                    beforeFallback,
+                  })),
           );
           // A planner response cannot name internal immutable baseline assets.
           if (result.imageEdit) delete result.imageEdit.mattingBaseline;
@@ -1465,7 +1371,7 @@ export function createCreativeBriefServices(
               stage: 'planning',
               message,
             },
-            [nativeText?.secret ?? '', secret ?? ''],
+            [nativeText?.secret ?? ''],
           );
           throw new AppError(
             502,

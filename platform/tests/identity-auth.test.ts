@@ -36,7 +36,6 @@ it('reports explicitly disabled SMS and WeChat without fabricating authenticatio
       encryptionKey: 'test-only',
       demoMode: false,
       isProduction: false,
-      environmentSecrets: {},
     },
     { serveWeb: false },
   );
@@ -73,7 +72,6 @@ async function open(options: IdentityAuthOptions = {}) {
     encryptionKey: 'identity-secret-not-production',
     demoMode: false,
     isProduction: false,
-    environmentSecrets: {},
     sms: {
       enabled: true,
       accessKeyId: 'FixtureId',

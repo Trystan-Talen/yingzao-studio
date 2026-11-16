@@ -36,7 +36,6 @@ beforeEach(async () => {
       encryptionKey: 'review-test',
       isProduction: false,
       demoMode: false,
-      environmentSecrets: {},
     },
     { serveWeb: false },
   );

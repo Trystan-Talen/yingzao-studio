@@ -66,7 +66,6 @@ beforeEach(async () => {
     encryptionKey: 'checkpoint-fixture-encryption',
     isProduction: false,
     demoMode: false,
-    environmentSecrets: { openai: 'fixture-not-real' },
   };
   const credits = createCreditService(db);
   const core = createCoreServices(db, config, {

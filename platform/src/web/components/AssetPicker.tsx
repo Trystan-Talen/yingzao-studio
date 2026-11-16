@@ -5,7 +5,6 @@ import type { AssetDto } from '../../contracts/core';
 import { bytes, errorMessage, qs, uploadAsset, useApi, useRefresh, type Page } from '../lib/api';
 import { Button, Empty, ErrorState, IconButton, Loading, Modal, Pagination, useToast } from './ui';
 import { useStudio } from '../context';
-import { SocialVideoImport } from './SocialVideoImport';
 export function AssetVisual({ asset, className = '' }: { asset: AssetDto; className?: string }) {
   return asset.kind === 'image' ? (
     <img
@@ -64,7 +63,7 @@ export function AssetPicker({
   /** Retained per queued file so delayed uploads return to their original draft. */
   onUploaded?: (asset: AssetDto) => void;
 }) {
-  const { canEdit: workspaceCanEdit, workspace, session } = useStudio();
+  const { canEdit: workspaceCanEdit, workspace } = useStudio();
   const canEdit = workspaceCanEdit && !disabled;
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -384,26 +383,6 @@ export function AssetPicker({
           </Button>
         </div>
         {canEdit && uploadFeedback}
-        {open && canEdit && ['video', 'visual', 'all'].includes(kind) && (
-          <details className="section-spaced">
-            <summary>{t('从视频分享链接导入')}</summary>
-            <SocialVideoImport
-              key={`${session?.user.id}:${workspace?.id}:${projectId ?? 'library'}`}
-              projectId={projectId}
-              disabled={value.length >= max}
-              onSelect={(asset) => {
-                if (
-                  valueRef.current.length >= max ||
-                  valueRef.current.some((item) => item.id === asset.id)
-                )
-                  return;
-                const next = [...valueRef.current, asset];
-                valueRef.current = next;
-                changeRef.current(next);
-              }}
-            />
-          </details>
-        )}
         {query.isLoading ? (
           <Loading />
         ) : query.error ? (

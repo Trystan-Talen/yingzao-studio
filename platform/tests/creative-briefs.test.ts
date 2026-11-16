@@ -14,15 +14,15 @@ import type {
   CreativeIntentResult,
   CreativePreparation,
 } from '../src/contracts/creative-intent';
-import { analyzeDifyIntent } from '../src/server/providers/dify';
+import { analyzeNativeIntent } from '../src/server/providers/native-planner';
 import { ProviderError } from '../src/server/tasks/types';
 import { createCreativeBriefServices } from '../src/server/tasks/creative-briefs';
 
-vi.mock('../src/server/providers/dify', async (original) => ({
-  ...(await original<typeof import('../src/server/providers/dify')>()),
-  analyzeDifyIntent: vi.fn(),
+vi.mock('../src/server/providers/native-planner', async (original) => ({
+  ...(await original<typeof import('../src/server/providers/native-planner')>()),
+  analyzeNativeIntent: vi.fn(),
 }));
-const analyze = vi.mocked(analyzeDifyIntent);
+const analyze = vi.mocked(analyzeNativeIntent);
 const network = vi.fn(() => {
   throw new Error('External network forbidden');
 });
@@ -97,8 +97,6 @@ beforeEach(async () => {
     encryptionKey: 'creative-fixture-encryption',
     isProduction: false,
     demoMode: true,
-    environmentSecrets: { openai: 'isolated-image-fixture', dify: 'isolated-planner-fixture' },
-    imageGateway: { baseUrl: 'https://images.example.test/v1', model: 'doubao-seedream-5.0-lite' },
   };
   app = await createApp(config, { serveWeb: false });
   const account = await app.services.core.auth.register({
@@ -897,76 +895,8 @@ it.each([
   },
 );
 
-function wanInput(): JobInput {
-  config.environmentSecrets.fal = 'isolated-wan-fixture';
-  return jobInputSchema.parse({
-    operation: 'video.generate',
-    providerId: 'fal',
-    prompt: '制作概念杯子主图视频',
-    options: {
-      model: 'wan-2.6',
-      kind: 'product',
-      platform: '抖音',
-      ratio: '9:16',
-      resolution: '720p',
-      duration: 5,
-      needText: false,
-    },
-  });
-}
-
-it('omits source citations from execution prompts while retaining their audit evidence', async () => {
-  analyze.mockImplementation(async (value) => {
-    const output = result(value);
-    Object.assign(output.brief, { scope: 'product', productMode: 'concept', subject: '概念杯子' });
-    output.prompt = '展示概念杯子全貌，再缓慢推进展示细节。';
-    return output;
-  });
-  const prepared = await prepare(wanInput());
-  expect(analyze.mock.calls[0]![0].strategy.guidance).toContain('https://school.jinritemai.com/');
-  const quote = app.services.quote(actor, wid, prepared.input);
-  const saved = app.services.db.sqlite
-    .prepare('SELECT items_json FROM quotes WHERE id=?')
-    .get(quote.id) as { items_json: string };
-  const compiled = JSON.parse(saved.items_json)[0] as JobInput;
-  expect(compiled.prompt).toContain('5–60 秒');
-  expect(compiled.prompt).not.toContain('https://');
-  expect(compiled.prompt).not.toContain('策略版本');
-  expect(compiled.prompt).not.toContain('尚未核实');
-  expect(compiled.prompt).not.toContain('等比缩放');
-  const audit = app.services.db.sqlite
-    .prepare('SELECT strategy_json FROM creative_briefs WHERE id=?')
-    .get(prepared.id) as { strategy_json: string };
-  expect(audit.strategy_json).toContain('https://school.jinritemai.com/');
-  const strategy = JSON.parse(audit.strategy_json) as {
-    requirements: { text: string }[];
-    recommendations: { text: string }[];
-  };
-  for (const item of [...strategy.requirements, ...strategy.recommendations])
-    expect(compiled.prompt).toContain(item.text);
-});
-
-it('rejects an over-budget compiled Wan prompt before writing a payable quote', async () => {
-  analyze.mockImplementation(async (value) => {
-    const output = result(value);
-    Object.assign(output.brief, { scope: 'product', productMode: 'concept', subject: '概念杯子' });
-    output.prompt = '缓慢展示同一概念杯子。'.repeat(160);
-    return output;
-  });
-  const prepared = await prepare(wanInput());
-  expect(prepared.status).toBe('ready');
-  expect(prepared.input.prompt.length).toBeLessThan(100);
-  const quoted = await request('POST', '/quotes', prepared.input);
-  expect(quoted.statusCode, quoted.body).toBe(400);
-  expect(quoted.body).toContain('PROMPT_TOO_LONG');
-  expect(count('quotes')).toBe(0);
-  expect(count('jobs')).toBe(0);
-  expect(analyze).toHaveBeenCalledTimes(1);
-});
-
 it('audits raw brand and document sources without reintroducing corrected claims into execution', async () => {
   // The legacy OpenAI route supports brands; the image gateway deliberately rejects them.
-  delete app.services.config.imageGateway;
   const asset = await imageAsset();
   const document = await app.services.core.assets.ingest(actor, wid, {
     buffer: Buffer.from('文档旧宣称：99%抗菌。'),
@@ -1032,89 +962,6 @@ it('preserves the existing unprepared generation path for raw reference prose an
   expect(item.referenceText).toBe(raw.referenceText);
   expect(item.options.sellingPoints).toBe('旧接口卖点');
   expect(item.options.price).toBe('￥12');
-});
-
-it.each([
-  ['seedream with no image yet', 'openai', 'doubao-seedream-5.0-lite', 0, 0, 'all', true],
-  ['seedream input image', 'openai', 'doubao-seedream-5.0-lite', 1, 0, 'all', true],
-  ['seedream reference image', 'openai', 'doubao-seedream-5.0-lite', 0, 1, 'all', true],
-  ['seedream excessive images', 'openai', 'doubao-seedream-5.0-lite', 5, 0, 'all', false],
-  ['text-only image gateway', 'openai', 'gpt-image-2', 1, 0, 'all', false],
-  ['unknown image model', 'openai', 'unknown-model', 1, 0, 'all', false],
-  ['seedance text-to-video', 'seedance', 'doubao-seedance-2.0', 1, 0, 'all', false],
-  ['wan with no image yet', 'fal', 'wan-2.6', 0, 0, 'all', true],
-  ['wan first frame', 'fal', 'wan-2.6', 1, 0, 'all', true],
-  ['wan wrong reference slot', 'fal', 'wan-2.6', 0, 1, 'all', false],
-  ['wan too many frames', 'fal', 'wan-2.6', 2, 0, 'all', false],
-  ['kling first and last frames', 'fal', 'kling-o1-first-last', 2, 0, 'first-last', true],
-  ['kling first-last with no image yet', 'fal', 'kling-o1-first-last', 0, 0, 'first-last', true],
-  ['kling first-last extra reference', 'fal', 'kling-o1-first-last', 2, 1, 'first-last', false],
-  ['kling reference images', 'fal', 'kling-o1-reference', 0, 2, 'all', true],
-  ['kling reference with no image yet', 'fal', 'kling-o1-reference', 0, 0, 'all', true],
-  ['kling unsupported first-last mode', 'fal', 'kling-o1-reference', 2, 0, 'first-last', false],
-] as const)(
-  'reports actual reference capability for %s',
-  async (_label, providerId, model, inputs, references, referenceMode, expected) => {
-    config.environmentSecrets.fal = 'isolated-reference-fixture';
-    config.environmentSecrets.seedance = 'isolated-video-fixture';
-    if (model === 'gpt-image-2')
-      config.imageGateway = { baseUrl: 'https://images.example.test/v1', model };
-    const assets = await Promise.all(
-      Array.from({ length: inputs + references }, (_, n) => imageAsset(`reference-${n}.png`)),
-    );
-    const value = input({
-      providerId,
-      operation: providerId === 'openai' ? 'image.generate' : 'video.generate',
-      assetIds: assets.slice(0, inputs).map((asset) => asset.id),
-      referenceAssetIds: assets.slice(inputs).map((asset) => asset.id),
-      options: { ...input().options, model, referenceMode },
-    });
-    await prepare(value);
-    expect(analyze.mock.calls[0]![0].context.supportsReference).toBe(expected);
-  },
-);
-
-it.each(['openai', 'fal'] as const)(
-  'treats a document as planner context rather than an image for %s',
-  async (providerId) => {
-    const document = await app.services.core.assets.ingest(actor, wid, {
-      buffer: Buffer.from('用户提供的外观说明，不是商品图。'),
-      name: 'description.txt',
-      mimeType: 'text/plain',
-    });
-    await app.services.core.assets.processPendingExtractions();
-    const value = providerId === 'openai' ? input() : wanInput();
-    value.options.kind = 'free';
-    value.assetIds = [document.id];
-    await prepare(value);
-    const context = analyze.mock.calls[0]![0];
-    // Image preparation strips document IDs; Wan's input slot accepts only a first-frame image.
-    expect(context.context.supportsReference).toBe(providerId === 'openai');
-    expect(context.materials).toContainEqual(
-      expect.objectContaining({ id: document.id, kind: 'document' }),
-    );
-    expect(context.sourceTexts).toContainEqual(
-      expect.objectContaining({ id: `document:${document.id}` }),
-    );
-  },
-);
-
-it('does not claim Wan can use brand images that would enter an unsupported reference slot', async () => {
-  const asset = await imageAsset();
-  const brand = await request('POST', '/brands', {
-    name: '参考品牌',
-    description: '仅图像参考',
-    referenceAssetIds: [asset.id],
-  });
-  expect(brand.statusCode, brand.body).toBe(201);
-  const value = wanInput();
-  value.options.kind = 'free';
-  value.brandId = brand.json().data.id;
-  await prepare(value);
-  expect(analyze.mock.calls[0]![0].materials).toContainEqual(
-    expect.objectContaining({ id: asset.id, role: 'reference' }),
-  );
-  expect(analyze.mock.calls[0]![0].context.supportsReference).toBe(false);
 });
 
 it('uses only explicitly enabled, eligible personal context and never turns it into product evidence', async () => {
@@ -1547,7 +1394,6 @@ it('rejects expired personal context before continuing a clarification and refre
 });
 
 it('keeps an explicitly selected brand snapshot after its library record is removed, but still checks frozen assets', async () => {
-  delete app.services.config.imageGateway;
   const asset = await imageAsset();
   const brand = app.services.core.references.createBrand(actor, wid, {
     name: '已确认品牌',
@@ -1570,7 +1416,6 @@ it('keeps an explicitly selected brand snapshot after its library record is remo
 it.each(['product', 'memory', 'product-images'] as const)(
   'rejects unplanned grouped %s context before preparation or quotation',
   async (selection) => {
-    delete app.services.config.imageGateway;
     const product = app.services.core.knowledge.createProduct(actor, wid, {
       name: '分组产品',
       cautions: ['不可宣称抗菌'],
@@ -1611,7 +1456,6 @@ it.each(['product', 'memory', 'product-images'] as const)(
 it.each([undefined, false] as const)(
   'preserves legacy grouped creation with memory %s',
   async (useMemory) => {
-    delete app.services.config.imageGateway;
     const raw = input({
       ...(useMemory === undefined ? {} : { useMemory, includeProductImages: false }),
       options: {
@@ -1698,25 +1542,6 @@ it.each(['analyzing', 'uncertain'] as const)(
     }
   },
 );
-
-it('allows an explicit new request after changing the actual Dify planner connection', async () => {
-  const raw = input({ useMemory: true });
-  analyze.mockRejectedValueOnce(new ProviderError('旧工作流结果未知', true, 'DIFY_UNCERTAIN'));
-  const failed = await request('POST', '/creative-briefs/prepare', {
-    requestId: randomUUID(),
-    input: raw,
-  });
-  expect(failed.statusCode).toBe(502);
-  const old = app.services.db.sqlite
-    .prepare('SELECT input_json,request_json FROM creative_briefs')
-    .get() as { input_json: string; request_json: string };
-  config.environmentSecrets.dify = 'isolated-new-planner-credential';
-  const fresh = await prepare(raw);
-  expect(fresh.status).toBe('ready');
-  expect(analyze).toHaveBeenCalledTimes(2);
-  expect(JSON.stringify(old)).not.toContain('isolated-planner-fixture');
-  expect(JSON.stringify(fresh)).not.toContain('isolated-new-planner-credential');
-});
 
 it('preserves explicit retry behavior for legacy nonnative attempts with no recorded planner identity', async () => {
   const raw = input({ useMemory: true });

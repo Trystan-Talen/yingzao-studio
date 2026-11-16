@@ -85,7 +85,6 @@ it('upgrades a populated 0039 backup with resource and execution-log tables whil
     encryptionKey: 'isolated-persistence-encryption-key',
     isProduction: false,
     demoMode: true,
-    environmentSecrets: { openai: 'isolated-never-call-image-provider' },
   };
   const children: ChildProcess[] = [];
   let db: DatabaseContext | undefined;

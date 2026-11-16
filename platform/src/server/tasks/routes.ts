@@ -7,7 +7,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { ServerResponse } from 'node:http';
 import type { Actor, Permission } from '../../contracts/core';
-import { jobInputSchema, jobSubmitSchema, providerSettingsInputSchema } from '../../contracts/jobs';
+import { jobInputSchema, jobSubmitSchema } from '../../contracts/jobs';
 import { modelCapabilityQuerySchema } from '../../contracts/model-capabilities';
 import { localTestGrantInputSchema } from '../../contracts/local-test-credits';
 import { createLocalTestCreditService } from './local-test-credits';
@@ -100,10 +100,6 @@ export async function registerTaskRoutes(app: FastifyInstance, s: TaskServices) 
       );
     },
   );
-  app.get('/api/v1/providers', async (req) => {
-    const { wid } = await access(req, 'manage');
-    return response(page(s.settings.list(wid)));
-  });
   app.get('/api/v1/model-connections', async (req, reply) => {
     const { wid } = await platformAccess(req);
     reply.header('Cache-Control', 'private, no-store');
@@ -175,18 +171,6 @@ export async function registerTaskRoutes(app: FastifyInstance, s: TaskServices) 
       return response(result);
     },
   );
-  app.put('/api/v1/providers', { schema: { body: providerSettingsInputSchema } }, async (req) => {
-    const { actor, wid } = await access(req, 'manage');
-    const input = providerSettingsInputSchema.parse(req.body);
-    const data = s.transaction(() => {
-      const result = s.settings.update(wid, input);
-      core.context.audit(actor, wid, 'provider.configure', 'provider', input.providerId, {
-        enabled: input.enabled,
-      });
-      return result;
-    });
-    return response(data);
-  });
   app.post('/api/v1/quotes', { schema: { body: jobInputSchema } }, async (req) => {
     const { actor, wid } = await access(req, 'write', 'jobs:write');
     return response(s.quote(actor, wid, req.body));

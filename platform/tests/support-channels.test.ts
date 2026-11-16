@@ -22,7 +22,6 @@ beforeEach(async () => {
     encryptionKey: 'isolated-support-encryption-key',
     isProduction: false,
     demoMode: false,
-    environmentSecrets: {},
   };
   application = await createApp(config, { serveWeb: false });
   const response = await application.app.inject({

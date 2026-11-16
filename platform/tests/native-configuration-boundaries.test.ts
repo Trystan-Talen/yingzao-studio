@@ -154,7 +154,6 @@ beforeEach(async () => {
     encryptionKey: 'native-test-encryption',
     isProduction: false,
     demoMode: true,
-    environmentSecrets: {},
   };
   app = await createApp(config, { serveWeb: false });
   const account = await app.services.core.auth.register({

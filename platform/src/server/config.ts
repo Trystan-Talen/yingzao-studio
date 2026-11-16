@@ -7,7 +7,6 @@ import { readSmtpConfig, type SmtpConfig } from './notifications/config';
 import { readSupportConfig } from './support-config';
 import type { SupportChannelsDto } from '../contracts/support';
 import type { SmsConfig, WechatConfig } from './auth/identity/types';
-import type { OpenAiImageGatewayConfig } from './providers/openai';
 import type { LocalMattingConfig } from './providers/local-matting-installation';
 import {
   ExportWatermarkConfigSchema,
@@ -28,20 +27,6 @@ const schema = z.object({
   LOCAL_MATTING_HELPER_DIR: z.string().trim().min(1).optional(),
   SESSION_SECRET: z.string().optional(),
   ENCRYPTION_KEY: z.string().optional(),
-  OPENAI_API_KEY: z.string().optional(),
-  IMAGE_API_BASE_URL: z.string().url().optional(),
-  IMAGE_MODEL: z.enum(['gpt-image-2', 'doubao-seedream-5.0-lite']).default('gpt-image-2'),
-  DIFY_API_KEY: z.string().optional(),
-  DIFY_API_BASE_URL: z.string().url().default('https://api.dify.ai/v1'),
-  SEEDANCE_API_KEY: z.string().optional(),
-  SEEDANCE_TASK_BASE_URL: z
-    .string()
-    .url()
-    .default('https://xingyunyinli.com/doubao/api/v3/contents/generations/tasks'),
-  SEEDANCE_MODEL: z.string().min(1).default('doubao-seedance-2.0'),
-  FAL_KEY: z.string().optional(),
-  FLYELEP_SECRET_KEY: z.string().optional(),
-  TIKHUB_API_KEY: z.string().optional(),
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
   GOOGLE_OIDC_ENABLED: z.enum(['true', 'false']).default('false'),
@@ -78,12 +63,6 @@ export interface AppConfig {
   isProduction: boolean;
   demoMode: boolean;
   localMatting?: LocalMattingConfig;
-  environmentSecrets: Partial<
-    Record<'openai' | 'fal' | 'flyelep' | 'tikhub' | 'dify' | 'seedance', string>
-  >;
-  imageGateway?: OpenAiImageGatewayConfig;
-  dify?: { baseUrl: string };
-  seedance?: { taskBaseUrl: string; model: string };
   billing?: { stripeSecretKey?: string; stripeWebhookSecret?: string };
   exportWatermark?: ExportWatermarkConfig;
   google?: { enabled: boolean; clientId?: string; clientSecret?: string };
@@ -178,21 +157,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
           },
         }
       : {}),
-    environmentSecrets: {
-      openai: c.OPENAI_API_KEY,
-      dify: c.DIFY_API_KEY,
-      seedance: c.SEEDANCE_API_KEY,
-      fal: c.FAL_KEY,
-      flyelep: c.FLYELEP_SECRET_KEY,
-      tikhub: c.TIKHUB_API_KEY,
-    },
-    imageGateway: c.IMAGE_API_BASE_URL
-      ? c.IMAGE_MODEL === 'doubao-seedream-5.0-lite'
-        ? { baseUrl: c.IMAGE_API_BASE_URL, model: c.IMAGE_MODEL, size: '2048x2048' }
-        : { baseUrl: c.IMAGE_API_BASE_URL, model: c.IMAGE_MODEL, quality: 'low', size: '1024x1024' }
-      : undefined,
-    dify: { baseUrl: c.DIFY_API_BASE_URL },
-    seedance: { taskBaseUrl: c.SEEDANCE_TASK_BASE_URL, model: c.SEEDANCE_MODEL },
     billing: { stripeSecretKey: c.STRIPE_SECRET_KEY, stripeWebhookSecret: c.STRIPE_WEBHOOK_SECRET },
     google: {
       enabled: c.GOOGLE_OIDC_ENABLED === 'true',
