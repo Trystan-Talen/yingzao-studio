@@ -21,6 +21,9 @@ const schema = z.object({
   MEDIA_DNS_MODE: z.enum(['system', 'public-doh']).default('system'),
   MEDIA_DOWNLOAD_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(120000),
   DEMO_MODE: z.enum(['true', 'false']).default('false'),
+  PUBLIC_REGISTRATION: z.enum(['true', 'false']).default('false'),
+  SIGNUP_TRIAL_CREDITS: z.coerce.number().int().min(0).max(100000).default(40),
+  SIGNUP_TRIAL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(4),
   PROVIDER_CONCURRENCY: z.coerce.number().int().min(1).max(256).default(8),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -64,6 +67,10 @@ export interface AppConfig {
   encryptionKey: string;
   isProduction: boolean;
   demoMode: boolean;
+  /** Anyone may sign up with an email address (SaaS). Requires SMTP in production. */
+  publicRegistration?: boolean;
+  /** Credits granted once after a new account verifies its email, and their validity. */
+  signupTrial?: { credits: number; days: number };
   /** Items one worker process executes at once (model calls are mostly network waits). */
   workerConcurrency?: number;
   /** Running items per provider across all workspaces. */
@@ -125,6 +132,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     }
     fallback = readFileSync(localKey, 'utf8').trim();
   }
+  const smtp = readSmtpConfig(env, { isProduction: production });
+  if (production && c.PUBLIC_REGISTRATION === 'true' && !smtp.enabled)
+    throw new Error('PUBLIC_REGISTRATION requires SMTP so new accounts can verify their email.');
   return {
     host: c.HOST,
     support: readSupportConfig(env),
@@ -152,6 +162,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     encryptionKey: c.ENCRYPTION_KEY || fallback,
     isProduction: production,
     demoMode: demo,
+    publicRegistration: c.PUBLIC_REGISTRATION === 'true',
+    signupTrial: { credits: c.SIGNUP_TRIAL_CREDITS, days: c.SIGNUP_TRIAL_DAYS },
     workerConcurrency: c.WORKER_CONCURRENCY,
     providerConcurrency: c.PROVIDER_CONCURRENCY,
     ...(c.LOCAL_MATTING_INSTALLATION_DIR
@@ -171,7 +183,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       clientId: c.GOOGLE_CLIENT_ID,
       clientSecret: c.GOOGLE_CLIENT_SECRET,
     },
-    smtp: readSmtpConfig(env, { isProduction: production }),
+    smtp,
     passwordRecoveryEnabled: c.PASSWORD_RECOVERY_ENABLED === 'true',
     exportWatermark: ExportWatermarkConfigSchema.parse({
       mode: c.EXPORT_WATERMARK_MODE,

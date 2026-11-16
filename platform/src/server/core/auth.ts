@@ -46,6 +46,7 @@ export class AuthService {
       displayName: str(row, 'display_name'),
       avatarAssetId: nullable(row, 'avatar_asset_id'),
       preferences: PreferencesSchema.parse(json(row.preferences_json, {})),
+      emailVerified: Number(row.email_verified ?? 0) === 1,
       createdAt: str(row, 'created_at'),
       updatedAt: str(row, 'updated_at'),
     };
@@ -61,13 +62,22 @@ export class AuthService {
       updatedAt: str(row, 'updated_at'),
     };
   }
-  status(): { setupRequired: boolean; registrationEnabled: boolean } {
+  status(): {
+    setupRequired: boolean;
+    registrationEnabled: boolean;
+    signupTrialCredits: number;
+  } {
     const setupRequired = !this.c.get('SELECT id FROM users LIMIT 1');
     const url = new URL(this.c.config.publicOrigin);
     return {
       setupRequired,
-      registrationEnabled:
-        setupRequired && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname),
+      // The first (operator) account is created locally; afterwards public sign-up is optional.
+      registrationEnabled: setupRequired
+        ? ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+        : !!this.c.config.publicRegistration,
+      signupTrialCredits: this.c.config.publicRegistration
+        ? (this.c.config.signupTrial?.credits ?? 0)
+        : 0,
     };
   }
   listWorkspaces(actor: Actor): WorkspaceDto[] {
@@ -146,7 +156,7 @@ export class AuthService {
       password: 'AdapterInputValidation2026!',
     });
     const email = input.email.trim().toLowerCase();
-    return this.c.transaction(() => {
+    const registered = this.c.transaction(() => {
       const invite = input.inviteToken
         ? this.c.get(
             'SELECT i.* FROM invitations i JOIN workspaces w ON w.id=i.workspace_id WHERE i.token_hash=? AND i.consumed_at IS NULL AND i.revoked_at IS NULL AND i.expires_at>? AND w.archived_at IS NULL',
@@ -216,6 +226,16 @@ export class AuthService {
         sessionToken: this.session(uid),
       };
     });
+    try {
+      this.c.hooks.onUserRegistered?.(registered.user.id, !!input.inviteToken);
+    } catch (error) {
+      // Registration succeeded; verification mail can be re-sent from the account banner.
+      console.error(
+        'Post-registration hook failed',
+        error instanceof Error ? error.message : error,
+      );
+    }
+    return registered;
   }
   session(userId: string): string {
     const secret = token(),

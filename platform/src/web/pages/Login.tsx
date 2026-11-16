@@ -27,7 +27,11 @@ export function Login() {
   const referralCode = search.get('ref') ?? undefined;
   const invite =
     search.get('invite') ?? new URLSearchParams(location.hash.slice(1)).get('token') ?? undefined;
-  const status = useApi<{ setupRequired: boolean; registrationEnabled: boolean }>('/auth/status');
+  const status = useApi<{
+    setupRequired: boolean;
+    registrationEnabled: boolean;
+    signupTrialCredits?: number;
+  }>('/auth/status');
   const [register, setRegister] = useState(!!invite || location.pathname === '/register');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -96,6 +100,14 @@ export function Login() {
               ? t('用一个账户，开始有序而自由的创作。')
               : t('登录后继续你的创作与项目。')}
           </p>
+          {registration && !invite && !!status.data?.signupTrialCredits && (
+            <Notice tone="success">
+              {t('注册并验证邮箱后，赠送 {credits} 积分试用。').replace(
+                '{credits}',
+                String(status.data.signupTrialCredits),
+              )}
+            </Notice>
+          )}
           {referralCode && !status.data?.registrationEnabled && !invite && (
             <Notice>{t('当前暂未开放自由注册。推荐链接不会绕过注册或团队邀请规则。')}</Notice>
           )}

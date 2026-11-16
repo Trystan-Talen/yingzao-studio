@@ -57,6 +57,9 @@ const Settings = lazy(() =>
 const Support = lazy(() =>
   import('./pages/Support').then((module) => ({ default: module.Support })),
 );
+const VerifyEmail = lazy(() =>
+  import('./pages/VerifyEmail').then((module) => ({ default: module.VerifyEmail })),
+);
 const PublicShare = lazy(() =>
   import('./pages/Public').then((module) => ({ default: module.PublicShare })),
 );
@@ -109,6 +112,8 @@ export function App() {
     return (
       <PageBoundary key={route.pathname + route.hash}>{page(<PasswordRecovery />)}</PageBoundary>
     );
+  if (route.pathname === '/auth/verify-email')
+    return <PageBoundary>{page(<VerifyEmail />)}</PageBoundary>;
   if (route.pathname.startsWith('/share'))
     return <PageBoundary>{page(<PublicShare />)}</PageBoundary>;
   if (!session) return page(<Login />);

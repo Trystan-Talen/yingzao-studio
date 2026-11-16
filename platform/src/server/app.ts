@@ -28,6 +28,8 @@ import { createPasswordRecoveryService } from './auth/password/service';
 import { registerPasswordRoutes } from './auth/password/routes';
 import { createIdentityAuthService, type IdentityAuthOptions } from './auth/identity/service';
 import { registerIdentityRoutes } from './auth/identity/routes';
+import { createEmailVerificationService } from './auth/email/service';
+import { registerEmailVerificationRoutes } from './auth/email/routes';
 export function createServices(
   config: AppConfig,
   existingDb?: DatabaseContext,
@@ -37,7 +39,9 @@ export function createServices(
   migrateDatabase(db, { migrationsDir: resolve('migrations') });
   const credits = createCreditService(db);
   const mail = createMailOutbox(db, config);
+  const emailVerification = createEmailVerificationService(db, config, { mail, credits });
   const core = createCoreServices(db, config, {
+    onUserRegistered: emailVerification.handleRegistered,
     onInvitationCreated: mail.enqueueInvitation,
     onSupportReplyCreated: mail.enqueueSupportReply,
     onWorkspaceCreated: (wid, uid) => credits.initialize(wid, uid, config.demoMode ? 1000 : 0),
@@ -61,7 +65,7 @@ export function createServices(
   const passwordRecovery = createPasswordRecoveryService(db, config);
   const identities = createIdentityAuthService(db, core, config, identityOptions);
   core.business.setBilling(billing);
-  return { ...tasks, billing, mail, google, passwordRecovery, identities };
+  return { ...tasks, billing, mail, google, passwordRecovery, identities, emailVerification };
 }
 export async function createApp(
   config: AppConfig,
@@ -249,6 +253,7 @@ export async function createApp(
   await registerGoogleRoutes(app, services.google, services.core);
   await registerPasswordRoutes(app, services.passwordRecovery, services.core);
   await registerIdentityRoutes(app, services.identities, services.core);
+  await registerEmailVerificationRoutes(app, services.emailVerification, services.core);
   await registerTaskRoutes(app, services);
   await registerMailRoutes(app, services.mail, services.core);
   await app.register(async (scoped) => {

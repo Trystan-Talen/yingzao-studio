@@ -1,7 +1,13 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseContext } from '../db/connection';
 import { isInstallationOwner } from '../core/installation-owner';
-import { mailTemplate, openMessage, sealMessage, type MailMessage } from './message';
+import {
+  mailTemplate,
+  verificationMessage,
+  openMessage,
+  sealMessage,
+  type MailMessage,
+} from './message';
 import { validateSmtpConfig, type SmtpConfig } from './config';
 export type MailState =
   'queued' | 'sending' | 'retry' | 'accepted' | 'failed' | 'reconciliation_required' | 'cancelled';
@@ -9,7 +15,7 @@ interface OutboxRow {
   id: string;
   workspace_id: string;
   event_key: string;
-  event_type: 'invitation' | 'notification' | 'support-reply';
+  event_type: 'invitation' | 'notification' | 'support-reply' | 'email-verification';
   source_id: string;
   payload_ciphertext: string | null;
   status: MailState;
@@ -244,7 +250,43 @@ export function createMailOutbox(
       })
       .immediate();
   }
+  /** A sign-up verification link; the token itself is only inside the sealed message. */
+  function enqueueEmailVerification(input: {
+    workspaceId: string;
+    userId: string;
+    verificationId: string;
+    email: string;
+    url: string;
+    expiresAt: string;
+  }): EnqueueMailResult {
+    if (!smtp.enabled) return { status: 'disabled' };
+    return sql
+      .transaction(() =>
+        insert(
+          input.workspaceId,
+          'email-verification',
+          input.verificationId,
+          verificationMessage({
+            to: input.email,
+            from: smtp.from,
+            fromName: smtp.fromName,
+            userId: input.userId,
+            url: input.url,
+            expiresAt: input.expiresAt,
+          }),
+        ),
+      )
+      .immediate();
+  }
   function sourceValid(r: OutboxRow, message: MailMessage): boolean {
+    if (r.event_type === 'email-verification')
+      return Boolean(
+        sql
+          .prepare(
+            'SELECT v.id FROM email_verifications v JOIN users u ON u.id=v.user_id WHERE v.id=? AND v.user_id=? AND v.email=? AND u.email=v.email AND v.consumed_at IS NULL AND v.expires_at>?',
+          )
+          .get(r.source_id, message.userId, message.to, timestamp()),
+      );
     if (r.event_type === 'invitation')
       return Boolean(
         sql
@@ -431,6 +473,7 @@ export function createMailOutbox(
     enqueueInvitation,
     enqueueNotification,
     enqueueSupportReply,
+    enqueueEmailVerification,
     claim,
     recover,
     heartbeat,

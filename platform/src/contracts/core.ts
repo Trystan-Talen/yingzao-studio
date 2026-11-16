@@ -56,6 +56,8 @@ export const UserSchema = z.object({
   displayName: z.string(),
   avatarAssetId: IdSchema.nullable(),
   preferences: PreferencesSchema,
+  /** The address was proven by a verification link or an accepted invitation. */
+  emailVerified: z.boolean().default(false),
   createdAt: IsoDateSchema,
   updatedAt: IsoDateSchema,
 });

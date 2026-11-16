@@ -793,3 +793,20 @@
     bottom: calc(86px + env(safe-area-inset-bottom)) !important;
   }
 }
+
+/* Self-registered accounts: verify email to receive trial credits. */
+.email-verification-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 auto 16px;
+  max-width: 1200px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  font-size: 13px;
+}
+.email-verification-banner > span {
+  flex: 1;
+}

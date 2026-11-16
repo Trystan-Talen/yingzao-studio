@@ -40,6 +40,7 @@ import { NotificationCenter } from './NotificationCenter';
 import { TeamCreation } from './TeamCreation';
 import { BrandMark } from './BrandMark';
 import '../styles/brand/shell.css';
+import { EmailVerificationBanner } from './EmailVerificationBanner';
 
 const primaryNavigation = [
   { to: '/', label: '创作', icon: Sparkles },
@@ -380,6 +381,7 @@ export function Layout() {
           className={'yz-content' + (isManagement ? ' is-management' : '')}
           tabIndex={-1}
         >
+          <EmailVerificationBanner />
           <Outlet />
         </main>
       </div>

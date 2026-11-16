@@ -12,6 +12,8 @@ export interface CoreConfig {
   demoMode: boolean;
   exportWatermark?: ExportWatermarkConfig;
   support?: SupportChannelsDto;
+  publicRegistration?: boolean;
+  signupTrial?: { credits: number; days: number };
 }
 export interface CoreHooks {
   onInvitationCreated?: (input: {
@@ -25,6 +27,8 @@ export interface CoreHooks {
     messageId: string;
   }) => void;
   onWorkspaceCreated?: (workspaceId: string, ownerId: string) => void;
+  /** After a new account is committed; `invited` means an emailed invitation was accepted. */
+  onUserRegistered?: (userId: string, invited: boolean) => void;
   onMemberRemoved?: (workspaceId: string, userId: string) => void;
   onMemberBudgetChanged?: (workspaceId: string, userId: string, creditLimit: number | null) => void;
   canArchiveWorkspace?: (workspaceId: string) => void;

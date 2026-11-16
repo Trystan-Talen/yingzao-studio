@@ -82,3 +82,24 @@ export function mailTemplate(input: {
     html: `<!doctype html><html lang="zh-CN"><body><h1>${heading}</h1><p>${escapeHtml(lead)}</p>${expiry ? `<p>${escapeHtml(expiry)}</p>` : ''}<p><a href="${escapeHtml(input.url)}">${input.kind === 'invitation' ? '查看团队邀请' : '登录查看详情'}</a></p><p>如非您预期的通知，可忽略本邮件。请勿向他人转发邀请链接。</p></body></html>`,
   });
 }
+/** Sign-up email verification. The link carries a one-time token in the URL fragment. */
+export function verificationMessage(input: {
+  to: string;
+  from: string;
+  fromName: string;
+  userId: string;
+  url: string;
+  expiresAt: string;
+}): MailMessage {
+  const lead = '欢迎使用映造 Studio。请点击下面的链接验证邮箱，验证后即可领取新用户试用积分。';
+  const expiry = `链接有效期至 ${input.expiresAt}，只能使用一次。`;
+  return messageSchema.parse({
+    to: input.to,
+    from: input.from,
+    fromName: input.fromName,
+    userId: input.userId,
+    subject: '映造 Studio · 验证你的邮箱',
+    text: [lead, expiry, input.url, '如果不是你本人注册，请忽略本邮件。'].join('\n\n'),
+    html: `<!doctype html><html lang="zh-CN"><body><h1>验证你的邮箱</h1><p>${escapeHtml(lead)}</p><p>${escapeHtml(expiry)}</p><p><a href="${escapeHtml(input.url)}">验证邮箱</a></p><p>如果不是你本人注册，请忽略本邮件。</p></body></html>`,
+  });
+}
