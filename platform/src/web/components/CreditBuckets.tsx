@@ -6,12 +6,12 @@ import { t } from '../lib/i18n';
 import { Badge, Button, Empty, ErrorState, Loading, Notice, Pagination } from './ui';
 
 const sourceLabels: Record<CreditBucketDto['source'], string> = {
-  initial: '初始额度',
+  initial: '初始积分',
   legacy: '历史导入',
-  subscription: '会员额度',
-  pack: '额度包',
+  subscription: '会员积分',
+  pack: '积分包',
   referral: '推荐奖励',
-  redemption: '兑换额度',
+  redemption: '兑换积分',
   manual: '管理员调整',
   'legacy-refund': '历史退款',
 };
@@ -50,8 +50,8 @@ export function CreditBuckets({
     <section className="section-spaced credit-buckets">
       <div className="section-heading">
         <div>
-          <h2>{t('额度来源与有效期')}</h2>
-          <p className="muted">{t('每笔额度分别记录有效期，封存额度不能用于新任务。')}</p>
+          <h2>{t('积分来源与有效期')}</h2>
+          <p className="muted">{t('每笔积分分别记录有效期，封存积分不能用于新任务。')}</p>
         </div>
         <Button variant="ghost" onClick={() => void query.refetch()} busy={query.isFetching}>
           <RefreshCw size={15} />
@@ -61,8 +61,8 @@ export function CreditBuckets({
       <Notice>
         {t(
           apiAccount
-            ? '接口额度包自付款起有效 1 年，再次购买会延长本账户尚未失效的额度包。网页会员额度不计入此账户。'
-            : '每笔会员额度分别遵循对应合同的到期、封存和续费规则；请查看对应订单条款。额度包自付款起有效 1 年，再次购买会延长尚未失效的同类额度包。',
+            ? '接口积分包自付款起有效 1 年，再次购买会延长本账户尚未失效的积分包。网页会员积分不计入此账户。'
+            : '每笔会员积分分别遵循对应合同的到期、封存和续费规则；请查看对应订单条款。积分包自付款起有效 1 年，再次购买会延长尚未失效的同类积分包。',
         )}
       </Notice>
       {query.isLoading ? (
@@ -75,23 +75,23 @@ export function CreditBuckets({
             <div className="stat-card">
               <span>{t('当前可用')}</span>
               <strong>{all.reduce((sum, item) => sum + item.available, 0).toLocaleString()}</strong>
-              <small>{t('各有效来源的可用额度合计')}</small>
+              <small>{t('各有效来源的可用积分合计')}</small>
             </div>
             <div className="stat-card">
               <span>{t('封存不可用')}</span>
               <strong>{all.reduce((sum, item) => sum + item.archived, 0).toLocaleString()}</strong>
-              <small>{t('不包含已经预留给任务的额度')}</small>
+              <small>{t('不包含已经预留给任务的积分')}</small>
             </div>
             <div className="stat-card">
               <span>{t('30 天内到期')}</span>
               <strong>{expiring.toLocaleString()}</strong>
-              <small>{t('仅统计当前仍可用的额度')}</small>
+              <small>{t('仅统计当前仍可用的积分')}</small>
             </div>
           </div>
           <div className="toolbar section-spaced">
             <h3>{t('来源记录')}</h3>
             <select
-              aria-label={t('额度有效状态')}
+              aria-label={t('积分有效状态')}
               value={status}
               onChange={(event) => setStatus(event.target.value)}
             >
@@ -163,8 +163,8 @@ export function CreditBuckets({
             </div>
           ) : (
             <Empty
-              title={t('没有符合筛选的额度来源')}
-              description={t('额度发放后会在这里显示来源和有效期。')}
+              title={t('没有符合筛选的积分来源')}
+              description={t('积分发放后会在这里显示来源和有效期。')}
             />
           )}
           <Pagination page={page} total={filtered.length} pageSize={pageSize} onPage={setPage} />

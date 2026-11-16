@@ -1082,7 +1082,7 @@ it('releases no-text translation reservations once and reuses the original detec
         outputs: [
           {
             ...(await context.readAsset(asset.id)),
-            text: '未检测到文字，保留原图，不扣平台额度。',
+            text: '未检测到文字，保留原图，不扣平台积分。',
           },
         ],
       };

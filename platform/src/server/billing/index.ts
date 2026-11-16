@@ -73,7 +73,7 @@ export function createBillingService(
       throw new AppError(
         503,
         'PAYMENT_PROVIDER_UNAVAILABLE',
-        '支付服务未配置；订单保留草稿，尚未支付或发放额度',
+        '支付服务未配置；订单保留草稿，尚未支付或发放积分',
       );
     bindPaymentEnvironment(db, environment);
     return gateway;
@@ -494,7 +494,7 @@ export function createBillingService(
           invoice.lines.data[0]?.quantity !== 1 ||
           invoice.lines.data[0]?.amount !== source.amount_minor
         )
-          throw new AppError(409, 'INVOICE_MISMATCH', '账单与订阅快照不一致，未自动发放额度');
+          throw new AppError(409, 'INVOICE_MISMATCH', '账单与订阅快照不一致，未自动发放积分');
         let o = sql.prepare('SELECT * FROM orders WHERE provider_invoice_id=?').get(invoice.id) as
           OrderRow | undefined;
         if (!o) {

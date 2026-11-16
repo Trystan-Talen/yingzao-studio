@@ -21,25 +21,25 @@ export function TeamCreditSettings() {
   const refresh = useRefresh();
   return (
     <div className="section-spaced">
-      <Field label={t('团队额度使用方式')}>
+      <Field label={t('团队积分使用方式')}>
         <select
           value={settings.data?.mode ?? 'shared'}
           disabled={!isAdmin || settings.isLoading}
           onChange={(e) => setNextMode(e.target.value as 'shared' | 'allocated')}
         >
-          <option value="shared">{t('共享额度')}</option>
+          <option value="shared">{t('共享积分')}</option>
           <option value="allocated">{t('按成员分配')}</option>
         </select>
       </Field>
       <p className="field-hint">
         {t(
-          '共享模式下成员使用团队可用额度，并遵守个人上限。分配模式下，未分配预算的成员不能提交新任务。',
+          '共享模式下成员使用团队可用积分，并遵守个人上限。分配模式下，未分配预算的成员不能提交新任务。',
         )}
       </p>
       <Confirm
         open={!!nextMode}
         onClose={() => setNextMode(null)}
-        title={t('变更团队额度方式？')}
+        title={t('变更团队积分方式？')}
         description={t(
           '已有任务的预留与结算记录保留。切换至分配模式后，请为每位需要创作的成员设置预算。',
         )}
@@ -49,7 +49,7 @@ export function TeamCreditSettings() {
             await put('/credits/settings', { mode: nextMode });
             setNextMode(null);
             await refresh();
-          }, '额度模式已更新')
+          }, '积分模式已更新')
         }
       />
     </div>
@@ -67,7 +67,7 @@ export function UsageStatistics() {
     const safe = (value: string) =>
       `"${(/^[=+@\-\t\r]/.test(value) ? "'" : '') + value.replaceAll('"', '""')}"`;
     const lines = [
-      '成员,成功结算任务,已用额度',
+      '成员,成功结算任务,已用积分',
       ...(query.data?.items ?? []).map((item) =>
         [safe(item.displayName), item.jobs, item.spent].join(','),
       ),
@@ -108,7 +108,7 @@ export function UsageStatistics() {
               <tr>
                 <th>{t('成员')}</th>
                 <th>{t('成功结算任务')}</th>
-                <th>{t('已使用额度')}</th>
+                <th>{t('已使用积分')}</th>
               </tr>
             </thead>
             <tbody>
@@ -150,7 +150,7 @@ export function UsageStatistics() {
               {budgets.data?.items.map((item) => (
                 <tr key={item.userId}>
                   <td>{item.displayName}</td>
-                  <td>{item.creditLimit ?? '共享额度'}</td>
+                  <td>{item.creditLimit ?? '共享积分'}</td>
                   <td>{item.spent}</td>
                   <td>{item.reserved}</td>
                   <td>

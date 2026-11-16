@@ -4,7 +4,7 @@ import { createServices } from '../src/server/app';
 import { closeDatabase } from '../src/server/db/connection';
 
 const help =
-  '用法：DATABASE_PATH=/明确选择的数据库 pnpm create-redemption <1–100000000额度>\n创建前请备份目标数据库；此命令只创建一次性平台额度兑换码。';
+  '用法：DATABASE_PATH=/明确选择的数据库 pnpm create-redemption <1–100000000积分>\n创建前请备份目标数据库；此命令只创建一次性平台积分兑换码。';
 
 function main() {
   const args = process.argv.slice(2);
@@ -29,7 +29,7 @@ function main() {
         credits,
         new Date().toISOString(),
       );
-    console.info(`已创建一次性额度兑换码（只显示一次，无现金价值）：${code}`);
+    console.info(`已创建一次性积分兑换码（只显示一次，无现金价值）：${code}`);
   } finally {
     closeDatabase(services.db);
   }

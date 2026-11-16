@@ -508,7 +508,7 @@ test('uses inclusive UTC calendar dates for actual settled local jobs and export
   const file = `${studio.folder}/usage-boundary.csv`;
   await downloaded.saveAs(file);
   expect((await readFile(file, 'utf8')).replace(/^\uFEFF/, '')).toBe(
-    '成员,成功结算任务,已用额度\r\n"Existing identity fixture",2,0',
+    '成员,成功结算任务,已用积分\r\n"Existing identity fixture",2,0',
   );
   await page.getByLabel('结束日期', { exact: true }).fill('2026-10-16');
   await expect(row.getByRole('cell')).toHaveText(['Existing identity fixture', '3', '0']);

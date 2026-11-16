@@ -91,7 +91,7 @@ export function createBillingStore(
     )
       throw new AppError(409, 'PROMOTION_SNAPSHOT_INVALID', '活动价格与订单不一致');
     if (orderChannel(o) === 'api' && value.data.kind !== 'credits')
-      throw new AppError(409, 'API_SUBSCRIPTION_UNSUPPORTED', '接口账户仅支持充值额度包');
+      throw new AppError(409, 'API_SUBSCRIPTION_UNSUPPORTED', '接口账户仅支持充值积分包');
     return value.data;
   }
   function grant(
@@ -102,7 +102,7 @@ export function createBillingStore(
   ) {
     if (!sql.inTransaction) throw new Error('Billing grant requires transaction');
     if (o.payment_environment === 'unbound')
-      throw new AppError(409, 'PAYMENT_ENVIRONMENT_MISMATCH', '付款环境未核验，不能发放额度或会员');
+      throw new AppError(409, 'PAYMENT_ENVIRONMENT_MISMATCH', '付款环境未核验，不能发放积分或会员');
     bindPaymentEnvironment(db, o.payment_environment);
     const existing = sql
       .prepare('SELECT * FROM billing_fulfillments WHERE event_key=?')

@@ -58,7 +58,7 @@ export function createServices(
           .get(wid) as { n: number }
       ).n;
       if (count || credits.account(wid).reserved)
-        throw new AppError(409, 'WORKSPACE_BUSY', '空间仍有在途任务或待核对额度，请处理后再归档');
+        throw new AppError(409, 'WORKSPACE_BUSY', '空间仍有在途任务或待核对积分，请处理后再归档');
     },
   });
   const tasks = createTaskServices(db, core, config);
@@ -141,7 +141,7 @@ export async function createApp(
         title: '映造 Studio API',
         version: '1.0.0',
         description:
-          '带工作空间隔离的创作、资产、项目与任务接口。额度为本机预算单位，不代表供应商实际费用。',
+          '带工作空间隔离的创作、资产、项目与任务接口。积分为本机预算单位，不代表供应商实际费用。',
       },
       servers: [{ url: config.publicOrigin }],
       components: {

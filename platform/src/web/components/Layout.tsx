@@ -345,8 +345,8 @@ export function Layout() {
             <Link
               to="/usage"
               className="yz-credit"
-              aria-label={t('查看额度明细')}
-              title={workspace?.isDemo ? t('本机测试额度') : t('可用额度')}
+              aria-label={t('查看积分明细')}
+              title={workspace?.isDemo ? t('本机测试积分') : t('可用积分')}
             >
               <Zap size={14} aria-hidden="true" />
               <strong>{creditLabel}</strong>
@@ -461,11 +461,11 @@ export function Layout() {
               <Link
                 to="/usage"
                 className="yz-panel-credit"
-                aria-label={t('查看额度明细')}
+                aria-label={t('查看积分明细')}
                 onClick={closeNavigation}
               >
                 <span className="yz-panel-credit-label">
-                  {workspace?.isDemo ? t('本机测试额度') : t('可用额度')}
+                  {workspace?.isDemo ? t('本机测试积分') : t('可用积分')}
                 </span>
                 <strong>{creditLabel}</strong>
                 <span className="yz-panel-credit-unit">{t('积分')}</span>

@@ -81,7 +81,7 @@ export function TaskExecutionLogs({ jobId, active }: { jobId: string; active: bo
         <div>
           <dt>{t('空间内待核对条目')}</dt>
           <dd>
-            {data.waitingForReconciliation} {t('项；保留额度，不自动重新生成')}
+            {data.waitingForReconciliation} {t('项；保留积分，不自动重新生成')}
           </dd>
         </div>
       </dl>

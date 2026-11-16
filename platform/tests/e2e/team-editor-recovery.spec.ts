@@ -89,7 +89,7 @@ test('a delayed member save preserves subsequent role, nickname and budget edits
     await held.seen;
     await editor.getByLabel('备注名称', { exact: true }).fill('后续备注不能丢失');
     await editor.getByRole('combobox', { name: /^成员角色/ }).selectOption('viewer');
-    await editor.getByRole('spinbutton', { name: /^额度上限/ }).fill('100');
+    await editor.getByRole('spinbutton', { name: /^积分上限/ }).fill('100');
     held.release();
     await expect(page.getByText('成员设置已保存', { exact: true })).toBeVisible();
     await expect(editor).toBeVisible();

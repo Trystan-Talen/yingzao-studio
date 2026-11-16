@@ -477,7 +477,7 @@ export function JobSubmit({
         <Notice tone="warning">
           <strong>{t('尚未创建生成任务')}</strong>
           <p>{submissionError}</p>
-          <p>{t('请调整参数或检查可用额度，再点击创作；可以先保存草稿。')}</p>
+          <p>{t('请调整参数或检查可用积分，再点击创作；可以先保存草稿。')}</p>
           <Link to="/tasks">
             {t('查看我的任务')} <ArrowUpRight size={14} />
           </Link>
@@ -488,7 +488,7 @@ export function JobSubmit({
         <Notice tone="warning">
           <strong>{t(action.busy ? '正在确认任务，请稍候' : '上次提交结果待核对')}</strong>
           <p>
-            {jobInputSummary(recovery.input)} · {recovery.quote.maxCredits} {t('额度上限')}
+            {jobInputSummary(recovery.input)} · {recovery.quote.maxCredits} {t('积分上限')}
           </p>
           <p>{t('核对不会再次生成。请先找回原任务，避免重复提交。')}</p>
           {confirmationError && <p>{confirmationError}</p>}
@@ -525,9 +525,7 @@ export function JobSubmit({
         ))}
       {!confirmGeneration && operation?.available && (
         <p className="field-hint">
-          {t(
-            '已关闭二次确认。点击创作后将按服务端报价预留空间额度；供应商可能另行收费，预算限制仍然生效。',
-          )}
+          {t('已关闭二次确认。点击创作后将按报价直接预留积分，预算限制仍然生效。')}
         </p>
       )}
       <div className="submit-row">
@@ -541,7 +539,7 @@ export function JobSubmit({
               {operation?.available
                 ? confirmGeneration
                   ? t('提交前确认实际估价')
-                  : t('按报价直接提交并预留额度')
+                  : t('按报价直接提交并预留积分')
                 : t('连接服务后估价')}
             </span>
           )
@@ -714,10 +712,18 @@ export function JobSubmit({
               {!mediaQuote && (
                 <div className="quote-summary">
                   <span>{t('本次创作需求')}</span>
-                  <p>{jobInputSummary(snapshot)}</p>
+                  <p>
+                    {snapshot.prompt.trim() || snapshot.options.detailPagePlan
+                      ? jobInputSummary(snapshot)
+                      : (quotedOperation?.name ?? jobInputSummary(snapshot))}
+                  </p>
                   <div>
-                    {snapshot.options.ratio && <span>{snapshot.options.ratio}</span>}
-                    {snapshot.options.resolution && <span>{snapshot.options.resolution}</span>}
+                    {showsFraming(snapshot) && snapshot.options.ratio && (
+                      <span>{snapshot.options.ratio}</span>
+                    )}
+                    {showsFraming(snapshot) && snapshot.options.resolution && (
+                      <span>{snapshot.options.resolution}</span>
+                    )}
                     {snapshot.operation === 'video.generate' && (
                       <span>
                         {snapshot.options.duration} {t('秒')}
@@ -814,11 +820,11 @@ export function JobSubmit({
                   </dd>
                 </div>
                 <div>
-                  <dt>{t('预留额度上限')}</dt>
+                  <dt>{t('预留积分上限')}</dt>
                   <dd>
                     <strong>
                       {quote.maxCredits}
-                      {t('额度')}
+                      {t('积分')}
                     </strong>
                   </dd>
                 </div>
@@ -871,9 +877,7 @@ export function JobSubmit({
               </p>
             ) : (
               <Notice>
-                {t(
-                  '这里显示的是工作空间额度。供应商可能按实际调用另行收取费用。失败与取消按实际执行情况结算。',
-                )}
+                {t('这里是本次最多预留的积分，任务结束后按实际完成情况结算，未用完的预留会释放。')}
               </Notice>
             )}
             {!confirmationAllowed && (
@@ -902,5 +906,18 @@ export function JobSubmit({
         )}
       </Modal>
     </div>
+  );
+}
+
+/** Ratio/resolution chips only mean something for generation and canvas extension. */
+function showsFraming(input: JobInput) {
+  const value = (key: 'ratio' | 'resolution') => {
+    const option = input.options[key];
+    return typeof option === 'string' && option !== 'auto' ? option : null;
+  };
+  return (
+    (['image.generate', 'video.generate', 'image-extend'].includes(input.operation) &&
+      !!(value('ratio') || value('resolution'))) ||
+    false
   );
 }

@@ -43,7 +43,7 @@ function GrantControl({
         error: null,
       };
     } catch {
-      return { pending: null, error: t('无法读取本机额度记录，请检查浏览器存储后重试。') };
+      return { pending: null, error: t('无法读取本机积分记录，请检查浏览器存储后重试。') };
     }
   });
   const [pending, setPending] = useState<LocalTestGrantInput | null>(recovery.pending);
@@ -82,7 +82,7 @@ function GrantControl({
       try {
         localStorage.removeItem(storageKey);
       } catch {
-        setError(t('额度已入账，但本机记录清理失败；请核对此次增加，不要另建请求。'));
+        setError(t('积分已入账，但本机记录清理失败；请核对此次增加，不要另建请求。'));
         return;
       }
       setPending(null);
@@ -90,7 +90,7 @@ function GrantControl({
       setOpen(false);
       toast(
         result.alreadyApplied
-          ? t('已核对此次增加，额度未重复入账。')
+          ? t('已核对此次增加，积分未重复入账。')
           : t('已增加 {amount} 测试积分。').replace('{amount}', String(result.granted)),
       );
     } catch (cause) {
@@ -105,14 +105,14 @@ function GrantControl({
     <>
       <Button variant="secondary" onClick={() => setOpen(true)}>
         <Plus size={16} />
-        {t('增加测试额度')}
+        {t('增加测试积分')}
       </Button>
       <Modal
         open={open}
         onClose={() => {
           if (!busy) setOpen(false);
         }}
-        title={t('增加测试额度')}
+        title={t('增加测试积分')}
         description={t('增加当前空间的项目内部积分，不是现金或模型服务商余额。')}
       >
         <form

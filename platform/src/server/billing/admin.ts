@@ -293,14 +293,14 @@ export function createBillingAdmin(
         throw new AppError(
           409,
           prepaidDebt ? 'PREPAID_DEBT_UNRESOLVED' : 'REFERRAL_DEBT_UNRESOLVED',
-          '额度冲正数小于仍未追回的奖励或固定期会员额度，不能解除风险',
+          '积分冲正数小于仍未追回的奖励或固定期会员积分，不能解除风险',
         );
       const account = accountCredits.account(input.workspaceId);
       if (account.balance - account.reserved < input.creditsToRevoke)
         throw new AppError(
           409,
           'ADJUSTMENT_EXCEEDS_AVAILABLE',
-          '可用额度不足以冲正；保留在途预留和风险状态，不能制造负余额',
+          '可用积分不足以冲正；保留在途预留和风险状态，不能制造负余额',
         );
       const mode = sql
         .prepare('SELECT credit_mode FROM workspace_billing WHERE workspace_id=?')
@@ -320,7 +320,7 @@ export function createBillingAdmin(
         throw new AppError(
           409,
           'BUDGET_POOL_EXCEEDED',
-          '请先回收未使用的成员额度，使分配总额不超过冲正后的余额，再解除风险',
+          '请先回收未使用的成员积分，使分配总额不超过冲正后的余额，再解除风险',
         );
       const resolutionId = randomUUID();
       if (input.creditsToRevoke) {
@@ -329,7 +329,7 @@ export function createBillingAdmin(
           userId: input.actorUserId,
           eventKey: `risk-resolution:${resolutionId}`,
           amount: input.creditsToRevoke,
-          description: '管理员完成支付风险核对后的额度冲正',
+          description: '管理员完成支付风险核对后的积分冲正',
         });
       }
       for (const reward of rewardRows) {
@@ -415,7 +415,7 @@ export function createBillingAdmin(
             ? JSON.stringify(input.policy)
             : null;
       if (input.rewardsEnabled && !policyJson && input.rewardCredits === 0)
-        throw new AppError(400, 'REFERRAL_PROGRAM_INVALID', '启用固定奖励时额度必须为正数');
+        throw new AppError(400, 'REFERRAL_PROGRAM_INVALID', '启用固定奖励时积分必须为正数');
       sql
         .prepare(
           "UPDATE referral_program SET registration_enabled=?,rewards_enabled=?,reward_credits=?,minimum_paid_minor=?,currency=?,policy_json=?,version=version+1,updated_by=?,updated_at=? WHERE id='default'",
@@ -531,7 +531,7 @@ export function createBillingAdmin(
             itemId: item.itemId,
             credits: item.credits,
             resolutionId,
-            reason: `申诉审核退回应用额度：${input.reason}`,
+            reason: `申诉审核退回应用积分：${input.reason}`,
           });
       sql
         .prepare("UPDATE support_tickets SET status='resolved',updated_at=? WHERE id=?")
@@ -545,7 +545,7 @@ export function createBillingAdmin(
           ticket.created_by,
           '申诉审核完成',
           input.decision === 'approved'
-            ? `已核定退回 ${refunded} 应用额度，遵循原来源有效期，可用、封存或已失效状态请以余额分桶为准；这不是现金退款。`
+            ? `已核定退回 ${refunded} 应用积分，遵循原来源有效期，可用、封存或已失效状态请以余额分桶为准；这不是现金退款。`
             : `申诉未获批准：${input.reason}`,
           `appeal:${input.ticketId}`,
           date,

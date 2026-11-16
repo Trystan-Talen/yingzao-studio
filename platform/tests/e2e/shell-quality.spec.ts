@@ -24,7 +24,7 @@ test('navigation closes the mobile drawer for account and support destinations',
   for (const destination of [
     { label: '设置', path: '/settings' },
     { label: '帮助与支持', path: '/support' },
-    { label: '查看额度明细', path: '/usage' },
+    { label: '查看积分明细', path: '/usage' },
     { label: '开发者', path: '/developer' },
   ]) {
     await page.getByRole('button', { name: '展开导航', exact: true }).click();

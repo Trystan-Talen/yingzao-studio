@@ -78,7 +78,7 @@ test('keeps an off-page selected title for an actual invoice and clears it after
     plans: [
       {
         id: planId,
-        name: '隔离抬头分页额度包',
+        name: '隔离抬头分页积分包',
         kind: 'credits',
         priceMinor: 2000,
         currency: 'USD',

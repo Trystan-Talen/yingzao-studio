@@ -191,7 +191,7 @@ export function Team() {
             <Users size={36} />
           </span>
           <h2>{t('好作品，和好伙伴一起完成。')}</h2>
-          <p>{t('创建独立的团队空间，共享项目与素材，为不同成员设置角色和额度上限。')}</p>
+          <p>{t('创建独立的团队空间，共享项目与素材，为不同成员设置角色和积分上限。')}</p>
           <Button
             onClick={() => {
               setName('');
@@ -274,7 +274,7 @@ export function Team() {
                     setPage(1);
                   }}
                 />
-                <span className="muted">{t('成员预算包含已用与预留额度')}</span>
+                <span className="muted">{t('成员预算包含已用与预留积分')}</span>
               </div>
               {members.isLoading ? (
                 <Loading />
@@ -315,7 +315,7 @@ export function Team() {
                           <td>{member.nickname || '—'}</td>
                           <td>
                             {member.creditLimit === null
-                              ? t('共享额度')
+                              ? t('共享积分')
                               : member.creditLimit.toLocaleString()}
                           </td>
                           <td>{dateTime(member.createdAt)}</td>
@@ -471,7 +471,7 @@ export function Team() {
                   )}
                 </form>
                 <hr />
-                <h3>{t('成员额度')}</h3>
+                <h3>{t('成员积分')}</h3>
                 <TeamCreditSettings />
                 <p className="muted">
                   {t('可以在成员管理中设置预算上限，在用量页面查看预留与结算记录。')}
@@ -728,7 +728,7 @@ export function Team() {
               }}
             />
           </Field>
-          <Field label={t('额度上限')} hint={t('留空使用共享额度；不能低于已使用与预留的额度。')}>
+          <Field label={t('积分上限')} hint={t('留空使用共享积分；不能低于已使用与预留的积分。')}>
             <input
               type="number"
               min={0}

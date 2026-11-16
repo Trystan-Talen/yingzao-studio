@@ -88,11 +88,11 @@ beforeEach(() => {
 describe('API billing management views', () => {
   it('shows only the independent API balance and credit packages in API recharge', () => {
     const html = render(Usage, '/usage?account=api&tab=plans');
-    expect(html).toContain('接口额度与订单');
+    expect(html).toContain('接口积分与订单');
     expect(html).toContain('不是现金余额');
     expect(html).toContain('Fixture credit package');
     expect(html).not.toContain('Fixture web membership');
-    expect(html).not.toContain('兑换额度');
+    expect(html).not.toContain('兑换积分');
     expect(state.calls.find((call) => call.path === '/credits')?.enabled).not.toBe(true);
     expect(state.calls.find((call) => call.path === '/subscriptions')?.enabled).toBe(false);
     expect(state.calls.filter((call) => call.enabled).map((call) => call.path)).toEqual([
@@ -103,13 +103,13 @@ describe('API billing management views', () => {
   it('does not request account data or show recharge controls for non-administrators', () => {
     state.admin = false;
     const html = render(Usage, '/usage?account=api&tab=plans');
-    expect(html).toContain('只有创建者与管理员可以查看接口额度账户');
+    expect(html).toContain('只有创建者与管理员可以查看接口积分账户');
     expect(html).not.toContain('创建订单');
     expect(state.calls.some((call) => call.enabled)).toBe(false);
   });
   it('links developer balances to the API recharge and ledger views', () => {
     const html = render(Developer, '/developer');
-    expect(html).toContain('接口独立额度账户');
+    expect(html).toContain('接口独立积分账户');
     expect(html).toContain('/usage?account=api&amp;tab=plans');
     expect(html).toContain('/usage?account=api&amp;tab=ledger');
     expect(state.calls.find((call) => call.path === '/credits/api')?.enabled).toBe(true);

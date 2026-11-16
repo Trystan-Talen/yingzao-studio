@@ -44,7 +44,7 @@ async function confirmSubmission(page: Page) {
   await expect(confirmation).toBeVisible();
   if (await confirmation.locator('.media-quote-price').count())
     await expect(confirmation.locator('.media-quote-price')).toBeVisible();
-  else await expect(confirmation.getByText('预留额度上限', { exact: true })).toBeVisible();
+  else await expect(confirmation.getByText('预留积分上限', { exact: true })).toBeVisible();
   const accepted = page.waitForResponse(
     (response) =>
       response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/jobs',

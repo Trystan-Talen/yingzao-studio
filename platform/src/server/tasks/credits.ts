@@ -32,7 +32,7 @@ export function createCreditService(db: DatabaseContext, billingChannel: Billing
     sql.inTransaction ? fn() : sql.transaction(fn).immediate();
   function integer(amount: number): void {
     if (!Number.isSafeInteger(amount) || amount < 0)
-      throw new AppError(400, 'INVALID_AMOUNT', '额度必须为非负安全整数');
+      throw new AppError(400, 'INVALID_AMOUNT', '积分必须为非负安全整数');
   }
   function rawAccount(wid: string): Account {
     const a = sql
@@ -40,7 +40,7 @@ export function createCreditService(db: DatabaseContext, billingChannel: Billing
         'SELECT balance,reserved FROM credit_accounts WHERE workspace_id=? AND billing_channel=?',
       )
       .get(wid, billingChannel) as Account | undefined;
-    if (!a) throw new AppError(404, 'CREDIT_ACCOUNT_NOT_FOUND', '工作空间额度账户不存在');
+    if (!a) throw new AppError(404, 'CREDIT_ACCOUNT_NOT_FOUND', '工作空间积分账户不存在');
     return a;
   }
   function record(
@@ -112,7 +112,7 @@ export function createCreditService(db: DatabaseContext, billingChannel: Billing
         eventKey: `initial:${wid}`,
         amount: credits,
         source: 'initial',
-        description: credits ? '本机初始测试额度，无现金价值' : '建立额度账户',
+        description: credits ? '本机初始测试积分，无现金价值' : '建立积分账户',
       });
     });
   }
@@ -157,7 +157,7 @@ export function createCreditService(db: DatabaseContext, billingChannel: Billing
         );
       const a = account(wid);
       if (a.balance - a.reserved < amount)
-        throw new AppError(409, 'INSUFFICIENT_CREDITS', '可用额度不足');
+        throw new AppError(409, 'INSUFFICIENT_CREDITS', '可用积分不足');
       sql
         .prepare(
           'INSERT OR IGNORE INTO member_budgets(workspace_id,user_id,billing_channel,credit_limit) VALUES(?,?,?,NULL)',
@@ -173,20 +173,20 @@ export function createCreditService(db: DatabaseContext, billingChannel: Billing
           { credit_mode: string } | undefined
       )?.credit_mode;
       if (billingChannel === 'web' && mode === 'allocated' && b.credit_limit === null)
-        throw new AppError(409, 'BUDGET_NOT_ALLOCATED', '请管理员先分配成员额度');
+        throw new AppError(409, 'BUDGET_NOT_ALLOCATED', '请管理员先分配成员积分');
       if (
         billingChannel === 'web' &&
         b.credit_limit !== null &&
         b.spent + b.reserved + amount > b.credit_limit
       )
-        throw new AppError(409, 'MEMBER_BUDGET_EXCEEDED', '本次任务超出成员额度上限');
+        throw new AppError(409, 'MEMBER_BUDGET_EXCEEDED', '本次任务超出成员积分上限');
       lots.reserve(wid, uid, amount, jobId, itemId);
       sql
         .prepare(
           'UPDATE member_budgets SET reserved=reserved+? WHERE workspace_id=? AND user_id=? AND billing_channel=?',
         )
         .run(amount, wid, uid, billingChannel);
-      record(wid, uid, `reserve:${itemId}`, 'reserve', amount, '任务额度预留', jobId, itemId);
+      record(wid, uid, `reserve:${itemId}`, 'reserve', amount, '任务积分预留', jobId, itemId);
     });
   }
   function finish(
@@ -223,7 +223,7 @@ export function createCreditService(db: DatabaseContext, billingChannel: Billing
           )
           .get(wid, uid, billingChannel) as Budget | undefined;
       if (a.reserved < amount || !b || b.reserved < amount)
-        throw new AppError(500, 'LEDGER_INVARIANT', '额度预留记录不一致');
+        throw new AppError(500, 'LEDGER_INVARIANT', '积分预留记录不一致');
       const expiredRelease = lots.finish(wid, uid, amount, jobId, itemId, success);
       sql
         .prepare(
@@ -236,7 +236,7 @@ export function createCreditService(db: DatabaseContext, billingChannel: Billing
         `final:${itemId}`,
         success ? 'settle' : 'release',
         amount,
-        success ? '任务已完成，结算额度' : (releaseDescription ?? '任务未完成，释放预留'),
+        success ? '任务已完成，结算积分' : (releaseDescription ?? '任务未完成，释放预留'),
         jobId,
         itemId,
       );
@@ -247,7 +247,7 @@ export function createCreditService(db: DatabaseContext, billingChannel: Billing
           `expired-release:${itemId}`,
           'adjustment',
           -expiredRelease,
-          '释放的预留按原来源封存或失效，不恢复为可用额度',
+          '释放的预留按原来源封存或失效，不恢复为可用积分',
           jobId,
           itemId,
         );
@@ -276,7 +276,7 @@ export function createCreditService(db: DatabaseContext, billingChannel: Billing
         )
         .get(wid, uid, billingChannel) as Budget;
       if (limit !== null && limit < b.spent + b.reserved)
-        throw new AppError(409, 'BUDGET_BELOW_COMMITTED', '新额度不能低于已使用和已预留额度');
+        throw new AppError(409, 'BUDGET_BELOW_COMMITTED', '新积分不能低于已使用和已预留积分');
       const mode = (
         sql.prepare('SELECT credit_mode FROM workspace_billing WHERE workspace_id=?').get(wid) as
           { credit_mode: string } | undefined
@@ -287,7 +287,7 @@ export function createCreditService(db: DatabaseContext, billingChannel: Billing
         allocatedTotal(wid, uid) + Math.max(limit === null ? 0 : limit - b.spent, b.reserved) >
           account(wid).balance
       )
-        throw new AppError(409, 'BUDGET_POOL_EXCEEDED', '成员分配总额超过团队未消耗额度');
+        throw new AppError(409, 'BUDGET_POOL_EXCEEDED', '成员分配总额超过团队未消耗积分');
       sql
         .prepare(
           'UPDATE member_budgets SET credit_limit=? WHERE workspace_id=? AND user_id=? AND billing_channel=?',
@@ -299,7 +299,7 @@ export function createCreditService(db: DatabaseContext, billingChannel: Billing
         `budget:${randomUUID()}`,
         'adjustment',
         0,
-        '成员额度上限更新，团队总额未改变',
+        '成员积分上限更新，团队总额未改变',
       );
     });
   }
@@ -308,14 +308,14 @@ export function createCreditService(db: DatabaseContext, billingChannel: Billing
       const current = sql
         .prepare('SELECT credit_mode FROM workspace_billing WHERE workspace_id=?')
         .get(wid) as { credit_mode: string } | undefined;
-      if (!current) throw new AppError(404, 'CREDIT_ACCOUNT_NOT_FOUND', '额度账户不存在');
+      if (!current) throw new AppError(404, 'CREDIT_ACCOUNT_NOT_FOUND', '积分账户不存在');
       if (current.credit_mode === mode) return;
       if (mode === 'allocated') {
         if (allocatedTotal(wid) > account(wid).balance)
           throw new AppError(
             409,
             'BUDGET_POOL_EXCEEDED',
-            '已有成员上限超过团队可分配总额，请先调整额度',
+            '已有成员上限超过团队可分配总额，请先调整积分',
           );
       } else {
         sql
@@ -333,8 +333,8 @@ export function createCreditService(db: DatabaseContext, billingChannel: Billing
         'adjustment',
         0,
         mode === 'shared'
-          ? '切换共享额度，收回未预留分配，保留在途预留'
-          : '切换分配额度，未分配成员需管理员设置上限',
+          ? '切换共享积分，收回未预留分配，保留在途预留'
+          : '切换分配积分，未分配成员需管理员设置上限',
       );
     });
   }
@@ -371,7 +371,7 @@ export function createCreditService(db: DatabaseContext, billingChannel: Billing
   }): void {
     if (!sql.inTransaction) throw new Error('Appeal refund must share resolution transaction');
     integer(input.credits);
-    if (input.credits === 0) throw new AppError(400, 'INVALID_AMOUNT', '申诉退回额度必须为正数');
+    if (input.credits === 0) throw new AppError(400, 'INVALID_AMOUNT', '申诉退回积分必须为正数');
     const item = sql
       .prepare('SELECT * FROM job_items WHERE id=? AND job_id=? AND workspace_id=?')
       .get(input.itemId, input.jobId, input.workspaceId) as
@@ -391,7 +391,7 @@ export function createCreditService(db: DatabaseContext, billingChannel: Billing
     )
       throw new AppError(409, 'ITEM_NOT_SETTLED', '只能退回指定空间已完成并结算的任务条目');
     if (input.credits > final.amount)
-      throw new AppError(409, 'REFUND_EXCEEDS_SETTLEMENT', '退回额度不能超过原结算额度');
+      throw new AppError(409, 'REFUND_EXCEEDS_SETTLEMENT', '退回积分不能超过原结算积分');
     const previous = sql
       .prepare('SELECT * FROM support_refunds WHERE item_id=?')
       .get(input.itemId) as { resolution_id: string; credits: number } | undefined;

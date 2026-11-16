@@ -631,7 +631,7 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
             <>
               <Notice>
                 {t(
-                  '默认先检查文字，无文字返回原图并释放平台额度；预检可能产生供应商费用。识别有遗漏时可强制翻译，按正常任务结算。提交前仍需具备报价所需额度。',
+                  '默认先检查文字，无文字返回原图并释放平台积分；预检可能产生供应商费用。识别有遗漏时可强制翻译，按正常任务结算。提交前仍需具备报价所需积分。',
                 )}
               </Notice>
               <label className="checkbox">

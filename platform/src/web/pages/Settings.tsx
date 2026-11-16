@@ -138,7 +138,7 @@ function ProfileSettings() {
           </label>
           <p className="field-hint">
             {t(
-              '关闭后，点击创作会按服务端报价直接预留额度并提交；服务商可能另行收取费用，空间预算限制始终生效。',
+              '关闭后，点击创作会按服务端报价直接预留积分并提交；服务商可能另行收取费用，空间预算限制始终生效。',
             )}
           </p>
           <Button type="submit" busy={action.busy}>

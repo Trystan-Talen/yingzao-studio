@@ -430,7 +430,7 @@ export function createTaskServices(db: DatabaseContext, core: CoreServices, conf
     ) {
       const asset = core.assets.get(actor, wid, item.assetIds[0]!);
       if (asset.kind !== 'video' || !asset.durationMs)
-        throw new AppError(400, 'VIDEO_DURATION_REQUIRED', '源视频缺少有效时长，无法计算额度');
+        throw new AppError(400, 'VIDEO_DURATION_REQUIRED', '源视频缺少有效时长，无法计算积分');
       return Math.ceil(asset.durationMs / 1000);
     }
     return item.options.duration;
@@ -733,7 +733,7 @@ export function createTaskServices(db: DatabaseContext, core: CoreServices, conf
           key?.credit_limit !== undefined &&
           used.total + q.max_credits > key.credit_limit
         )
-          throw new AppError(409, 'API_BUDGET_EXCEEDED', '本次任务超出密钥额度上限');
+          throw new AppError(409, 'API_BUDGET_EXCEEDED', '本次任务超出密钥积分上限');
       }
       const id = randomUUID(),
         date = now(),

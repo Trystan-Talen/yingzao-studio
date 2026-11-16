@@ -50,7 +50,7 @@ function importPlan(db: DatabaseContext, uid: string) {
     plans: [
       {
         id: '11111111-1111-4111-8111-111111111111',
-        name: '测试额度包',
+        name: '测试积分包',
         kind: 'credits',
         priceMinor: 100,
         currency: 'USD',

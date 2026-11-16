@@ -134,12 +134,12 @@ function PrepaidNotice({ terms }: { terms: PrepaidTerms }) {
       <br />
       {t(
         terms.creditValidity === 'same-plan-renewal'
-          ? '同档续费会延长仍有效的剩余额度，并恢复尚在3个月封存期内的额度；重新计算到期与封存时限，超过封存期清零的额度不恢复。'
-          : '额度按本次购买对应期限到期，不封存；续购不会统一延长旧额度。',
+          ? '同档续费会延长仍有效的剩余积分，并恢复尚在3个月封存期内的积分；重新计算到期与封存时限，超过封存期清零的积分不恢复。'
+          : '积分按本次购买对应期限到期，不封存；续购不会统一延长旧积分。',
       )}
       <br />
       {t(
-        '退款按对应购买金额比例缩短会员期限并撤回对应来源额度，已用或预留部分须核对。当前不支持跨档或与自动续费会员混购。',
+        '退款按对应购买金额比例缩短会员期限并撤回对应来源积分，已用或预留部分须核对。当前不支持跨档或与自动续费会员混购。',
       )}
     </Notice>
   );
@@ -313,14 +313,14 @@ export function Usage() {
   useEffect(() => {
     if (fromCheckout) void refresh();
   }, [fromCheckout]);
-  if (!canView) return <Empty title={t('只有创建者与管理员可以查看接口额度账户')} />;
+  if (!canView) return <Empty title={t('只有创建者与管理员可以查看接口积分账户')} />;
   return (
     <div className="page">
       <PageHeader
-        title={t(apiAccount ? '接口额度与订单' : '用量与订单')}
+        title={t(apiAccount ? '接口积分与订单' : '用量与订单')}
         description={t(
           apiAccount
-            ? '接口任务使用独立平台额度，与网页账户分别充值、预留和结算。'
+            ? '接口任务使用独立平台积分，与网页账户分别充值、预留和结算。'
             : '清楚了解每一次创作的预留、结算与记录。',
         )}
         action={
@@ -335,7 +335,7 @@ export function Usage() {
                 }}
               >
                 <Gift size={16} />
-                {t('兑换额度')}
+                {t('兑换积分')}
               </Button>
             </div>
           )
@@ -351,12 +351,12 @@ export function Usage() {
           }}
           options={[
             { value: 'web', label: '网页创作账户' },
-            { value: 'api', label: '接口额度账户' },
+            { value: 'api', label: '接口积分账户' },
           ]}
         />
       )}
       {apiAccount && (
-        <Notice>{t('此处是平台创作额度，不是现金余额。接口充值不购买网页会员权益。')}</Notice>
+        <Notice>{t('此处是平台创作积分，不是现金余额。接口充值不购买网页会员权益。')}</Notice>
       )}
       {credits.error && <ErrorState error={credits.error} retry={credits.refetch} />}
       {fromCheckout === 'success' && <Notice>{t('正在确认支付，请以订单状态为准。')}</Notice>}
@@ -366,7 +366,7 @@ export function Usage() {
       {workspace?.isDemo && (
         <Notice>
           {t(
-            '当前空间使用本机测试额度，没有现金价值，也不代表真实付款。供应商实际费用以其账单为准。',
+            '当前空间使用本机测试积分，没有现金价值，也不代表真实付款。供应商实际费用以其账单为准。',
           )}
         </Notice>
       )}
@@ -374,10 +374,10 @@ export function Usage() {
         <div className="stat-card primary-stat">
           <span>
             <Wallet size={17} />
-            {t('可用额度')}
+            {t('可用积分')}
           </span>
           <strong>{credits.data?.available.toLocaleString() ?? '—'}</strong>
-          <small>{credits.data?.isDemo ? t('本机测试额度') : t('创作额度')}</small>
+          <small>{credits.data?.isDemo ? t('本机测试积分') : t('创作积分')}</small>
         </div>
         <div className="stat-card">
           <span>{t('账户余额')}</span>
@@ -399,10 +399,10 @@ export function Usage() {
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'ledger', label: '额度明细' },
+          { value: 'ledger', label: '积分明细' },
           { value: 'buckets', label: '来源与有效期' },
           ...(!apiAccount ? [{ value: 'statistics' as const, label: '成员统计' }] : []),
-          { value: 'plans', label: apiAccount ? '接口额度包' : '套餐与权益' },
+          { value: 'plans', label: apiAccount ? '接口积分包' : '套餐与权益' },
           ...(isAdmin
             ? [
                 { value: 'orders' as const, label: '订单' },
@@ -419,14 +419,14 @@ export function Usage() {
       {tab === 'ledger' ? (
         <section className="section-spaced">
           <div className="toolbar">
-            <h2>{t('额度账本')}</h2>
+            <h2>{t('积分账本')}</h2>
             <select
               aria-label={t('账本筛选')}
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
             >
               <option value="all">{t('全部记录')}</option>
-              <option value="grant">{t('获得额度')}</option>
+              <option value="grant">{t('获得积分')}</option>
               <option value="reserve">{t('预留')}</option>
               <option value="settle">{t('消费')}</option>
               <option value="release">{t('释放')}</option>
@@ -444,7 +444,7 @@ export function Usage() {
                   <tr>
                     <th>{t('说明')}</th>
                     <th>{t('类型')}</th>
-                    <th>{t('额度')}</th>
+                    <th>{t('积分')}</th>
                     <th>{t('结余')}</th>
                     <th>{t('时间')}</th>
                   </tr>
@@ -493,7 +493,7 @@ export function Usage() {
             </div>
           ) : (
             <Empty
-              title={t('这里还没有额度变动')}
+              title={t('这里还没有积分变动')}
               description={t('真实的任务提交与结算会逐笔记录。')}
             />
           )}
@@ -516,7 +516,7 @@ export function Usage() {
                     {plan.prepaidTerms
                       ? t('固定期会员')
                       : plan.kind === 'credits'
-                        ? t('额度包')
+                        ? t('积分包')
                         : t('订阅方案')}
                   </Badge>
                   <h2>{plan.name}</h2>
@@ -540,14 +540,14 @@ export function Usage() {
                     <p className="muted">
                       {t(
                         plan.prepaidTerms.creditValidity === 'same-plan-renewal'
-                          ? '同档续费可叠加与恢复封存额度；到期封存3个月。'
-                          : '一次付款，同档期限顺延；额度按各次购买对应期限到期，不封存。',
+                          ? '同档续费可叠加与恢复封存积分；到期封存3个月。'
+                          : '一次付款，同档期限顺延；积分按各次购买对应期限到期，不封存。',
                       )}
                     </p>
                   )}
                   <p>
                     {plan.credits.toLocaleString()}
-                    {t('创作额度')}
+                    {t('创作积分')}
                   </p>
                   {!apiAccount && (
                     <ul>
@@ -581,7 +581,7 @@ export function Usage() {
                     </Button>
                   )}
                   {!plan.providerConfigured && (
-                    <span className="field-hint">{t('支付服务未配置，不会发放购买额度。')}</span>
+                    <span className="field-hint">{t('支付服务未配置，不会发放购买积分。')}</span>
                   )}
                 </article>
               ))}
@@ -1020,7 +1020,7 @@ export function Usage() {
           redeemSession.current++;
           setRedeem(false);
         }}
-        title={t('兑换额度')}
+        title={t('兑换积分')}
         description={t('仅有效且符合当前空间规则的兑换码可以入账。')}
       >
         <form
@@ -1035,7 +1035,7 @@ export function Usage() {
                 setCode('');
               }
               await refresh();
-            }, '兑换成功，额度已入账');
+            }, '兑换成功，积分已入账');
           }}
         >
           <Field label={t('兑换码')}>
@@ -1075,7 +1075,7 @@ export function Usage() {
                 <dd>{money(purchase.priceMinor, purchase.currency)}</dd>
               </div>
               <div>
-                <dt>{t('额度')}</dt>
+                <dt>{t('积分')}</dt>
                 <dd>{purchase.credits}</dd>
               </div>
             </dl>

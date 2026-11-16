@@ -261,41 +261,41 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Registration invitations are for new accounts. You can continue using your current workspace.',
     ar: 'دعوات التسجيل مخصّصة للحسابات الجديدة. يمكنك متابعة استخدام مساحة العمل بحسابك الحالي.',
   },
-  初始额度: { en: 'Initial credits', ar: 'الرصيد الأولي' },
+  初始积分: { en: 'Initial credits', ar: 'الرصيد الأولي' },
   历史导入: { en: 'Historical import', ar: 'استيراد السجل السابق' },
-  会员额度: { en: 'Subscription credits', ar: 'رصيد الاشتراك' },
+  会员积分: { en: 'Subscription credits', ar: 'رصيد الاشتراك' },
   推荐奖励: { en: 'Referral reward', ar: 'مكافأة الإحالة' },
   管理员调整: { en: 'Administrator adjustment', ar: 'تعديل المسؤول' },
   历史退款: { en: 'Historical refund', ar: 'استرداد سابق' },
   已封存: { en: 'Frozen', ar: 'مجمّد' },
   已失效: { en: 'Expired', ar: 'منتهي الصلاحية' },
-  额度来源与有效期: { en: 'Credit sources and validity', ar: 'مصادر الرصيد وصلاحيته' },
-  '每笔额度分别记录有效期，封存额度不能用于新任务。': {
+  积分来源与有效期: { en: 'Credit sources and validity', ar: 'مصادر الرصيد وصلاحيته' },
+  '每笔积分分别记录有效期，封存积分不能用于新任务。': {
     en: 'Each credit grant has its own validity period. Frozen credits cannot be used for new tasks.',
     ar: 'لكل دفعة رصيد فترة صلاحية مستقلة. ولا يمكن استخدام الرصيد المجمّد لمهام جديدة.',
   },
-  '会员额度到期后封存 3 个月；封存期内有效续费可恢复，超过封存期清零。额度包自付款起有效 1 年，再次购买会延长尚未失效的同类额度包。':
+  '会员积分到期后封存 3 个月；封存期内有效续费可恢复，超过封存期清零。积分包自付款起有效 1 年，再次购买会延长尚未失效的同类积分包。':
     {
       en: 'Subscription credits are frozen for 3 months after expiry. A valid renewal during that period restores them; after it, they are cleared. Credit packs are valid for 1 year from payment. Buying again extends unexpired packs of the same type.',
       ar: 'يُجمّد رصيد الاشتراك لمدة 3 أشهر بعد انتهاء صلاحيته. ويُستعاد بالتجديد الساري خلال هذه الفترة، ثم يُصفّر بعدها. تسري حزم الرصيد سنة واحدة من الدفع، ويُمدّد الشراء مجددًا صلاحية الحزم المماثلة التي لم تنتهِ.',
     },
   当前可用: { en: 'Currently available', ar: 'المتاح حاليًا' },
-  各有效来源的可用额度合计: {
+  各有效来源的可用积分合计: {
     en: 'Total available credits across valid sources',
     ar: 'إجمالي الرصيد المتاح من المصادر السارية',
   },
   封存不可用: { en: 'Frozen and unavailable', ar: 'مجمّد وغير متاح' },
-  不包含已经预留给任务的额度: {
+  不包含已经预留给任务的积分: {
     en: 'Excludes credits already reserved for tasks',
     ar: 'لا يشمل الرصيد المحجوز للمهام',
   },
   '30 天内到期': { en: 'Expires within 30 days', ar: 'ينتهي خلال 30 يومًا' },
-  仅统计当前仍可用的额度: {
+  仅统计当前仍可用的积分: {
     en: 'Counts only credits that are still available',
     ar: 'يحتسب الرصيد الذي لا يزال متاحًا فقط',
   },
   来源记录: { en: 'Source records', ar: 'سجلات المصادر' },
-  额度有效状态: { en: 'Credit validity status', ar: 'حالة صلاحية الرصيد' },
+  积分有效状态: { en: 'Credit validity status', ar: 'حالة صلاحية الرصيد' },
   原始发放: { en: 'Originally granted', ar: 'الممنوح أصلاً' },
   '可用 / 封存': { en: 'Available / frozen', ar: 'المتاح / المجمّد' },
   在途预留: { en: 'Reserved for active tasks', ar: 'المحجوز للمهام الجارية' },
@@ -305,11 +305,11 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
   },
   未设置到期时间: { en: 'No expiry set', ar: 'لا يوجد تاريخ انتهاء محدد' },
   '封存截止：': { en: 'Frozen until:', ar: 'مجمّد حتى:' },
-  没有符合筛选的额度来源: {
+  没有符合筛选的积分来源: {
     en: 'No credit sources match these filters',
     ar: 'لا توجد مصادر رصيد مطابقة للتصفية',
   },
-  '额度发放后会在这里显示来源和有效期。': {
+  '积分发放后会在这里显示来源和有效期。': {
     en: 'Credit sources and validity periods appear here after credits are granted.',
     ar: 'تظهر هنا مصادر الرصيد وفترات صلاحيته بعد منحه.',
   },
@@ -348,7 +348,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
   },
   待处理: { en: 'Pending', ar: 'قيد الانتظار' },
   已处理: { en: 'Resolved', ar: 'تمت المعالجة' },
-  '默认先检查文字，无文字返回原图并释放平台额度；预检可能产生供应商费用。识别有遗漏时可强制翻译，按正常任务结算。提交前仍需具备报价所需额度。':
+  '默认先检查文字，无文字返回原图并释放平台积分；预检可能产生供应商费用。识别有遗漏时可强制翻译，按正常任务结算。提交前仍需具备报价所需积分。':
     {
       en: 'Text is checked first by default. If none is found, the original image is returned and platform credits are released; the provider may charge for the check. If text was missed, force translation with normal settlement. The quoted credits are still required before submission.',
       ar: 'يُفحص النص أولًا افتراضيًا. إذا لم يُعثر عليه، تُعاد الصورة الأصلية ويُحرّر رصيد المنصة؛ وقد يفرض المزوّد رسوم الفحص. عند تفويت نص، يمكن فرض الترجمة بالتسوية العادية. يظل الرصيد المحدد في العرض مطلوبًا قبل الإرسال.',
@@ -472,7 +472,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
   基础权益: { en: 'Basic entitlements', ar: 'الاستحقاقات الأساسية' },
   '已用 / 上限': { en: 'Used / limit', ar: 'المستخدم / الحد' },
   并发任务上限: { en: 'Concurrent task limit', ar: 'حد المهام المتزامنة' },
-  '权益限制在创建资源和提交任务时检查；已有资源不会因额度调整而被删除。': {
+  '权益限制在创建资源和提交任务时检查；已有资源不会因积分调整而被删除。': {
     en: 'Limits are checked when creating resources and submitting tasks. Existing resources are not deleted when limits change.',
     ar: 'تُفحص الحدود عند إنشاء الموارد وإرسال المهام. ولا تُحذف الموارد الحالية عند تغيير الحدود.',
   },
@@ -523,7 +523,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
   已下载: { en: 'Downloaded', ar: 'تم التنزيل' },
   未下载: { en: 'Not downloaded', ar: 'لم يُنزَّل' },
   查看已归档记录: { en: 'View archived records', ar: 'عرض السجلات المؤرشفة' },
-  '归档只隐藏自己的历史记录，不删除作品或额度账本。': {
+  '归档只隐藏自己的历史记录，不删除作品或积分账本。': {
     en: 'Archiving hides only your history. It does not delete creations or the credit ledger.',
     ar: 'تخفي الأرشفة سجلك فقط، ولا تحذف الأعمال أو دفتر الرصيد.',
   },
@@ -622,7 +622,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
   },
   审核结果: { en: 'Review result', ar: 'نتيجة المراجعة' },
   已通过: { en: 'Approved', ar: 'تمت الموافقة' },
-  已返还额度: { en: 'Credits refunded', ar: 'تم ردّ الرصيد' },
+  已返还积分: { en: 'Credits refunded', ar: 'تم ردّ الرصيد' },
   '关闭原件下载不会阻止截图或保存预览。': {
     en: 'Disabling original downloads does not prevent screenshots or saving previews.',
     ar: 'تعطيل تنزيل الأصول لا يمنع لقطات الشاشة أو حفظ المعاينات.',
@@ -793,15 +793,15 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Reward per qualifying referral',
     ar: 'المكافأة لكل إحالة مستوفية للشروط',
   },
-  '推荐奖励未启用，当前只保留注册归因，不承诺现金或额度奖励。': {
+  '推荐奖励未启用，当前只保留注册归因，不承诺现金或积分奖励。': {
     en: 'Referral rewards are disabled. Signup attribution is retained, with no promise of cash or credit rewards.',
     ar: 'مكافآت الإحالة غير مفعّلة. يُحتفَظ بإسناد التسجيلات دون وعد بمكافآت نقدية أو رصيد.',
   },
   推荐记录: { en: 'Referral history', ar: 'سجل الإحالات' },
   注册时间: { en: 'Signed up at', ar: 'وقت التسجيل' },
   达成条件: { en: 'Qualification', ar: 'استيفاء الشروط' },
-  奖励额度: { en: 'Reward credits', ar: 'رصيد المكافأة' },
-  已冲回额度: { en: 'Reversed credits', ar: 'الرصيد المسترد' },
+  奖励积分: { en: 'Reward credits', ar: 'رصيد المكافأة' },
+  已冲回积分: { en: 'Reversed credits', ar: 'الرصيد المسترد' },
   已达成: { en: 'Qualified', ar: 'مستوفٍ للشروط' },
   未达成: { en: 'Not qualified', ar: 'غير مستوفٍ للشروط' },
   暂无推荐注册记录: { en: 'No referred signups yet', ar: 'لا توجد تسجيلات بالإحالة بعد' },
@@ -1433,17 +1433,17 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Output',
     ar: 'النتيجة',
   },
-  预留额度上限: {
+  预留积分上限: {
     en: 'Maximum credits reserved',
     ar: 'الحد الأقصى للأرصدة المحجوزة',
   },
-  额度: {
+  积分: {
     en: 'credits',
     ar: 'أرصدة',
   },
-  '这里显示的是工作空间额度。供应商可能按实际调用另行收取费用。失败与取消按实际执行情况结算。': {
-    en: 'These are workspace credits. Your provider may charge separately for actual API usage. Failed and cancelled tasks are settled based on work performed.',
-    ar: 'هذه أرصدة مساحة العمل. قد يفرض المزوّد رسومًا منفصلة مقابل الاستخدام الفعلي. تُسوّى المهام الفاشلة والملغاة حسب العمل المنفّذ.',
+  '这里是本次最多预留的积分，任务结束后按实际完成情况结算，未用完的预留会释放。': {
+    en: 'This is the most credits this task can reserve. It is settled by what actually completes, and unused reservations are released.',
+    ar: 'هذا أقصى عدد من الأرصدة يمكن حجزه لهذه المهمة. تُسوّى حسب ما يكتمل فعليًا، ويُفرج عن الحجز غير المستخدم.',
   },
   继续编辑: {
     en: 'Continue editing',
@@ -1537,15 +1537,15 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Main navigation',
     ar: 'التنقل الرئيسي',
   },
-  本机测试额度: {
+  本机测试积分: {
     en: 'Local test credits',
     ar: 'أرصدة اختبار محلية',
   },
-  可用额度: {
+  可用积分: {
     en: 'Available credits',
     ar: 'الأرصدة المتاحة',
   },
-  查看额度明细: {
+  查看积分明细: {
     en: 'View credit details',
     ar: 'عرض تفاصيل الأرصدة',
   },
@@ -1729,7 +1729,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Settled',
     ar: 'تمت التسوية',
   },
-  '服务请求结果尚未确认。系统会保留额度等待核对，避免重复生成和重复扣费。': {
+  '服务请求结果尚未确认。系统会保留积分等待核对，避免重复生成和重复扣费。': {
     en: 'The service result is not confirmed yet. Credits remain reserved while we reconcile the request, avoiding duplicate generation or charges.',
     ar: 'لم تتأكد نتيجة الخدمة بعد. تبقى الأرصدة محجوزة لحين التحقق من الطلب لتجنب تكرار التوليد أو الخصم.',
   },
@@ -1805,11 +1805,11 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Once you submit a generation or local task, its progress and results are saved here.',
     ar: 'بعد إرسال مهمة توليد أو معالجة محلية، يُحفظ تقدمها ونتائجها هنا.',
   },
-  团队额度使用方式: {
+  团队积分使用方式: {
     en: 'Team credit policy',
     ar: 'سياسة أرصدة الفريق',
   },
-  共享额度: {
+  共享积分: {
     en: 'Shared credits',
     ar: 'أرصدة مشتركة',
   },
@@ -1817,11 +1817,11 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Allocate by member',
     ar: 'توزيع حسب العضو',
   },
-  '共享模式下成员使用团队可用额度，并遵守个人上限。分配模式下，未分配预算的成员不能提交新任务。': {
+  '共享模式下成员使用团队可用积分，并遵守个人上限。分配模式下，未分配预算的成员不能提交新任务。': {
     en: 'Shared mode uses the team balance with individual limits. In allocated mode, members without a budget cannot submit tasks.',
     ar: 'في الوضع المشترك يستخدم الأعضاء رصيد الفريق ضمن حدودهم الفردية. في وضع التوزيع، لا يمكن لمن ليس لديه ميزانية إرسال مهام.',
   },
-  '变更团队额度方式？': {
+  '变更团队积分方式？': {
     en: 'Change the team credit policy?',
     ar: 'تغيير سياسة أرصدة الفريق؟',
   },
@@ -1829,11 +1829,11 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Existing reservations and settlements are preserved. After switching to allocated mode, set a budget for each member who needs to create.',
     ar: 'تُحفظ الحجوزات والتسويات السابقة. بعد الانتقال إلى التوزيع، حدد ميزانية لكل عضو يحتاج إلى الإنشاء.',
   },
-  额度模式已更新: {
+  积分模式已更新: {
     en: 'Credit policy updated',
     ar: 'تم تحديث سياسة الأرصدة',
   },
-  '成员,成功结算任务,已用额度': {
+  '成员,成功结算任务,已用积分': {
     en: 'Member,Settled tasks,Credits used',
     ar: 'العضو,المهام المسوّاة,الأرصدة المستخدمة',
   },
@@ -1861,7 +1861,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Settled tasks',
     ar: 'المهام المسوّاة',
   },
-  已使用额度: {
+  已使用积分: {
     en: 'Credits used',
     ar: 'الأرصدة المستخدمة',
   },
@@ -2001,7 +2001,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'One API for your assets and creative work.',
     ar: 'واجهة API واحدة لموادك وأعمالك الإبداعية.',
   },
-  '访问项目与素材、提交真实任务、查询执行状态。API 与工作台使用相同的空间权限和额度规则。': {
+  '访问项目与素材、提交真实任务、查询执行状态。API 与工作台使用相同的空间权限和积分规则。': {
     en: 'Access projects and assets, submit tasks, and check progress. The API uses the same workspace permissions and credit rules as the studio.',
     ar: 'يمكنك الوصول إلى المشاريع والمواد وإرسال المهام وتتبعها. تستخدم API صلاحيات مساحة العمل وقواعد الأرصدة نفسها.',
   },
@@ -2102,7 +2102,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Expiry date (optional)',
     ar: 'تاريخ الانتهاء (اختياري)',
   },
-  '额度上限（可选）': {
+  '积分上限（可选）': {
     en: 'Credit limit (optional)',
     ar: 'حد الأرصدة (اختياري)',
   },
@@ -3070,7 +3070,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Show settings and cost confirmation before generation',
     ar: 'عرض الإعدادات وتأكيد التكلفة قبل التوليد',
   },
-  '涉及额度预留的任务始终显示最终报价，确保执行内容清楚可见。': {
+  '涉及积分预留的任务始终显示最终报价，确保执行内容清楚可见。': {
     en: 'Tasks that reserve credits always show a final quote so you can review what will be executed.',
     ar: 'تعرض المهام التي تحجز أرصدة السعر النهائي دائمًا لتراجع ما سيُنفّذ.',
   },
@@ -3253,11 +3253,11 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
       en: 'Enter a brief in Inspiration or open a card to create a draft. Choose image or video, a model and references. Connect a service, review the quote and confirm. You can save drafts, manage assets and edit canvases without a connected service.',
       ar: 'اكتب طلبك في صفحة الإلهام أو افتح بطاقة لإنشاء مسودة. اختر صورة أو فيديو ونموذجًا ومراجع، ثم صِل خدمة وراجع السعر وأكّد. يمكنك حفظ المسودات وإدارة المواد وتعديل اللوحات دون خدمة متصلة.',
     },
-  '额度与供应商费用有什么区别？': {
+  '积分与供应商费用有什么区别？': {
     en: 'How do credits differ from provider charges?',
     ar: 'ما الفرق بين الأرصدة ورسوم المزوّد؟',
   },
-  '工作空间额度用于控制任务预算和记录使用情况。接入的模型服务可能另行收费，以供应商账单为准。开发演示空间的额度明确标为本机测试额度，不表示真实付款或赠款。':
+  '工作空间积分用于控制任务预算和记录使用情况。接入的模型服务可能另行收费，以供应商账单为准。开发演示空间的积分明确标为本机测试积分，不表示真实付款或赠款。':
     {
       en: "Workspace credits control task budgets and track usage. Connected model services may charge separately. Check the provider's bill. Demo credits are labeled local test credits and do not represent payments or grants.",
       ar: 'تضبط أرصدة مساحة العمل ميزانيات المهام وتسجل الاستخدام. قد تفرض خدمات النماذج رسومًا منفصلة حسب فواتيرها. تُسمّى أرصدة العرض أرصدة اختبار محلية ولا تمثل مدفوعات أو منحًا حقيقية.',
@@ -3266,7 +3266,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'What do partial completion and awaiting reconciliation mean?',
     ar: 'ماذا يعني الاكتمال الجزئي وانتظار التحقق؟',
   },
-  '批量任务逐项保存结果。部分成功时，已经完成的素材仍然可用。等待核对表示远端请求结果尚不明确，系统会保留预留额度以避免重复执行，需要确认远端结果后结算。':
+  '批量任务逐项保存结果。部分成功时，已经完成的素材仍然可用。等待核对表示远端请求结果尚不明确，系统会保留预留积分以避免重复执行，需要确认远端结果后结算。':
     {
       en: 'Batch results are saved individually, so completed assets remain available. Awaiting reconciliation means the remote result is unclear. Credits stay reserved to avoid duplicate execution until the result is confirmed.',
       ar: 'تُحفظ نتائج الدفعة بشكل منفصل فتبقى المواد المكتملة متاحة. انتظار التحقق يعني أن نتيجة الخدمة الخارجية غير مؤكدة؛ تبقى الأرصدة محجوزة لتجنب تكرار التنفيذ حتى تتأكد النتيجة.',
@@ -3395,7 +3395,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Valid invitations',
     ar: 'الدعوات الصالحة',
   },
-  已获得奖励额度: {
+  已获得奖励积分: {
     en: 'Reward credits earned',
     ar: 'أرصدة المكافآت المكتسبة',
   },
@@ -3411,7 +3411,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Copy invitation link',
     ar: 'نسخ رابط الدعوة',
   },
-  '邀请奖励规则尚未启用。当前没有现金或额度奖励承诺，真实奖励启用后会在这里列出条件与记录。': {
+  '邀请奖励规则尚未启用。当前没有现金或积分奖励承诺，真实奖励启用后会在这里列出条件与记录。': {
     en: 'Referral rewards are not enabled. No cash or credit rewards are promised. Conditions and records will appear here when real rewards are enabled.',
     ar: 'مكافآت الدعوات غير مفعّلة. لا يوجد وعد بمكافآت نقدية أو أرصدة. ستظهر الشروط والسجلات هنا عند تفعيل مكافآت فعلية.',
   },
@@ -3507,7 +3507,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Create great work with great people.',
     ar: 'أنجز أعمالًا جميلة مع شركاء مبدعين.',
   },
-  '创建独立的团队空间，共享项目与素材，为不同成员设置角色和额度上限。': {
+  '创建独立的团队空间，共享项目与素材，为不同成员设置角色和积分上限。': {
     en: 'Create a separate team workspace, share projects and assets, and set member roles and credit limits.',
     ar: 'أنشئ مساحة مستقلة للفريق وشارك المشاريع والمواد وحدد أدوار الأعضاء وحدود أرصدتهم.',
   },
@@ -3559,7 +3559,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Search members',
     ar: 'البحث في الأعضاء',
   },
-  成员预算包含已用与预留额度: {
+  成员预算包含已用与预留积分: {
     en: 'Member budgets include used and reserved credits',
     ar: 'تشمل ميزانيات الأعضاء الأرصدة المستخدمة والمحجوزة',
   },
@@ -3631,7 +3631,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Save',
     ar: 'حفظ',
   },
-  成员额度: {
+  成员积分: {
     en: 'Member credits',
     ar: 'أرصدة الأعضاء',
   },
@@ -3739,11 +3739,11 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Display note',
     ar: 'اسم ملاحظات',
   },
-  额度上限: {
+  积分上限: {
     en: 'Credit limit',
     ar: 'حد الأرصدة',
   },
-  '留空使用共享额度；不能低于已使用与预留的额度。': {
+  '留空使用共享积分；不能低于已使用与预留的积分。': {
     en: 'Leave blank for shared credits. The limit cannot be lower than credits already used and reserved.',
     ar: 'اتركه فارغًا لاستخدام الأرصدة المشتركة. لا يمكن أن يقل الحد عن الأرصدة المستخدمة والمحجوزة.',
   },
@@ -4195,15 +4195,15 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Understand reservations, settlements and records for every creation.',
     ar: 'اطّلع بوضوح على حجوزات كل عمل وتسوياته وسجلاته.',
   },
-  兑换额度: {
+  兑换积分: {
     en: 'Redeem credits',
     ar: 'استرداد أرصدة برمز',
   },
-  '当前空间使用本机测试额度，没有现金价值，也不代表真实付款。供应商实际费用以其账单为准。': {
+  '当前空间使用本机测试积分，没有现金价值，也不代表真实付款。供应商实际费用以其账单为准。': {
     en: "This workspace uses local test credits with no cash value and no real payment. Actual provider charges follow the provider's bill.",
     ar: 'تستخدم هذه المساحة أرصدة اختبار محلية بلا قيمة نقدية ولا تمثل دفعًا فعليًا. تُحتسب رسوم المزوّد وفق فاتورته.',
   },
-  创作额度: {
+  创作积分: {
     en: 'Creative credits',
     ar: 'أرصدة الإبداع',
   },
@@ -4227,7 +4227,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Actual settlement for completed tasks',
     ar: 'التسوية الفعلية للمهام المكتملة',
   },
-  额度明细: {
+  积分明细: {
     en: 'Credit details',
     ar: 'تفاصيل الأرصدة',
   },
@@ -4247,7 +4247,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Invoices and billing details',
     ar: 'الفواتير وبيانات الفوترة',
   },
-  额度账本: {
+  积分账本: {
     en: 'Credit ledger',
     ar: 'سجل الأرصدة',
   },
@@ -4259,7 +4259,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'All records',
     ar: 'كل السجلات',
   },
-  获得额度: {
+  获得积分: {
     en: 'Credits received',
     ar: 'أرصدة مستلمة',
   },
@@ -4291,7 +4291,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Refund',
     ar: 'استرداد',
   },
-  这里还没有额度变动: {
+  这里还没有积分变动: {
     en: 'No credit changes yet',
     ar: 'لا توجد تغييرات في الأرصدة بعد',
   },
@@ -4299,7 +4299,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Actual task submissions and settlements are recorded individually.',
     ar: 'تُسجل عمليات إرسال المهام وتسوياتها الفعلية كلٌّ على حدة.',
   },
-  额度包: {
+  积分包: {
     en: 'Credit packs',
     ar: 'حزم الأرصدة',
   },
@@ -4315,7 +4315,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Review and save an order draft',
     ar: 'مراجعة مسودة طلب وحفظها',
   },
-  '支付服务未配置，不会发放购买额度。': {
+  '支付服务未配置，不会发放购买积分。': {
     en: 'Payment is not configured. Purchased credits will not be issued.',
     ar: 'خدمة الدفع غير مُعدّة. لن تُضاف أرصدة شراء.',
   },
@@ -4431,7 +4431,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: "Only valid codes that meet this workspace's rules can add credits.",
     ar: 'يمكن فقط للرموز الصالحة والمتوافقة مع قواعد المساحة إضافة أرصدة.',
   },
-  '兑换成功，额度已入账': {
+  '兑换成功，积分已入账': {
     en: 'Code redeemed. Credits added.',
     ar: 'تم استخدام الرمز وإضافة الأرصدة.',
   },
@@ -5199,7 +5199,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Reconciliation saved',
     ar: 'تم حفظ نتيجة التحقق',
   },
-  '确认成功会结算对应额度；确认失败会释放预留。证据与管理员操作会保留为审计记录。': {
+  '确认成功会结算对应积分；确认失败会释放预留。证据与管理员操作会保留为审计记录。': {
     en: 'Confirming success settles credits; confirming failure releases the reservation. Evidence and admin actions are retained in the audit log.',
     ar: 'يُسوّي تأكيد النجاح الأرصدة، ويحرر تأكيد الفشل الحجز. تُحفظ الأدلة وإجراءات المسؤول في سجل التدقيق.',
   },
@@ -5909,11 +5909,11 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Check required fields and numeric ranges.',
     ar: 'تحقق من الحقول المطلوبة ونطاقات الأرقام.',
   },
-  '已关闭二次确认。点击创作后将按服务端报价预留空间额度；供应商可能另行收费，预算限制仍然生效。': {
-    en: 'Extra confirmation is disabled. Creating will reserve workspace credits using the server quote. Provider charges may apply separately; budget limits still apply.',
-    ar: 'التأكيد الإضافي معطّل. سيحجز الإنشاء أرصدة المساحة وفق سعر الخادم. قد تُفرض رسوم منفصلة من المزوّد وتبقى حدود الميزانية سارية.',
+  '已关闭二次确认。点击创作后将按报价直接预留积分，预算限制仍然生效。': {
+    en: 'Extra confirmation is disabled. Creating reserves credits from the quote right away; budget limits still apply.',
+    ar: 'التأكيد الإضافي معطّل. يحجز الإنشاء الأرصدة وفق التسعير مباشرةً، وتبقى حدود الميزانية سارية.',
   },
-  按报价直接提交并预留额度: {
+  按报价直接提交并预留积分: {
     en: 'Submit directly and reserve quoted credits',
     ar: 'الإرسال مباشرة وحجز الأرصدة المقدّرة',
   },
@@ -5961,7 +5961,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Collection deleted',
     ar: 'تم حذف المجموعة',
   },
-  '关闭后，点击创作会按服务端报价直接预留额度并提交；服务商可能另行收取费用，空间预算限制始终生效。':
+  '关闭后，点击创作会按服务端报价直接预留积分并提交；服务商可能另行收取费用，空间预算限制始终生效。':
     {
       en: 'When disabled, Create submits directly and reserves credits using the server quote. Providers may charge separately. Workspace budget limits always apply.',
       ar: 'عند التعطيل، يرسل الإنشاء مباشرة ويحجز الأرصدة وفق سعر الخادم. قد يفرض المزوّد رسومًا منفصلة وتظل حدود ميزانية المساحة سارية دائمًا.',
@@ -6046,7 +6046,7 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Session writes require a same-origin request',
     ar: 'تتطلب عمليات كتابة الجلسة طلبًا من المصدر نفسه',
   },
-  '空间仍有在途任务或待核对额度，请处理后再归档': {
+  '空间仍有在途任务或待核对积分，请处理后再归档': {
     en: 'Resolve active tasks and pending credit reconciliation before archiving this workspace',
     ar: 'عالج المهام الجارية والأرصدة بانتظار التحقق قبل أرشفة المساحة',
   },
@@ -6102,23 +6102,23 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'This version does not exist or is past its retention period',
     ar: 'هذا الإصدار غير موجود أو انتهت مدة الاحتفاظ به',
   },
-  可用额度不足: {
+  可用积分不足: {
     en: 'Insufficient available credits',
     ar: 'الأرصدة المتاحة غير كافية',
   },
-  请管理员先分配成员额度: {
+  请管理员先分配成员积分: {
     en: 'Ask an administrator to allocate your member budget first',
     ar: 'اطلب من المسؤول تخصيص ميزانية لك أولًا',
   },
-  本次任务超出成员额度上限: {
+  本次任务超出成员积分上限: {
     en: 'This task exceeds your member credit limit',
     ar: 'تتجاوز هذه المهمة حد أرصدتك',
   },
-  新额度不能低于已使用和已预留额度: {
+  新积分不能低于已使用和已预留积分: {
     en: 'The new limit cannot be below used and reserved credits',
     ar: 'لا يمكن أن يقل الحد الجديد عن الأرصدة المستخدمة والمحجوزة',
   },
-  成员分配总额超过团队未消耗额度: {
+  成员分配总额超过团队未消耗积分: {
     en: "Total member budgets exceed the team's remaining credits",
     ar: 'يتجاوز مجموع ميزانيات الأعضاء أرصدة الفريق المتبقية',
   },

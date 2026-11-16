@@ -27,7 +27,7 @@ function RuleDetails({ rule }: { rule: ReferralRuleDto }) {
     return (
       <p className="muted">
         {t('最低已支付金额')} {money(rule.minimumPaidMinor, rule.currency)} ·{' '}
-        {t('每位被邀请人首次达标奖励一次')} {rule.credits} {t('额度')} · {t('计入邀请人的个人空间')}
+        {t('每位被邀请人首次达标奖励一次')} {rule.credits} {t('积分')} · {t('计入邀请人的个人空间')}
       </p>
     );
   const policy = rule.policy;
@@ -97,7 +97,7 @@ export function ReferralDetails({ info }: { info: ReferralSummary | undefined })
           <RuleDetails rule={info.rewardRule} />
         </section>
       ) : (
-        <Notice>{t('推荐奖励未启用，当前只保留注册归因，不承诺现金或额度奖励。')}</Notice>
+        <Notice>{t('推荐奖励未启用，当前只保留注册归因，不承诺现金或积分奖励。')}</Notice>
       )}
       <p className="muted">
         {t('历史邀请按注册时保存的规则结算，不随当前规则更新；累计奖励不等于当前可用余额。')}
@@ -115,8 +115,8 @@ export function ReferralDetails({ info }: { info: ReferralSummary | undefined })
                 <tr>
                   <th>{t('注册时间')}</th>
                   <th>{t('达成条件')}</th>
-                  <th>{t('奖励额度')}</th>
-                  <th>{t('已冲回额度')}</th>
+                  <th>{t('奖励积分')}</th>
+                  <th>{t('已冲回积分')}</th>
                   <th>{t('注册时适用规则')}</th>
                 </tr>
               </thead>
@@ -146,7 +146,7 @@ export function ReferralDetails({ info }: { info: ReferralSummary | undefined })
                           {item.rewards?.map((reward) => (
                             <p key={reward.role}>
                               {reward.role === 'referrer' ? t('邀请人') : t('被邀请人')}：
-                              {reward.credits} {t('额度')} · {t('已冲回额度')}{' '}
+                              {reward.credits} {t('积分')} · {t('已冲回积分')}{' '}
                               {reward.reversedCredits} · {t('到期时间')}{' '}
                               {dateTime(reward.expiresAt)}
                             </p>

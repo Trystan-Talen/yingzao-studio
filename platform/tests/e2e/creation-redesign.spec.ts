@@ -253,7 +253,7 @@ test('confirms a compact authoritative image quote once and retains the exact ge
   await page.screenshot({ path: join(studio.folder, 'compact-confirmation.png'), fullPage: true });
   await dialog.getByText('查看详细配置与计费', { exact: true }).click();
   await expect(dialog.locator('.detail-list')).toBeVisible();
-  await expect(dialog.locator('.detail-list')).toContainText('预留额度上限');
+  await expect(dialog.locator('.detail-list')).toContainText('预留积分上限');
   await expectNoHorizontalOverflow(page);
   await dialog.getByRole('button', { name: '继续编辑', exact: true }).click();
   await expect(prompt).toHaveValue(original);

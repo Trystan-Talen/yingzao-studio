@@ -67,7 +67,7 @@ export function Developer() {
           <h2>{t('一套 API，连接素材与创作。')}</h2>
           <p>
             {t(
-              '访问项目与素材、提交真实任务、查询执行状态。接口密钥沿用空间权限，任务使用独立接口额度。',
+              '访问项目与素材、提交真实任务、查询执行状态。接口密钥沿用空间权限，任务使用独立接口积分。',
             )}
           </p>
         </div>
@@ -77,8 +77,8 @@ export function Developer() {
       </div>
       {isAdmin && (
         <section className="panel settings-panel section-spaced">
-          <h2>{t('接口独立额度账户')}</h2>
-          <p className="muted">{t('平台创作额度，与网页账户分别充值和结算，不是现金余额。')}</p>
+          <h2>{t('接口独立积分账户')}</h2>
+          <p className="muted">{t('平台创作积分，与网页账户分别充值和结算，不是现金余额。')}</p>
           {apiCredits.isLoading ? (
             <Loading />
           ) : apiCredits.error ? (
@@ -86,7 +86,7 @@ export function Developer() {
           ) : (
             <div className="stat-grid">
               <div className="stat-card">
-                <span>{t('可用额度')}</span>
+                <span>{t('可用积分')}</span>
                 <strong>{apiCredits.data?.available.toLocaleString() ?? '—'}</strong>
               </div>
               <div className="stat-card">
@@ -101,7 +101,7 @@ export function Developer() {
           )}
           <div className="inline-actions section-spaced">
             <Link className="button secondary" to="/usage?account=api&tab=plans">
-              {t('充值接口额度')}
+              {t('充值接口积分')}
             </Link>
             <Link className="button secondary" to="/usage?account=api&tab=ledger">
               {t('查看接口用量')}
@@ -269,7 +269,7 @@ export function Developer() {
                 min={new Date().toISOString().slice(0, 10)}
               />
             </Field>
-            <Field label={t('额度上限（可选）')}>
+            <Field label={t('积分上限（可选）')}>
               <input
                 type="number"
                 min={1}

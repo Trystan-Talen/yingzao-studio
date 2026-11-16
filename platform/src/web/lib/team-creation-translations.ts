@@ -51,7 +51,7 @@ export const TEAM_CREATION_TRANSLATIONS: Readonly<
     en: 'Expired credits are archived for 3 months and can be restored by an eligible renewal of the same plan. Credits are cleared when the archive period ends.',
     ar: 'تُحفظ الأرصدة المنتهية في الأرشيف لمدة 3 أشهر، ويمكن استعادتها بتجديد مؤهل للباقة نفسها. تُصفّر الأرصدة بعد انتهاء مدة الأرشفة.',
   },
-  '此套餐采用历史无封存合同，额度随对应购买期限到期。': {
+  '此套餐采用历史无封存合同，积分随对应购买期限到期。': {
     en: 'This plan uses a historical contract without archiving. Credits expire with the corresponding purchase term.',
     ar: 'تستخدم هذه الباقة عقدًا سابقًا دون أرشفة. تنتهي الأرصدة بانتهاء مدة الشراء المقابلة.',
   },

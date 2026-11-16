@@ -37,7 +37,7 @@ function plan(studio: Studio, actor: Actor) {
     plans: [
       {
         id,
-        name: '隔离测试额度包',
+        name: '隔离测试积分包',
         kind: 'credits',
         priceMinor: 2000,
         currency: 'USD',
@@ -169,8 +169,8 @@ test('redeems each code once, preserves the next code during a delayed response,
     )
     .get(wid);
   await page.goto(`${studio.origin}/usage`);
-  await page.getByRole('button', { name: '兑换额度', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: '兑换额度', exact: true });
+  await page.getByRole('button', { name: '兑换积分', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: '兑换积分', exact: true });
   await dialog.getByLabel('兑换码').fill(codes[0]!);
   const held = await holdResponse(page, '**/api/v1/credits/redeem');
   await dialog.getByRole('button', { name: '确认兑换', exact: true }).click();
@@ -184,7 +184,7 @@ test('redeems each code once, preserves the next code during a delayed response,
   await expect(dialog).toHaveCount(0);
   await page.reload();
   expect(studio.services.balance(actor, wid).balance).toBe(before.balance + 34);
-  await page.getByRole('button', { name: '兑换额度', exact: true }).click();
+  await page.getByRole('button', { name: '兑换积分', exact: true }).click();
   await dialog.getByLabel('兑换码').fill(codes[0]!);
   await dialog.getByRole('button', { name: '确认兑换', exact: true }).click();
   await expect(page.getByText('兑换码无效、已使用或已过期', { exact: true })).toBeVisible();

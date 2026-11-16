@@ -36,7 +36,7 @@ export function BrandQuotaSummary({ quota }: { quota: BrandQuota }) {
         </p>
       )}
       {quota.scope === 'mixed' && (
-        <small>{t('两种合同分别检查，满足任一可用资格即可；额度不相加。')}</small>
+        <small>{t('两种合同分别检查，满足任一可用资格即可；积分不相加。')}</small>
       )}
     </div>
   );
@@ -71,7 +71,7 @@ export function EntitlementsPanel() {
           <strong>{data.limits.concurrency}</strong>
         </div>
       </div>
-      <Notice>{t('权益限制在创建资源和提交任务时检查；已有资源不会因额度调整而被删除。')}</Notice>
+      <Notice>{t('权益限制在创建资源和提交任务时检查；已有资源不会因积分调整而被删除。')}</Notice>
       <p className="muted small">{t('合同并发上限仍受已配置服务容量与工作进程数量限制。')}</p>
       <div className="section-spaced">
         <h3>{t('每日文案免费次数')}</h3>

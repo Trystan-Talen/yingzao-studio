@@ -29,9 +29,9 @@ export function createLocalTestCreditService(s: TaskServices) {
       !localPeers.includes(peer)
         ? '此功能仅适用于本机开发部署。'
         : actor.authType !== 'session'
-          ? '增加本地测试额度需要网页登录。'
+          ? '增加本地测试积分需要网页登录。'
           : !isInstallationOwner(s.db, actor.userId)
-            ? '仅此安装的管理员可增加本地测试额度。'
+            ? '仅此安装的管理员可增加本地测试积分。'
             : !['owner', 'admin'].includes(membership.role)
               ? '请切换到你有管理权限的工作空间。'
               : null;
@@ -55,7 +55,7 @@ export function createLocalTestCreditService(s: TaskServices) {
         amount: input.amount,
         source: 'manual',
         sourceId: input.requestId,
-        description: '本地测试额度（内部预算，无现金价值）',
+        description: '本地测试积分（内部预算，无现金价值）',
       });
       if (!prior)
         s.core.context.audit(actor, wid, 'credits.local-test-grant', 'credit-lot', result.lotId, {

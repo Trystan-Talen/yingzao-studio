@@ -30,7 +30,7 @@ const operations = {
 type Command = keyof typeof operations;
 const isCommand = (value: string | undefined): value is Command =>
   !!value && Object.hasOwn(operations, value);
-const help = `离线商业管理（所有写操作必须显式指定 DATABASE_PATH）\n\npnpm exec tsx scripts/commerce-admin.ts <命令> <JSON文件>\npnpm exec tsx scripts/commerce-admin.ts --schema <命令>\n\n命令：${Object.keys(operations).join(', ')}\n\nactorUserId 必须是此安装首位管理员，reason 至少6个字符；写入均审计。\nresolve-risks 不执行现金退款；resolve-appeal 仅退回已结算的应用额度。\n完整规则参见 OPERATIONS-COMMERCE.md。`;
+const help = `离线商业管理（所有写操作必须显式指定 DATABASE_PATH）\n\npnpm exec tsx scripts/commerce-admin.ts <命令> <JSON文件>\npnpm exec tsx scripts/commerce-admin.ts --schema <命令>\n\n命令：${Object.keys(operations).join(', ')}\n\nactorUserId 必须是此安装首位管理员，reason 至少6个字符；写入均审计。\nresolve-risks 不执行现金退款；resolve-appeal 仅退回已结算的应用积分。\n完整规则参见 OPERATIONS-COMMERCE.md。`;
 async function main() {
   const [command, file, ...extra] = process.argv.slice(2);
   if (command === '--help' && !file) {

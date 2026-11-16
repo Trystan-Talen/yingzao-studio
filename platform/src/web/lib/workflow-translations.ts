@@ -23,7 +23,7 @@ export const WORKFLOW_TRANSLATIONS: Readonly<Record<string, Readonly<{ en: strin
       ar: 'العلامات التجارية المشتركة في مساحة العمل',
     },
     空间品牌总量: { en: 'Workspace brand total', ar: 'إجمالي العلامات التجارية في مساحة العمل' },
-    '两种合同分别检查，满足任一可用资格即可；额度不相加。': {
+    '两种合同分别检查，满足任一可用资格即可；积分不相加。': {
       en: 'The two contracts are checked separately. Either eligible contract can grant access; quotas are not added together.',
       ar: 'يُتحقق من العقدين بشكل منفصل. يكفي استيفاء أهلية أحدهما؛ ولا تُجمع الحصص.',
     },

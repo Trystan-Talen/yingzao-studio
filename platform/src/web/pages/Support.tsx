@@ -49,12 +49,12 @@ const help = [
     body: '在首页的快速创作区选择图片、视频或商品详情页。填写需求、添加参考素材并确认费用后开始生成；也可以从灵感探索中选择画面继续创作。服务未连接时仍可保存草稿和整理素材。',
   },
   {
-    title: '额度与供应商费用有什么区别？',
-    body: '工作空间额度用于控制任务预算和记录使用情况。接入的模型服务可能另行收费，以供应商账单为准。开发演示空间的额度明确标为本机测试额度，不表示真实付款或赠款。',
+    title: '积分与供应商费用有什么区别？',
+    body: '工作空间积分用于控制任务预算和记录使用情况。接入的模型服务可能另行收费，以供应商账单为准。开发演示空间的积分明确标为本机测试积分，不表示真实付款或赠款。',
   },
   {
     title: '部分成功或等待核对是什么意思？',
-    body: '批量任务逐项保存结果。部分成功时，已经完成的素材仍然可用。等待核对表示远端请求结果尚不明确，系统会保留预留额度以避免重复执行，需要确认远端结果后结算。',
+    body: '批量任务逐项保存结果。部分成功时，已经完成的素材仍然可用。等待核对表示远端请求结果尚不明确，系统会保留预留积分以避免重复执行，需要确认远端结果后结算。',
   },
   {
     title: '我的图片与文档会保存在哪里？',
@@ -245,7 +245,7 @@ export function Support() {
                   <strong>{referrals.data?.qualifiedCount ?? 0}</strong>
                 </div>
                 <div className="stat-card">
-                  <span>{t('已获得奖励额度')}</span>
+                  <span>{t('已获得奖励积分')}</span>
                   <strong>{referrals.data?.rewardCredits ?? 0}</strong>
                 </div>
               </div>
@@ -268,7 +268,7 @@ export function Support() {
               ) : (
                 <Notice>
                   {t(
-                    '邀请奖励规则尚未启用。当前没有现金或额度奖励承诺，真实奖励启用后会在这里列出条件与记录。',
+                    '邀请奖励规则尚未启用。当前没有现金或积分奖励承诺，真实奖励启用后会在这里列出条件与记录。',
                   )}
                 </Notice>
               )}
@@ -399,12 +399,12 @@ export function Support() {
                   </div>
                   <p>{ticket.data.resolution.reason}</p>
                   <p>
-                    {t('已返还额度')} {ticket.data.resolution.refundedCredits} ·{' '}
+                    {t('已返还积分')} {ticket.data.resolution.refundedCredits} ·{' '}
                     {dateTime(ticket.data.resolution.resolvedAt)}
                   </p>
                   {ticket.data.resolution.items.map((item) => (
                     <p className="muted" key={item.itemId}>
-                      {item.itemId} · {item.credits} {t('额度')}
+                      {item.itemId} · {item.credits} {t('积分')}
                     </p>
                   ))}
                 </section>

@@ -191,7 +191,7 @@ export class ReferralService {
       rewardId = id(),
       account = this.credits.account(wid);
     if (!Number.isSafeInteger(account.balance + rule.reward_credits))
-      throw new AppError(409, 'CREDIT_LIMIT', '推荐额度超出存储范围');
+      throw new AppError(409, 'CREDIT_LIMIT', '推荐积分超出存储范围');
     this.credits.grant({
       workspaceId: wid,
       userId: attribution.referrer_id,

@@ -158,7 +158,7 @@ export class EntitlementService {
         actor.userId,
       );
       if (!item || num(item, 'credits') !== 0)
-        throw new AppError(409, 'INVALID_FREE_CLAIM', '免费任务条目或额度不匹配');
+        throw new AppError(409, 'INVALID_FREE_CLAIM', '免费任务条目或积分不匹配');
       if (this.c.get('SELECT item_id FROM free_text_claims WHERE item_id=?', iid)) continue;
       if (str(item, 'status') !== 'queued')
         throw new AppError(409, 'INVALID_FREE_CLAIM', '只能在提交时领取免费次数');

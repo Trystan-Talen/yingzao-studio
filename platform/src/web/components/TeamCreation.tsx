@@ -192,7 +192,7 @@ export function TeamCreation({ open, onClose }: { open: boolean; onClose: () => 
                         </strong>
                         <p>
                           {t('固定期（月）')}：{plan.terms.months} · {t('团队席位')}：
-                          {plan.limits.seats ?? '—'} · {t('创作额度')}：{plan.credits}
+                          {plan.limits.seats ?? '—'} · {t('创作积分')}：{plan.credits}
                         </p>
                         {plan.limits.brands !== undefined && (
                           <p>
@@ -211,7 +211,7 @@ export function TeamCreation({ open, onClose }: { open: boolean; onClose: () => 
                           {t(
                             plan.terms.creditArchiveMonths === 3
                               ? '算力到期封存3个月，同档有效续费恢复；封存逾期清零。'
-                              : '此套餐采用历史无封存合同，额度随对应购买期限到期。',
+                              : '此套餐采用历史无封存合同，积分随对应购买期限到期。',
                           )}
                         </Notice>
                         {plan.promotion && (

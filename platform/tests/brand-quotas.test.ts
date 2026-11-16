@@ -50,7 +50,7 @@ beforeEach(async () => {
     apiKeyId: null,
     scopes: [],
   };
-  wid = core.auth.createWorkspace(owner.userId, '品牌成员额度夹具', 'team', false).id;
+  wid = core.auth.createWorkspace(owner.userId, '品牌成员积分夹具', 'team', false).id;
   member = { ...owner, userId: randomUUID() };
   db.sqlite
     .prepare(

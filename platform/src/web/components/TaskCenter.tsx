@@ -370,7 +370,7 @@ export function JobCard({
       )}
       <div className="result-card-footer">
         <span className="result-credit">
-          {t('已结算')} {job.settledCredits} / {job.requestedCredits} {t('额度')}
+          {t('已结算')} {job.settledCredits} / {job.requestedCredits} {t('积分')}
         </span>
         <div className="result-footer-actions">
           {showProjectLink && (
@@ -438,7 +438,7 @@ export function JobCard({
           )}
           {job.status === 'reconciliation_required' && !presentation.canResume && (
             <Notice tone="warning">
-              {t('服务请求结果尚未确认。系统会保留额度等待核对，避免重复生成和重复扣费。')}
+              {t('服务请求结果尚未确认。系统会保留积分等待核对，避免重复生成和重复扣费。')}
               {isAdmin && <TaskReconcile job={job} />}
             </Notice>
           )}
@@ -540,7 +540,7 @@ export function JobCard({
                 <dt>{t('已结算')}</dt>
                 <dd>
                   {job.settledCredits}
-                  {t('额度')}
+                  {t('积分')}
                 </dd>
               </div>
               {job.input.options.model && (
@@ -967,7 +967,7 @@ export function TaskList({
             {t('查看已归档记录')}
           </label>
         </div>
-        <p className="field-hint">{t('归档只隐藏自己的历史记录，不删除作品或额度账本。')}</p>
+        <p className="field-hint">{t('归档只隐藏自己的历史记录，不删除作品或积分账本。')}</p>
       </details>
       {!!selected.length && (
         <div className="selection-bar task-selection-bar">

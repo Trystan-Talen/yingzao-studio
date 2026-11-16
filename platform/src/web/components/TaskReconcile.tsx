@@ -54,7 +54,7 @@ export function TaskReconcile({ job }: { job: JobDto }) {
           }}
         >
           <Notice tone="warning">
-            {t('确认成功会结算对应额度；确认失败会释放预留。证据与管理员操作会保留为审计记录。')}
+            {t('确认成功会结算对应积分；确认失败会释放预留。证据与管理员操作会保留为审计记录。')}
           </Notice>
           <Field label={t('待核对条目')}>
             <select value={itemId} onChange={(e) => setItemId(e.target.value)}>

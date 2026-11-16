@@ -299,7 +299,7 @@ export class BusinessService {
         throw new AppError(
           400,
           'API_SUBSCRIPTION_UNSUPPORTED',
-          '接口账户仅支持充值额度包，不包含会员权益',
+          '接口账户仅支持充值积分包，不包含会员权益',
         );
       const oid = id(),
         date = now(),
@@ -336,7 +336,7 @@ export class BusinessService {
     throw new AppError(
       503,
       'PAYMENT_PROVIDER_UNAVAILABLE',
-      '支付服务未配置；订单已保存为草稿，尚未支付或发放额度',
+      '支付服务未配置；订单已保存为草稿，尚未支付或发放积分',
     );
   }
   billingDocument(actor: Actor, wid: string, oid: string) {

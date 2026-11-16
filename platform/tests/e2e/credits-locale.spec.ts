@@ -226,11 +226,11 @@ for (const language of languages) {
     await account(page, studio, language.id);
     const sql = studio.services.db.sqlite;
     const keys = {
-      legacyCard: '一次付款，同档期限顺延；额度按各次购买对应期限到期，不封存。',
-      renewalCard: '同档续费可叠加与恢复封存额度；到期封存3个月。',
-      legacyNotice: '额度按本次购买对应期限到期，不封存；续购不会统一延长旧额度。',
+      legacyCard: '一次付款，同档期限顺延；积分按各次购买对应期限到期，不封存。',
+      renewalCard: '同档续费可叠加与恢复封存积分；到期封存3个月。',
+      legacyNotice: '积分按本次购买对应期限到期，不封存；续购不会统一延长旧积分。',
       renewalNotice:
-        '同档续费会延长仍有效的剩余额度，并恢复尚在3个月封存期内的额度；重新计算到期与封存时限，超过封存期清零的额度不恢复。',
+        '同档续费会延长仍有效的剩余积分，并恢复尚在3个月封存期内的积分；重新计算到期与封存时限，超过封存期清零的积分不恢复。',
     };
     const expected = (key: string) => {
       const text = TRANSLATIONS[key]?.[language.id];

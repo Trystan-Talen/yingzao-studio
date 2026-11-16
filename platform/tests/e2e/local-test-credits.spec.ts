@@ -12,7 +12,7 @@ async function openUsage(
   const account = await studio.services.core.auth.register({
     email,
     password: 'LocalCreditFixture2026!',
-    displayName: '本机额度验收',
+    displayName: '本机积分验收',
     ...(inviteToken ? { inviteToken } : {}),
   });
   studio.services.core.auth.update(
@@ -48,8 +48,8 @@ test('the local installation owner adds internal credits once and sees the refre
       submitted = request.postDataJSON() as LocalTestGrantInput;
     }
   });
-  await page.getByRole('button', { name: '增加测试额度', exact: true }).click();
-  const modal = page.getByRole('dialog', { name: '增加测试额度', exact: true });
+  await page.getByRole('button', { name: '增加测试积分', exact: true }).click();
+  const modal = page.getByRole('dialog', { name: '增加测试积分', exact: true });
   await expect(modal).toContainText('不是现金或模型服务商余额');
   const amount = modal.getByRole('spinbutton', { name: /^增加积分/ });
   await expect(amount).toHaveValue('1000');
@@ -76,7 +76,7 @@ test('the local installation owner adds internal credits once and sees the refre
   expect(
     studio.services.db.sqlite
       .prepare(
-        "SELECT COUNT(*) n FROM credit_ledger WHERE description='本地测试额度（内部预算，无现金价值）'",
+        "SELECT COUNT(*) n FROM credit_ledger WHERE description='本地测试积分（内部预算，无现金价值）'",
       )
       .get(),
   ).toEqual({ n: 1 });
@@ -111,14 +111,14 @@ test('a lost credit response survives reload and retries the same request withou
       json: { error: { code: 'FIXTURE_LOST_RESPONSE', message: '模拟回执丢失，核对同一次增加。' } },
     });
   });
-  await page.getByRole('button', { name: '增加测试额度', exact: true }).click();
-  let modal = page.getByRole('dialog', { name: '增加测试额度', exact: true });
+  await page.getByRole('button', { name: '增加测试积分', exact: true }).click();
+  let modal = page.getByRole('dialog', { name: '增加测试积分', exact: true });
   await modal.getByRole('spinbutton', { name: /^增加积分/ }).fill('42');
   await modal.getByRole('button', { name: '确认增加', exact: true }).click();
   await expect(modal.getByRole('alert')).toContainText('模拟回执丢失');
   await page.reload();
-  await page.getByRole('button', { name: '增加测试额度', exact: true }).click();
-  modal = page.getByRole('dialog', { name: '增加测试额度', exact: true });
+  await page.getByRole('button', { name: '增加测试积分', exact: true }).click();
+  modal = page.getByRole('dialog', { name: '增加测试积分', exact: true });
   await expect(modal.getByRole('spinbutton', { name: /^增加积分/ })).toHaveValue('42');
   await expect(modal.getByRole('spinbutton', { name: /^增加积分/ })).toBeDisabled();
   await modal.getByRole('button', { name: '核对此次增加', exact: true }).click();
@@ -129,7 +129,7 @@ test('a lost credit response survives reload and retries the same request withou
   expect(
     studio.services.db.sqlite
       .prepare(
-        "SELECT COUNT(*) n FROM credit_ledger WHERE description='本地测试额度（内部预算，无现金价值）'",
+        "SELECT COUNT(*) n FROM credit_ledger WHERE description='本地测试积分（内部预算，无现金价值）'",
       )
       .get(),
   ).toEqual({ n: 1 });
@@ -167,12 +167,12 @@ test('a workspace owner without installation ownership has no local grant contro
   });
   expect(permission.status()).toBe(200);
   expect((await permission.json()).data.available).toBe(false);
-  await expect(page.getByRole('button', { name: '兑换额度', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: '增加测试额度', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '兑换积分', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '增加测试积分', exact: true })).toHaveCount(0);
   expect(
     studio.services.db.sqlite
       .prepare(
-        "SELECT COUNT(*) n FROM credit_ledger WHERE description='本地测试额度（内部预算，无现金价值）'",
+        "SELECT COUNT(*) n FROM credit_ledger WHERE description='本地测试积分（内部预算，无现金价值）'",
       )
       .get(),
   ).toEqual({ n: 0 });

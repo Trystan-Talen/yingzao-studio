@@ -89,7 +89,7 @@ export function addUtcMonths(value: string, months: number): string {
 }
 function expiryIso(value: string): string {
   const time = Date.parse(value);
-  if (!Number.isFinite(time)) throw new AppError(400, 'INVALID_EXPIRY', '额度有效期必须是合法时间');
+  if (!Number.isFinite(time)) throw new AppError(400, 'INVALID_EXPIRY', '积分有效期必须是合法时间');
   return new Date(time).toISOString();
 }
 /** Every lot mutation and the corresponding aggregate/ledger update share one write transaction. */
@@ -102,7 +102,7 @@ export function createCreditLotService(
     atomic = <T>(fn: () => T): T => (sql.inTransaction ? fn() : sql.transaction(fn).immediate());
   function integer(n: number) {
     if (!Number.isSafeInteger(n) || n < 0)
-      throw new AppError(400, 'INVALID_AMOUNT', '额度必须为非负安全整数');
+      throw new AppError(400, 'INVALID_AMOUNT', '积分必须为非负安全整数');
   }
   function sync(wid: string) {
     const value = sql
@@ -111,7 +111,7 @@ export function createCreditLotService(
       )
       .get(wid, billingChannel) as { balance: number; reserved: number };
     if (!Number.isSafeInteger(value.balance) || !Number.isSafeInteger(value.reserved))
-      throw new AppError(409, 'CREDIT_LIMIT', '额度超出安全存储范围');
+      throw new AppError(409, 'CREDIT_LIMIT', '积分超出安全存储范围');
     sql
       .prepare(
         'UPDATE credit_accounts SET balance=?,reserved=?,updated_at=? WHERE workspace_id=? AND billing_channel=?',
@@ -151,7 +151,7 @@ export function createCreditLotService(
     input: unknown,
     fn: () => T,
   ): T {
-    if (!key || key.length > 300) throw new AppError(400, 'INVALID_EVENT_KEY', '额度事件标识无效');
+    if (!key || key.length > 300) throw new AppError(400, 'INVALID_EVENT_KEY', '积分事件标识无效');
     const encoded = JSON.stringify(input, (_key, value: unknown) =>
         value !== null && typeof value === 'object' && !Array.isArray(value)
           ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
@@ -175,7 +175,7 @@ export function createCreditLotService(
         previous.kind !== kind ||
         previous.input_json !== encoded
       )
-        throw new AppError(409, 'LEDGER_EVENT_CONFLICT', '额度操作与原事件不一致');
+        throw new AppError(409, 'LEDGER_EVENT_CONFLICT', '积分操作与原事件不一致');
       return JSON.parse(previous.result_json) as T;
     }
     const result = fn();
@@ -231,7 +231,7 @@ export function createCreditLotService(
             key,
             'adjustment',
             -unused,
-            archived ? '来源额度已到期封存，保留在途预留' : '来源额度已到期失效，保留在途预留',
+            archived ? '来源积分已到期封存，保留在途预留' : '来源积分已到期失效，保留在途预留',
           );
         } else if (lot.status === 'archived' && lot.archive_until && lot.archive_until <= time) {
           const unused = lot.remaining - lot.reserved;
@@ -251,7 +251,7 @@ export function createCreditLotService(
             key,
             'adjustment',
             0,
-            '封存期限已过，清除未恢复额度（此前已从可用余额移除）',
+            '封存期限已过，清除未恢复积分（此前已从可用余额移除）',
           );
         }
       }
@@ -270,9 +270,9 @@ export function createCreditLotService(
         const account = sql
           .prepare('SELECT balance FROM credit_accounts WHERE workspace_id=? AND billing_channel=?')
           .get(raw.workspaceId, billingChannel) as { balance: number } | undefined;
-        if (!account) throw new AppError(404, 'CREDIT_ACCOUNT_NOT_FOUND', '额度账户不存在');
+        if (!account) throw new AppError(404, 'CREDIT_ACCOUNT_NOT_FOUND', '积分账户不存在');
         if (!Number.isSafeInteger(account.balance + raw.amount))
-          throw new AppError(409, 'CREDIT_LIMIT', '额度超出安全存储范围');
+          throw new AppError(409, 'CREDIT_LIMIT', '积分超出安全存储范围');
         let lotId: string | null = null;
         if (raw.amount) {
           lotId = randomUUID();
@@ -321,7 +321,7 @@ export function createCreditLotService(
       remaining -= part;
       if (!remaining) break;
     }
-    if (remaining) throw new AppError(409, 'INSUFFICIENT_CREDITS', '有效来源额度不足');
+    if (remaining) throw new AppError(409, 'INSUFFICIENT_CREDITS', '有效来源积分不足');
   }
   function debit(input: DebitCreditsInput) {
     integer(input.amount);
@@ -464,7 +464,7 @@ export function createCreditLotService(
               key,
               'adjustment',
               lot.status === 'active' ? -claim.amount : 0,
-              '失败任务归还的原预留已用于撤回该笔退款额度并减少对应债务',
+              '失败任务归还的原预留已用于撤回该笔退款积分并减少对应债务',
             );
           }
           sql
@@ -521,7 +521,7 @@ export function createCreditLotService(
       allocations.some((a) => a.status !== 'settled') ||
       allocations.reduce((n, a) => n + a.amount - a.refunded, 0) < amount
     )
-      throw new AppError(409, 'LOT_REFUND_EXCEEDED', '退回额度超过原来源的已结算额度');
+      throw new AppError(409, 'LOT_REFUND_EXCEEDED', '退回积分超过原来源的已结算积分');
     let left = amount,
       available = 0,
       archived = 0,
@@ -573,7 +573,7 @@ export function createCreditLotService(
               'SELECT * FROM credit_lots WHERE id=? AND workspace_id=? AND billing_channel=?',
             )
             .get(input.lotId, input.workspaceId, billingChannel) as Lot | undefined;
-          if (!lot) throw new AppError(404, 'LOT_NOT_FOUND', '原奖励额度来源不存在');
+          if (!lot) throw new AppError(404, 'LOT_NOT_FOUND', '原奖励积分来源不存在');
           if (
             (prepaidOrderId
               ? lot.source !== 'subscription' ||
@@ -678,7 +678,7 @@ export function createCreditLotService(
               'SELECT * FROM credit_lots WHERE id=? AND workspace_id=? AND billing_channel=?',
             )
             .get(input.lotId, input.workspaceId, billingChannel) as Lot | undefined;
-          if (!lot) throw new AppError(404, 'LOT_NOT_FOUND', '额度来源不存在');
+          if (!lot) throw new AppError(404, 'LOT_NOT_FOUND', '积分来源不存在');
           if (expiresAt <= now()) throw new AppError(400, 'INVALID_EXPIRY', '新的有效期必须在未来');
           if (input.action === 'restore' ? lot.status !== 'archived' : lot.status !== 'active')
             throw new AppError(409, 'LOT_STATE', '只能恢复仍在封存期的来源，或延长尚未到期的来源');
@@ -842,7 +842,7 @@ export function createCreditLotService(
         eventKey: `renew:${eventKey}:${lot.id}`,
         action: lot.status === 'archived' ? 'restore' : 'extend',
         expiresAt,
-        reason: '已验证的新付款延长同类来源有效期并恢复尚在封存期的会员额度',
+        reason: '已验证的新付款延长同类来源有效期并恢复尚在封存期的会员积分',
       });
     }
   }

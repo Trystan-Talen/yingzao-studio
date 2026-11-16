@@ -173,7 +173,7 @@ export const EXPERIENCE_TRANSLATIONS: Record<string, { en: string; ar: string }>
     en: 'No generation task has been created',
     ar: 'لم يتم إنشاء مهمة توليد بعد',
   },
-  '请调整参数或检查可用额度，再点击创作；可以先保存草稿。': {
+  '请调整参数或检查可用积分，再点击创作；可以先保存草稿。': {
     en: 'Adjust the settings or check your available credits before creating. You can save a draft first.',
     ar: 'عدّل الإعدادات أو تحقق من الأرصدة المتاحة قبل الإنشاء. يمكنك حفظ مسودة أولًا.',
   },
@@ -986,19 +986,19 @@ export const EXPERIENCE_TRANSLATIONS: Record<string, { en: string; ar: string }>
     en: 'The current project and submitted tasks are retained. The new creation uses a separate draft.',
     ar: 'يُحتفظ بالمشروع الحالي والمهام المرسلة. يستخدم الإنشاء الجديد مسودة مستقلة.',
   },
-  '访问项目与素材、提交真实任务、查询执行状态。接口密钥沿用空间权限，任务使用独立接口额度。': {
+  '访问项目与素材、提交真实任务、查询执行状态。接口密钥沿用空间权限，任务使用独立接口积分。': {
     en: 'Access projects and assets, submit tasks and check their status. API keys use workspace permissions, while API tasks use a separate credit account.',
     ar: 'يمكنك الوصول إلى المشاريع والمواد وإرسال المهام والتحقق من حالتها. تستخدم مفاتيح الواجهة صلاحيات مساحة العمل، وتستخدم مهام الواجهة حساب أرصدة منفصلًا.',
   },
-  接口独立额度账户: {
+  接口独立积分账户: {
     en: 'Separate API credit account',
     ar: 'حساب أرصدة مستقل للواجهة',
   },
-  '平台创作额度，与网页账户分别充值和结算，不是现金余额。': {
+  '平台创作积分，与网页账户分别充值和结算，不是现金余额。': {
     en: 'Platform creation credits, funded and settled separately from your web account. This is not a cash balance.',
     ar: 'أرصدة إنشاء على المنصة تُشحن وتُسوّى بشكل مستقل عن حساب الويب. هذا ليس رصيدًا نقديًا.',
   },
-  充值接口额度: {
+  充值接口积分: {
     en: 'Add API credits',
     ar: 'إضافة أرصدة للواجهة',
   },

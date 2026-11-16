@@ -495,7 +495,7 @@ export function createCreativeBriefServices(
       throw new AppError(
         409,
         'NATIVE_ESTIMATE_UNAVAILABLE',
-        '暂时无法确定生成额度，请重新确认模型与参数。',
+        '暂时无法确定生成积分，请重新确认模型与参数。',
       );
     // The planner has not chosen a path yet. A verified original allows the lower-cost
     // video-only path; do not require its optional image charge before planning can choose it.
@@ -558,8 +558,8 @@ export function createCreativeBriefServices(
         409,
         'INSUFFICIENT_CREDITS',
         hasOriginalCandidate
-          ? `可用额度不足，本次媒体生成至少需要${requiredCredits}平台积分；若方案需要新首帧，最终报价会增加。请先补足额度，尚未调用文本模型。`
-          : `可用额度不足，本次媒体生成预计需要${requiredCredits}平台积分；请先补足额度，尚未调用文本模型。`,
+          ? `可用积分不足，本次媒体生成至少需要${requiredCredits}平台积分；若方案需要新首帧，最终报价会增加。请先补足积分，尚未调用文本模型。`
+          : `可用积分不足，本次媒体生成预计需要${requiredCredits}平台积分；请先补足积分，尚未调用文本模型。`,
       );
     if (channel === 'web') {
       const budget = sql
@@ -575,7 +575,7 @@ export function createCreativeBriefServices(
         throw new AppError(
           409,
           'BUDGET_NOT_ALLOCATED',
-          '请管理员先分配成员额度，尚未调用文本模型。',
+          '请管理员先分配成员积分，尚未调用文本模型。',
         );
       if (
         budget?.credit_limit != null &&
@@ -584,7 +584,7 @@ export function createCreativeBriefServices(
         throw new AppError(
           409,
           'MEMBER_BUDGET_EXCEEDED',
-          '本次生成超出成员额度上限，尚未调用文本模型。',
+          '本次生成超出成员积分上限，尚未调用文本模型。',
         );
     }
     // This is a preflight, not a reservation. Submission still atomically checks concurrent spending.

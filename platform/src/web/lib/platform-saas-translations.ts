@@ -412,7 +412,7 @@ export const PLATFORM_SAAS_TRANSLATIONS: Readonly<
     en: 'Details to keep or adjust.',
     ar: 'التفاصيل المراد الحفاظ عليها أو تعديلها.',
   },
-  '项；保留额度，不自动重新生成': {
+  '项；保留积分，不自动重新生成': {
     en: 'items; credits stay reserved and nothing is regenerated automatically',
     ar: 'عناصر؛ تبقى الأرصدة محجوزة ولا يُعاد التوليد تلقائيًا',
   },

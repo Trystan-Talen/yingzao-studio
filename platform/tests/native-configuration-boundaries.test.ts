@@ -414,7 +414,7 @@ it('blocks native planning before any text call when available platform credits 
     amount: balance - 7,
     description: '隔离测试余额',
   });
-  await expect(prepare()).rejects.toThrow('可用额度不足');
+  await expect(prepare()).rejects.toThrow('可用积分不足');
   app.services.credits.grant({
     workspaceId: wid,
     userId: actor.userId,
@@ -467,7 +467,7 @@ it('allows zero-credit planning only for a verified original and explicit local-
   expect(analyze).toHaveBeenCalledTimes(1);
   await expect(
     prepare({ ...video, prompt: '主体全程静止，镜头小幅向右平移2%，必须视频模型生成。' }),
-  ).rejects.toThrow('可用额度不足');
+  ).rejects.toThrow('可用积分不足');
   expect(analyze).toHaveBeenCalledTimes(1);
 });
 
@@ -543,7 +543,7 @@ it('does not treat an eligible original as a discount when the approved plan req
   const quotation = app.services.quote(actor, wid, prepared.input);
   expect(quotation.maxCredits).toBe(33);
   expect(() => app.services.submit(actor, wid, prepared.input, quotation.id, randomUUID())).toThrow(
-    '额度不足',
+    '积分不足',
   );
   expect(app.services.credits.account(wid).reserved).toBe(0);
   expect(analyze).toHaveBeenCalledTimes(1);
