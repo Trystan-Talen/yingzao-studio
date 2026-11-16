@@ -292,7 +292,7 @@ export async function registerTaskRoutes(app: FastifyInstance, s: TaskServices) 
       return reply
         .type('application/zip')
         .header('Content-Disposition', 'attachment; filename="yingzao-assets.zip"')
-        .send(await archive.generateAsync({ type: 'nodebuffer', compression: 'STORE' }));
+        .send(zipStream(archive));
     },
   );
   app.post(
@@ -368,7 +368,7 @@ export async function registerTaskRoutes(app: FastifyInstance, s: TaskServices) 
       return reply
         .type('application/zip')
         .header('Content-Disposition', 'attachment; filename="yingzao-results.zip"')
-        .send(await archive.generateAsync({ type: 'nodebuffer', compression: 'STORE' }));
+        .send(zipStream(archive));
     },
   );
   app.post('/api/v1/jobs/:id/cancel', { schema: { params: idParams } }, async (req) => {
@@ -929,5 +929,14 @@ export async function registerTaskRoutes(app: FastifyInstance, s: TaskServices) 
       throw new AppError(403, 'MEDIA_SIGNATURE', '素材链接无效或过期');
     const data = await s.readProviderMedia(q.workspace, q.owner, q.job, id, q.variant);
     return reply.header('Cache-Control', 'private, no-store').type(data.mimeType).send(data.buffer);
+  });
+}
+
+/** Stream the archive instead of materialising a second full-size copy in memory. */
+function zipStream(archive: JSZip) {
+  return archive.generateNodeStream({
+    type: 'nodebuffer',
+    compression: 'STORE',
+    streamFiles: true,
   });
 }

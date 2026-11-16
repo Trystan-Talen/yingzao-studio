@@ -17,6 +17,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { AssetDto, ProjectDto } from '../../contracts/core';
+import type { ProductDto } from '../../contracts/knowledge';
 import type { JobItemDto } from '../../contracts/jobs';
 import {
   detailPagePlanResultSchema,
@@ -767,6 +768,20 @@ function DetailPageWorkspace({ routeProjectId }: { routeProjectId?: string }) {
             </div>
             <div className="detail-setup-grid">
               <div className="detail-brief-form">
+                <ProductImport
+                  disabled={editingDisabled}
+                  onImport={(product) => {
+                    const facts = productBrief(product);
+                    changeBrief({
+                      brief: (draft.brief.trim() ? `${facts}\n\n${draft.brief}` : facts).slice(
+                        0,
+                        5000,
+                      ),
+                    });
+                    if (product.referenceAssetIds.length)
+                      update({ referenceAssetIds: product.referenceAssetIds.slice(0, 4) });
+                  }}
+                />
                 <Field label={t('商品信息与创作要求')}>
                   <textarea
                     value={draft.brief}
@@ -1922,5 +1937,65 @@ function DetailPageWorkspace({ routeProjectId }: { routeProjectId?: string }) {
         }}
       />
     </div>
+  );
+}
+
+/** Product-library facts become the planning brief; the product's photos become references. */
+export function productBrief(product: ProductDto) {
+  return [
+    `商品：${product.name}`,
+    product.description && `介绍：${product.description}`,
+    product.facts.length && `已确认卖点：\n${product.facts.map((fact) => `- ${fact}`).join('\n')}`,
+    product.cautions.length &&
+      `表述禁忌：\n${product.cautions.map((caution) => `- ${caution}`).join('\n')}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+function ProductImport({
+  disabled,
+  onImport,
+}: {
+  disabled: boolean;
+  onImport: (product: ProductDto) => void;
+}) {
+  const products = useApi<Page<ProductDto>>('/products?pageSize=50');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!products.data?.items.length)
+    return products.data ? (
+      <p className="detail-help">
+        {t('常用商品可以先存入')} <Link to="/products">{t('产品库')}</Link>
+        {t('，下次一键带入卖点和商品图。')}
+      </p>
+    ) : null;
+  return (
+    <Field label={t('从产品库带入')}>
+      <select
+        value=""
+        disabled={disabled || loading}
+        onChange={(event) => {
+          const id = event.target.value;
+          if (!id) return;
+          setLoading(true);
+          setError(null);
+          void api<ProductDto>(`/products/${id}`)
+            .then(onImport)
+            .catch((reason: unknown) =>
+              setError(reason instanceof Error ? reason.message : t('读取产品失败，请重试')),
+            )
+            .finally(() => setLoading(false));
+        }}
+      >
+        <option value="">{t(loading ? '正在读取…' : '选择一个产品，自动填写卖点与商品图')}</option>
+        {products.data.items.map((product) => (
+          <option key={product.id} value={product.id}>
+            {product.name}
+          </option>
+        ))}
+      </select>
+      {error && <span className="field-error">{error}</span>}
+    </Field>
   );
 }
