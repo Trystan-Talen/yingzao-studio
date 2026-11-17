@@ -205,7 +205,18 @@ it('upgrades a populated 0039 backup with resource and execution-log tables whil
         expect(after[table]).toEqual(
           (rows as object[]).map((row) => ({ ...row, planner_revision: null })),
         );
-      else expect(after[table], table).toEqual(rows);
+      else if (table === 'users') {
+        // 0045 trusts the installation owner's address; 0046 adds account suspension columns.
+        const owner = (after.installation_owner as { user_id: string }[])[0]?.user_id;
+        expect(after[table], table).toEqual(
+          (rows as { id: string; email_verified: number }[]).map((row) => ({
+            ...row,
+            email_verified: row.id === owner ? 1 : row.email_verified,
+            disabled_at: null,
+            disabled_reason: null,
+          })),
+        );
+      } else expect(after[table], table).toEqual(rows);
     }
     const currentMigrations = (await readdir(resolve('migrations')))
       .filter((name) => /^\d+.*\.sql$/.test(name))

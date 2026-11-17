@@ -71,7 +71,7 @@ const headers = (space = wid, session = cookie) => ({
 const input = (partial: Partial<JobInput> = {}) =>
   jobInputSchema.parse({
     operation: 'image.generate',
-    providerId: 'openai',
+    providerId: 'studio',
     prompt: 'Synthetic provider output for delivery testing.',
     ...partial,
   });
@@ -87,7 +87,7 @@ function worker(adapter: ProviderAdapter) {
 async function completeJob(i = input()) {
   const job = submit(i),
     w = worker({
-      id: 'openai',
+      id: 'studio',
       execute: async () => ({
         state: 'complete',
         outputs: [{ buffer: png, mimeType: 'image/png', name: '真实文件.png' }],
@@ -101,7 +101,7 @@ async function completeJob(i = input()) {
 async function unknownJob(i = input()) {
   const job = submit(i),
     w = worker({
-      id: 'openai',
+      id: 'studio',
       execute: async () => {
         throw new ProviderError('Fixture timeout after sending the request', true);
       },
@@ -198,7 +198,7 @@ describe('delivery regressions', () => {
       ).statusCode,
     ).toBe(409);
     const w = worker({
-      id: 'openai',
+      id: 'studio',
       execute: async () => ({
         state: 'complete',
         outputs: [{ buffer: png, mimeType: 'image/png', name: 'history.png' }],
@@ -302,7 +302,7 @@ describe('delivery regressions', () => {
         {
           id: done.id,
           operation: 'image.generate',
-          providerId: 'openai',
+          providerId: 'studio',
           status: 'succeeded',
           items: [{ assetId: asset.id, status: 'succeeded' }],
         },

@@ -281,7 +281,7 @@ export function validateInput(
     assets.some(
       (a) =>
         a.kind !== 'image' &&
-        !(i.providerId === 'openai' && i.operation === 'image.generate' && a.kind === 'document'),
+        !(i.providerId === 'studio' && i.operation === 'image.generate' && a.kind === 'document'),
     )
   )
     throw new AppError(400, 'IMAGE_REQUIRED', '这个工具只支持图片素材');
@@ -289,8 +289,8 @@ export function validateInput(
     throw new AppError(400, 'REFERENCE_TYPE', 'AI帮写支持图片与已提取文字的文档');
   if (['image.generate', 'text.assist'].includes(i.operation))
     for (const asset of assets.filter((a) => a.kind === 'document')) {
-      if (i.providerId !== 'openai')
-        throw new AppError(400, 'DOCUMENT_UNSUPPORTED', '当前仅OpenAI创作与帮写支持文档事实引用');
+      if (i.providerId !== 'studio')
+        throw new AppError(400, 'DOCUMENT_UNSUPPORTED', '当前仅平台文本创作与帮写支持文档事实引用');
       if (asset.extractionStatus !== 'ready')
         throw new AppError(
           409,

@@ -191,6 +191,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     </StudioContext.Provider>
   );
 }
+/** For components that may render outside the app shell (previews, isolated tests). */
+export function useOptionalStudio() {
+  return useContext(StudioContext);
+}
 export function useStudio() {
   const value = useContext(StudioContext);
   if (!value) throw new Error('StudioProvider is required');

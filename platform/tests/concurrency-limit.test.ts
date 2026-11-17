@@ -18,6 +18,7 @@ import { migrateDatabase } from '../src/server/db/migrate';
 import { createCreditService } from '../src/server/tasks/credits';
 import { createTaskServices, type TaskServices } from '../src/server/tasks/service';
 import { createWorker } from '../src/worker/runner';
+import { configurePlatformModels } from './helpers/platform-models';
 
 let temp: string, db: DatabaseContext, core: CoreServices, tasks: TaskServices;
 let actor: Actor, wid: string;
@@ -58,6 +59,7 @@ beforeEach(async () => {
     scopes: [],
   };
   wid = registered.workspace.id;
+  configurePlatformModels(tasks.settings, wid);
 });
 
 afterEach(async () => {
@@ -80,7 +82,7 @@ function setLimit100() {
 function submit(overrides: Partial<JobInput> = {}) {
   const input = jobInputSchema.parse({
     operation: 'image.generate',
-    providerId: 'openai',
+    providerId: 'studio',
     prompt: 'A product on a clean background',
     ...overrides,
   });

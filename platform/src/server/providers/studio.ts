@@ -22,6 +22,7 @@ import {
   chatJson,
   chatText,
   compositeMasked,
+  detectVisibleText,
   generateStudioImage,
   isSeedreamConnection,
   maskWeights,
@@ -136,6 +137,7 @@ async function padToRatio(source: Buffer, ratio: string) {
 async function runImageTool(
   context: ExecutionContext,
   image: RuntimeModelConnection,
+  text?: RuntimeModelConnection,
 ): Promise<ProviderResult> {
   const input = context.input;
   const tool = input.operation as StudioImageTool;
@@ -296,6 +298,27 @@ async function runImageTool(
       ]);
     }
     case 'image-translate': {
+      // One recorded check per source image; every language reuses it.
+      const vision = text?.visionModel ? text : undefined;
+      if (vision && context.textPresence) {
+        const hasText = await context.textPresence(sourceId, 'studio-vision-text-v1', async () => {
+          context.onStage?.('正在检查图中文字');
+          return (
+            (await detectVisibleText(vision, source, context.beforeAdditionalSubmission)) ?? true
+          );
+        });
+        if (!hasText)
+          return {
+            state: 'complete',
+            billingDisposition: 'no-visible-text',
+            outputs: [
+              {
+                ...(await context.readAsset(sourceId)),
+                text: '未检测到文字，保留原图，不扣平台积分。',
+              },
+            ],
+          };
+      }
       const language = languageName(input.options.language || 'en');
       context.onStage?.(`正在翻译为${language}`);
       return complete([
@@ -446,7 +469,8 @@ export function createStudioProvider(resources: StudioResources): ProviderAdapte
       }
       if (!resources.image) throw new ProviderError('平台图片模型暂不可用，请联系平台管理员。');
       if (operation === 'image.generate') return runDetailScreen(context, resources.image);
-      if (isStudioImageTool(operation)) return runImageTool(context, resources.image);
+      if (isStudioImageTool(operation))
+        return runImageTool(context, resources.image, resources.text);
       throw new ProviderError('平台模型不支持此操作。');
     },
   };

@@ -56,7 +56,12 @@ describe('first operator', () => {
     });
     expect(web.statusCode).toBe(403);
     const created = await instance.services.core.auth.register(profile, { operatorSetup: true });
-    expect(created.user.emailVerified).toBe(true);
+    // The operator's address is trusted right after the account is committed.
+    expect(
+      instance.services.db.sqlite
+        .prepare('SELECT email_verified FROM users WHERE id=?')
+        .get(created.user.id),
+    ).toEqual({ email_verified: 1 });
     await expect(
       instance.services.core.auth.register(
         { ...profile, email: 'second@example.com' },

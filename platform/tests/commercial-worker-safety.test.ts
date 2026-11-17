@@ -18,6 +18,7 @@ import { createCreditService } from '../src/server/tasks/credits';
 import { createTaskServices, type TaskServices } from '../src/server/tasks/service';
 import { ProviderError, type ProviderAdapter } from '../src/server/tasks/types';
 import { createWorker } from '../src/worker/runner';
+import { configurePlatformModels } from './helpers/platform-models';
 
 let directory: string, db: DatabaseContext, tasks: TaskServices, actor: Actor, wid: string;
 const workers: ReturnType<typeof createWorker>[] = [];
@@ -36,6 +37,8 @@ beforeEach(async () => {
     encryptionKey: 'local-encryption-fixture',
     isProduction: false,
     demoMode: false,
+    // Pin the shared provider cap these scenarios were written for (production default is 8).
+    providerConcurrency: 4,
   };
   const credits = createCreditService(db);
   const core = createCoreServices(db, config, {
@@ -55,6 +58,7 @@ beforeEach(async () => {
     scopes: [],
   };
   wid = registered.workspace.id;
+  configurePlatformModels(tasks.settings, wid);
 });
 
 afterEach(async () => {
@@ -66,7 +70,7 @@ afterEach(async () => {
 function pendingJob(workspaceId = wid) {
   const input = jobInputSchema.parse({
     operation: 'image.generate',
-    providerId: 'openai',
+    providerId: 'studio',
     prompt: 'Product fixture',
   });
   const quote = tasks.quote(actor, workspaceId, input);
@@ -74,7 +78,7 @@ function pendingJob(workspaceId = wid) {
 }
 
 function worker(execute: ProviderAdapter['execute']) {
-  const value = createWorker(tasks, { openai: { id: 'openai', execute } });
+  const value = createWorker(tasks, { studio: { id: 'studio', execute } });
   workers.push(value);
   return value;
 }
@@ -235,7 +239,7 @@ it('does not starve another workspace behind a full page of concurrency-blocked 
   );
   const input = jobInputSchema.parse({
     operation: 'image.generate',
-    providerId: 'openai',
+    providerId: 'studio',
     prompt: 'Runnable fixture',
   });
   const quote = tasks.quote(actor, availableWorkspace.id, input);

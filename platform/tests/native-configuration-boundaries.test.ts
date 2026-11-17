@@ -220,7 +220,7 @@ it.each([
     expect(analyze.mock.calls[0]![0].context.supportsMotionEndpoints).toBe(supported);
   },
 );
-it('blocks unconfigured, unsupported models, illegal parameters, and demo generation before text calls', async () => {
+it('blocks unconfigured, unsupported models and illegal parameters before text calls', async () => {
   for (const options of [
     { model: 'unknown', resolution: '2K' },
     { model: 'image-fixture', resolution: '4K' },
@@ -230,9 +230,6 @@ it('blocks unconfigured, unsupported models, illegal parameters, and demo genera
       prepare(jobInputSchema.parse({ ...input(), options: { ...input().options, ...options } })),
     ).rejects.toThrow();
   }
-  config.demoMode = true;
-  await expect(prepare()).rejects.toThrow('演示模式');
-  config.demoMode = false;
   const connection = app.services.settings.connections.get(wid, 'image');
   app.services.settings.connections.update(wid, {
     kind: 'image',

@@ -21,6 +21,7 @@ import { jobInputSchema } from '../src/contracts/jobs';
 import { createApp } from '../src/server/app';
 import { createWorker } from '../src/worker/runner';
 import type { ProviderAdapter } from '../src/server/tasks/types';
+import { configurePlatformModels } from './helpers/platform-models';
 
 let root: string,
   app: Awaited<ReturnType<typeof createApp>>,
@@ -57,6 +58,7 @@ beforeEach(async () => {
     scopes: [],
   };
   wid = registered.workspace.id;
+  configurePlatformModels(app.services.settings, wid);
   app.services.credits.grant({
     workspaceId: wid,
     userId: actor.userId,
@@ -77,7 +79,7 @@ afterEach(async () => {
 async function cache(legacy = false) {
   const input = jobInputSchema.parse({
     operation: 'image.generate',
-    providerId: 'openai',
+    providerId: 'studio',
     prompt: 'Cached output fixture',
   });
   const quote = app.services.quote(actor, wid, input);
@@ -145,7 +147,7 @@ it('restores a complete online backup into a new installation and completes cach
   const execute = vi.fn<ProviderAdapter['execute']>(async () => {
     throw new Error('Unexpected paid submission');
   });
-  const worker = createWorker(restored.services, { openai: { id: 'openai', execute } });
+  const worker = createWorker(restored.services, { studio: { id: 'studio', execute } });
   try {
     await worker.runItem(worker.claim()!);
     const completed = restored.services.get(actor, wid, item.job.id);
@@ -169,7 +171,7 @@ it('reproduces a stalled restored cache, then recovers its copied bytes without 
   const execute = vi.fn<ProviderAdapter['execute']>(async () => {
     throw new Error('Provider must never be called');
   });
-  const worker = createWorker(app.services, { openai: { id: 'openai', execute } });
+  const worker = createWorker(app.services, { studio: { id: 'studio', execute } });
   workers.push(worker);
   await worker.runItem(worker.claim()!);
   expect(saved(item.itemId)).toMatchObject({

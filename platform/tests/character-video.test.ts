@@ -18,6 +18,7 @@ import { createCoreServices, type CoreServices } from '../src/server/core';
 import { createCreditService } from '../src/server/tasks/credits';
 import { createTaskServices } from '../src/server/tasks/service';
 import { jobInputSchema } from '../src/contracts/jobs';
+import { configurePlatformModels } from './helpers/platform-models';
 
 let folder: string,
   db: DatabaseContext,
@@ -233,9 +234,10 @@ it('rejects the whole mixed character in current image model input without a quo
   });
   core.identity.authorize(actor, wid, person.id, authorization);
   const tasks = createTaskServices(db, core, config);
+  configurePlatformModels(tasks.settings, wid);
   const input = jobInputSchema.parse({
     operation: 'image.generate',
-    providerId: 'openai',
+    providerId: 'studio',
     prompt: 'Retain this draft',
     characterId: person.id,
     characterRevision: person.authorization.referenceRevision,
@@ -263,9 +265,10 @@ it('keeps image-only quotation working and rejects a saved quote after the profi
   });
   core.identity.authorize(actor, wid, person.id, authorization);
   const tasks = createTaskServices(db, core, config);
+  configurePlatformModels(tasks.settings, wid);
   const draft = jobInputSchema.parse({
     operation: 'image.generate',
-    providerId: 'openai',
+    providerId: 'studio',
     prompt: 'Saved image draft remains intact',
     characterId: person.id,
     characterRevision: 1,

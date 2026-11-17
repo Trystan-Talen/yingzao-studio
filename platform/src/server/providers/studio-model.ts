@@ -73,6 +73,63 @@ export async function chatText(
   return content;
 }
 
+/**
+ * Asks the text slot's vision model whether an image shows any readable text.
+ * Returns undefined when no vision model is configured, so callers fall back to translating.
+ */
+export async function detectVisibleText(
+  connection: RuntimeModelConnection,
+  image: { buffer: Buffer; mimeType: string },
+  beforeFallback?: () => void,
+): Promise<boolean | undefined> {
+  if (connection.protocol !== 'openai-chat' || !connection.visionModel) return undefined;
+  const raw = await withModelFallback(
+    connection,
+    (resource) =>
+      nativeProviderJson(nativeEndpoint(resource.baseUrl, '/chat/completions'), {
+        headers: { Authorization: `Bearer ${resource.secret}` },
+        body: {
+          model: resource.visionModel,
+          stream: false,
+          max_tokens: 50,
+          response_format: { type: 'json_object' },
+          messages: [
+            {
+              role: 'system',
+              content:
+                'You check product images for readable text. Reply with JSON {"hasText": true|false} only. Brand logos made only of shapes do not count; any letters, numbers or characters do.',
+            },
+            {
+              role: 'user',
+              content: [
+                { type: 'text', text: 'Does this image contain any readable text?' },
+                {
+                  type: 'image_url',
+                  image_url: {
+                    url: `data:${image.mimeType};base64,${image.buffer.toString('base64')}`,
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        submission: true,
+        timeoutMs: 60000,
+      }),
+    {
+      compatible: (resource) => resource.protocol === 'openai-chat' && !!resource.visionModel,
+      beforeFallback,
+    },
+  );
+  const parsed = chatResponse.safeParse(raw);
+  const content = parsed.success ? parsed.data.choices[0]?.message.content : undefined;
+  const answer = z
+    .object({ hasText: z.boolean() })
+    .safeParse(content ? parseModelJson(content) : undefined);
+  // An unreadable verdict never waives billing; translate as requested.
+  return answer.success ? answer.data.hasText : true;
+}
+
 /** Parses one JSON object, optionally wrapped in a single ```json fence. */
 export function parseModelJson(content: string): unknown {
   let body = content.trim();

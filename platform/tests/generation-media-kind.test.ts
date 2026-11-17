@@ -2,12 +2,11 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
-import { fileTypeFromBuffer } from 'file-type';
 import type { Actor } from '../src/contracts/core';
 import { jobInputSchema } from '../src/contracts/jobs';
 import type { AppConfig } from '../src/server/config';
@@ -28,6 +27,7 @@ import type {
   ProviderResult,
 } from '../src/server/tasks/types';
 import { createWorker } from '../src/worker/runner';
+import { configurePlatformModels, fixtureImageConnection } from './helpers/platform-models';
 
 vi.mock('../src/server/providers/http', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/server/providers/http')>()),
@@ -40,9 +40,13 @@ const externalFetch = vi.fn(async () => {
   throw new Error('Network access is forbidden in media-kind contract tests');
 });
 const workers: ReturnType<typeof createWorker>[] = [];
-let fixtureDir: string, temp: string, png: Buffer, mp4: Buffer, audioOnlyMp4: Buffer;
+let fixtureDir: string, temp: string, png: Buffer, mp4: Buffer;
 let db: DatabaseContext, core: CoreServices, tasks: TaskServices, actor: Actor, wid: string;
-type Kind = 'image' | 'video';
+/**
+ * Generic output verification for non-native media jobs (the platform image model).
+ * Native video artifacts have their own measured-metadata checks in native-artifacts tests.
+ */
+type Kind = 'image';
 
 beforeAll(async () => {
   fixtureDir = await mkdtemp(join(tmpdir(), 'yingzao-media-kind-fixtures-'));
@@ -69,24 +73,6 @@ beforeAll(async () => {
     path,
   ]);
   mp4 = await readFile(path);
-  const audioPath = join(fixtureDir, 'audio-only.mp4');
-  await promisify(execFile)('ffmpeg', [
-    '-hide_banner',
-    '-loglevel',
-    'error',
-    '-f',
-    'lavfi',
-    '-i',
-    'sine=frequency=440:sample_rate=44100',
-    '-t',
-    '0.25',
-    '-c:a',
-    'aac',
-    '-f',
-    'mp4',
-    audioPath,
-  ]);
-  audioOnlyMp4 = await readFile(audioPath);
 });
 afterAll(async () => {
   if (fixtureDir) await rm(fixtureDir, { recursive: true, force: true });
@@ -131,6 +117,7 @@ beforeEach(async () => {
     scopes: [],
   };
   wid = registration.workspace.id;
+  configurePlatformModels(tasks.settings, wid, ['image']);
 });
 afterEach(async () => {
   for (const worker of workers.splice(0)) await worker.stop();
@@ -144,18 +131,9 @@ afterEach(async () => {
 function submit(kind: Kind) {
   const input = jobInputSchema.parse({
     operation: `${kind}.generate`,
-    providerId: kind === 'image' ? 'openai' : 'seedance',
+    providerId: 'studio',
     prompt: '白色陶瓷杯置于浅灰背景。',
-    options:
-      kind === 'image'
-        ? { model: 'gpt-image-2' }
-        : {
-            model: 'doubao-seedance-2.0',
-            duration: 5,
-            resolution: '480p',
-            ratio: '16:9',
-            needText: false,
-          },
+    options: { model: 'gpt-image-2' },
   });
   const quote = tasks.quote(actor, wid, input);
   return { quote, job: tasks.submit(actor, wid, input, quote.id, randomUUID()) };
@@ -190,7 +168,7 @@ async function rejectCachedResult(kind: Kind, output: ProviderOutput) {
     state: 'complete',
     outputs: [output],
   }));
-  const adapter: ProviderAdapter = { id: kind === 'image' ? 'openai' : 'seedance', execute };
+  const adapter: ProviderAdapter = { id: 'studio', execute };
   const first = worker(adapter);
   await first.runItem(first.claim()!);
   assertUnsettled(job.id, quote.maxCredits);
@@ -219,26 +197,6 @@ describe('generation output media-kind enforcement and durable recovery', () => 
     });
     expect(download).not.toHaveBeenCalled();
   });
-  it('rejects actual image bytes from a video task despite video MIME and filename', async () => {
-    await rejectCachedResult('video', {
-      buffer: png,
-      mimeType: 'video/mp4',
-      name: 'pretend-video.mp4',
-    });
-    expect(download).not.toHaveBeenCalled();
-  });
-  it('rejects an audio-only MP4 whose container signature claims video', async () => {
-    // The MP4 brand alone cannot prove a visual stream; this fixture has only AAC audio.
-    expect(await fileTypeFromBuffer(audioOnlyMp4)).toMatchObject({ mime: 'video/mp4' });
-    await rejectCachedResult('video', {
-      buffer: audioOnlyMp4,
-      mimeType: 'video/mp4',
-      name: 'audio-only.mp4',
-    });
-    const files = await readdir(join(temp, 'media'), { recursive: true });
-    expect(files.filter((path) => path.endsWith('.mp4'))).toEqual([]);
-    expect(download).not.toHaveBeenCalled();
-  });
   it('rejects an HTML error payload labeled as a generated image without settling credits', async () => {
     await rejectCachedResult('image', {
       buffer: Buffer.from('<!doctype html><html><body>Upstream unavailable</body></html>'),
@@ -246,7 +204,7 @@ describe('generation output media-kind enforcement and durable recovery', () => 
       name: 'upstream-error.png',
     });
   });
-  it.each<Kind>(['image', 'video'])('rejects text-only %s generation results', async (kind) => {
+  it.each<Kind>(['image'])('rejects text-only %s generation results', async (kind) => {
     await rejectCachedResult(kind, {
       text: 'Generation complete',
       mimeType: 'text/plain',
@@ -254,19 +212,19 @@ describe('generation output media-kind enforcement and durable recovery', () => 
     });
   });
   it('preserves the remote task and downloads its saved URL again without resubmitting or repolling', async () => {
-    const { job, quote } = submit('video');
+    const { job, quote } = submit('image');
     const remote = {
-      id: 'fixture-remote-video',
-      endpoint: 'https://video.example.test/api/v3/contents/generations/tasks',
+      id: 'fixture-remote-image',
+      endpoint: 'https://images.example.test/v1/tasks',
     };
-    const url = 'https://media.example.test/generated.mp4';
+    const url = 'https://media.example.test/generated.png';
     const execute = vi.fn(async (): Promise<ProviderResult> => ({ state: 'submitted', remote }));
     const poll = vi.fn(async (): Promise<ProviderResult> => ({
       state: 'complete',
-      outputs: [{ url, mimeType: 'video/mp4', name: 'generated.mp4' }],
+      outputs: [{ url, mimeType: 'image/png', name: 'generated.png' }],
     }));
-    const adapter: ProviderAdapter = { id: 'seedance', execute, poll };
-    download.mockResolvedValue(png);
+    const adapter: ProviderAdapter = { id: 'studio', execute, poll };
+    download.mockResolvedValue(mp4);
     const first = worker(adapter);
     await first.runItem(first.claim()!);
     expect(item(job.id)).toMatchObject({
@@ -296,12 +254,12 @@ describe('generation output media-kind enforcement and durable recovery', () => 
     });
     expect(execute).toHaveBeenCalledTimes(1);
     expect(poll).toHaveBeenCalledTimes(1);
-    expect(poll).toHaveBeenCalledWith(savedRemote, 'fixture-video-not-a-real-key');
+    expect(poll).toHaveBeenCalledWith(savedRemote, fixtureImageConnection.secret);
     expect(download).toHaveBeenCalledTimes(2);
     expect(download).toHaveBeenNthCalledWith(1, url, undefined, 0, { dnsMode: undefined });
     expect(download).toHaveBeenNthCalledWith(2, url, undefined, 0, { dnsMode: undefined });
   });
-  it.each<Kind>(['image', 'video'])(
+  it.each<Kind>(['image'])(
     'commits one verified %s artifact and settles its reservation once',
     async (kind) => {
       const { job, quote } = submit(kind);
@@ -316,7 +274,7 @@ describe('generation output media-kind enforcement and durable recovery', () => 
           },
         ],
       }));
-      const run = worker({ id: kind === 'image' ? 'openai' : 'seedance', execute });
+      const run = worker({ id: 'studio', execute });
       await run.runItem(run.claim()!);
       const done = tasks.get(actor, wid, job.id);
       expect(done.status).toBe('succeeded');

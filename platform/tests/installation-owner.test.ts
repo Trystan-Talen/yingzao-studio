@@ -89,7 +89,15 @@ it('upgrades an existing installation from the first stored user without rewriti
   insert(db, member, '2000-01-01T00:00:00.000Z');
   const before = db.sqlite.prepare('SELECT * FROM users ORDER BY rowid').all();
   migrateDatabase(db, { migrationsDir: resolve('migrations') });
-  expect(db.sqlite.prepare('SELECT * FROM users ORDER BY rowid').all()).toEqual(before);
+  // Only additive changes: the owner's address is trusted (0045) and suspension columns exist (0046).
+  expect(db.sqlite.prepare('SELECT * FROM users ORDER BY rowid').all()).toEqual(
+    (before as { id: string; email_verified: number }[]).map((row) => ({
+      ...row,
+      email_verified: row.id === first ? 1 : row.email_verified,
+      disabled_at: null,
+      disabled_reason: null,
+    })),
+  );
   expect(db.sqlite.prepare('SELECT user_id,source FROM installation_owner').get()).toEqual({
     user_id: first,
     source: 'legacy-first-row',

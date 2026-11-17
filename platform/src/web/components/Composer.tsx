@@ -407,11 +407,7 @@ export function Composer({
   const isKling = kind === 'video' && currentModel?.id.startsWith('kling-');
   // These gateways reject ordinary design batches before splitting items. The
   // dedicated, confirmed detail-page flow has its own server-side exception.
-  const supportsOrdinaryDesigns = !(
-    operation?.providerId === 'native' ||
-    (operation?.providerId === 'openai' &&
-      ['gpt-image-2', 'doubao-seedream-5.0-lite'].includes(currentModel?.id ?? model))
-  );
+  const supportsOrdinaryDesigns = operation?.providerId !== 'native';
   const multiple =
     kind === 'image' &&
     (['detail', 'product-set', 'main-secondary'].includes(outputKind) ||
@@ -508,7 +504,7 @@ export function Composer({
     creationWarnings: planWarnings,
     backgroundAudioAssetId: backgroundAudioId,
     operation: `${kind}.generate`,
-    providerId: operation?.providerId ?? operationKey.split(':')[1] ?? 'openai',
+    providerId: operation?.providerId ?? operationKey.split(':')[1] ?? 'native',
     prompt,
     ...(planningMode === 'direct' ? { planningMode } : {}),
     assetIds: referenceIds,

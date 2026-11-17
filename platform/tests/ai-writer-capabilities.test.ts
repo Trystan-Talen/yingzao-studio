@@ -52,7 +52,7 @@ vi.mock('../src/web/lib/use-model-capability', () => ({
 
 const operation = (overrides: Partial<OperationCapability> = {}): OperationCapability => ({
   id: 'text.assist',
-  providerId: 'dify',
+  providerId: 'studio',
   name: '创作建议',
   available: true,
   reason: null,
@@ -85,67 +85,64 @@ beforeEach(() => {
 afterEach(() => setLocale('zh-CN'));
 
 describe('assistant modes follow actual text capabilities', () => {
-  it('does not mistake a connected image gateway for native structured text assistance', () => {
-    const capabilities = [operation(), operation({ id: 'image.generate', providerId: 'openai' })];
-    expect(writerModeAvailability(capabilities, 'ideas').available).toBe(true);
+  it('does not mistake a connected image model for text assistance', () => {
+    const capabilities = [operation({ id: 'image.generate' })];
+    expect(writerModeAvailability(capabilities, 'ideas').available).toBe(false);
     expect(writerModeAvailability(capabilities, 'design-plan')).toMatchObject({
       available: false,
       operations: [],
       reason: expect.stringContaining('图片生成服务不能用于生成设计方案'),
     });
     const html = controls('ideas', capabilities);
-    expect(html).toMatch(/<button[^>]*aria-pressed="false"[^>]*disabled=""[^>]*>完整设计方案/);
-    expect(html).toMatch(/<button[^>]*aria-pressed="true"(?![^>]*disabled)[^>]*>创作建议/);
-    expect(html).toContain('完整设计方案暂不可用');
+    expect(html.match(/disabled=""/g)).toHaveLength(2);
+    expect(html).toContain('创作建议暂不可用');
   });
 
-  it('keeps design-plan restricted to the provider supported by the existing backend', () => {
-    const capabilities = [operation(), operation({ providerId: 'flyelep' })];
-    expect(writerModeAvailability(capabilities, 'design-plan').available).toBe(false);
-    expect(writerModeAvailability(capabilities, 'ideas').operations).toHaveLength(2);
+  it('uses only the platform text model for both modes', () => {
+    const capabilities = [operation({ providerId: 'native' }), operation()];
+    expect(writerModeAvailability(capabilities, 'design-plan').operations).toHaveLength(1);
+    expect(writerModeAvailability(capabilities, 'ideas').operations).toEqual([
+      expect.objectContaining({ providerId: 'studio' }),
+    ]);
   });
 
-  it('enables design-plan when native text assistance is available', () => {
-    const capabilities = [operation({ providerId: 'openai' })];
-    expect(writerModeAvailability(capabilities, 'design-plan').available).toBe(true);
-    expect(controls('design-plan', capabilities)).not.toContain('disabled=""');
-    expect(controls('design-plan', capabilities)).not.toContain('暂不可用');
+  it('enables both modes when the platform text model is available', () => {
+    expect(writerModeAvailability([operation()], 'design-plan').available).toBe(true);
+    expect(controls('design-plan')).not.toContain('disabled=""');
+    expect(controls('design-plan')).not.toContain('暂不可用');
   });
 
-  it('shows the capability reason when native text assistance is disconnected', () => {
-    fixture.operations.push(
-      operation({ providerId: 'openai', available: false, reason: '原生文字服务未连接' }),
+  it('shows the capability reason and links only the operator to model setup', () => {
+    fixture.operations = [operation({ available: false, reason: '平台文本模型暂未开放' })];
+    const merchant = controls('design-plan');
+    expect(merchant).toContain('平台文本模型暂未开放');
+    expect(merchant).toContain('已有需求与历史结果仍保留');
+    expect(merchant).not.toContain('切换到创作建议');
+    expect(merchant).not.toContain('href="/admin');
+    const operator = render(
+      createElement(AIWriterModeControls, {
+        mode: 'design-plan',
+        operations: fixture.operations,
+        ready: true,
+        onChange: vi.fn(),
+        platformAdmin: true,
+      }),
     );
-    const html = controls('design-plan');
-    expect(html).toContain('原生文字服务未连接');
-    expect(html).toContain('切换到创作建议');
-    expect(html).toContain('href="/settings"');
+    expect(operator).toContain('href="/admin?tab=models"');
   });
 
-  it('lets a previously selected design-plan mode return to suggestions without losing its recovery explanation', () => {
-    const html = controls('design-plan');
-    expect(html).toMatch(/<button[^>]*aria-pressed="true"[^>]*disabled=""[^>]*>完整设计方案/);
-    expect(html).toContain('切换到创作建议');
-    expect(html).toContain('已有需求与历史结果仍保留');
-    expect(html).toContain('查看服务设置');
-  });
-
-  it('offers setup when neither mode can generate and does not present a fake usable fallback', () => {
+  it('keeps the request and blocks submission when no text model is available', () => {
     const html = controls('design-plan', []);
     expect(html.match(/disabled=""/g)).toHaveLength(2);
     expect(html).not.toContain('切换到创作建议');
-    expect(html).toContain('href="/settings"');
     fixture.operations = [];
     const assistant = writer();
-    expect(assistant).toContain('当前模式没有可用的文案服务');
     expect(assistant).toMatch(/data-submit="true"[^>]*disabled=""/);
     expect(assistant).toContain('保留已有商品需求');
   });
 
-  it('preserves the available suggestion submission when the structured mode is unsupported', () => {
-    const html = writer();
-    expect(html).toMatch(/data-submit="true" data-provider="dify"(?![^>]*disabled)/);
-    expect(html).toContain('完整设计方案暂不可用');
+  it('submits suggestions through the platform text model', () => {
+    expect(writer()).toMatch(/data-submit="true" data-provider="studio"(?![^>]*disabled)/);
   });
 
   it('does not submit against stale capabilities while the current read is loading or failed', () => {
@@ -157,11 +154,9 @@ describe('assistant modes follow actual text capabilities', () => {
     expect(writer()).toContain('能力读取失败');
   });
 
-  it.each([
-    ['dify', 8000],
-    ['openai', 12000],
-  ])('shows the %s service limit and blocks only input above its boundary', (providerId, limit) => {
-    fixture.operations = [operation({ providerId })];
+  it('shows the request limit and blocks only input above its boundary', () => {
+    const limit = writerRequestLimit(fixture.operations[0]);
+    expect(limit).toBe(12000);
     const accepted = writer('文'.repeat(limit));
     expect(accepted).toContain(`${limit} / ${limit} 字符`);
     const submitButton = accepted.match(/<button data-submit="true"[^>]*>/)?.[0];
@@ -176,19 +171,6 @@ describe('assistant modes follow actual text capabilities', () => {
     expect(blocked).toMatch(/data-submit="true"[^>]*disabled=""/);
     expect(blocked).not.toContain('maxLength=');
     expect(blocked).not.toContain('maxlength=');
-  });
-
-  it('recomputes the limit from the selected service without trimming an existing request', () => {
-    const request = '文'.repeat(9000);
-    fixture.operations = [operation({ providerId: 'openai' })];
-    expect(writerRequestLimit(fixture.operations[0])).toBe(12000);
-    expect(writer(request)).toContain('9000 / 12000 字符');
-    fixture.operations = [operation({ providerId: 'dify' })];
-    expect(writerRequestLimit(fixture.operations[0])).toBe(8000);
-    const html = writer(request);
-    expect(html).toContain('9000 / 8000 字符');
-    expect(html).toContain('已超出 1000 个');
-    expect(html).toContain(request);
   });
 
   it.each(['en', 'ar'] as const)(

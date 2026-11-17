@@ -408,7 +408,9 @@ export function createWorker(
       resultData = parsed.data;
     }
     const waived = result.billingDisposition === 'no-visible-text';
-    if (waived) throw new ProviderError('不支持此任务的免扣费结果，需核对服务商结果。', true);
+    // Only image translation may waive billing, after a recorded no-visible-text check.
+    if (waived && (input.operation !== 'image-translate' || input.providerId !== 'studio'))
+      throw new ProviderError('不支持此任务的免扣费结果，需核对服务商结果。', true);
     const projectId = input.projectId || null;
     const context = {
       workspaceId: i.workspace_id,
@@ -792,10 +794,11 @@ export function createWorker(
       const studioResources =
         input.providerId === 'studio'
           ? {
-              text:
-                input.operation === 'text.assist'
-                  ? services.settings.connections.runtime(i.workspace_id, 'text')
-                  : undefined,
+              // Image translation also uses the text slot's vision model to skip images
+              // without visible text (no charge, original kept).
+              text: ['text.assist', 'image-translate'].includes(input.operation)
+                ? services.settings.connections.runtime(i.workspace_id, 'text')
+                : undefined,
               image:
                 input.operation === 'text.assist'
                   ? undefined

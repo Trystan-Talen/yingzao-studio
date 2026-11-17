@@ -416,7 +416,7 @@ describe('assembled HTTP application', () => {
     expect(Object.keys(schema.json().paths).length).toBeGreaterThan(70);
     expect(schema.json().paths['/api/v1/jobs'].post.requestBody).toBeTruthy();
   });
-  it('persists favorites, project draft metadata, and secrets without leaking plaintext', async () => {
+  it('persists favorites and project draft metadata; retired vendor key endpoint is gone', async () => {
     const h = headers();
     const favorite = await instance.app.inject({
       method: 'PUT',
@@ -454,18 +454,14 @@ describe('assembled HTTP application', () => {
       headers: h,
     });
     expect(messages.json().data.items[0].metadata.draft.options.count).toBe(2);
-    const secret = 'sk-test-sensitive-plaintext-never-returned';
-    const saved = await instance.app.inject({
+    // Per-workspace vendor keys are retired; the endpoint no longer exists.
+    const retired = await instance.app.inject({
       method: 'PUT',
       url: '/api/v1/providers',
       headers: h,
-      payload: { providerId: 'openai', secret, enabled: true },
+      payload: { providerId: 'openai', secret: 'sk-test-sensitive-plaintext-never-returned' },
     });
-    expect(saved.statusCode, saved.body).toBe(200);
-    expect(saved.body).not.toContain(secret);
-    expect(
-      instance.services.db.sqlite.prepare('SELECT encrypted_secret FROM provider_settings').get(),
-    ).not.toEqual({ encrypted_secret: secret });
+    expect(retired.statusCode).toBe(404);
   });
   it('redeems a valid code exactly once with an immutable ledger entry', async () => {
     const code = 'YZ-integration-test-code';

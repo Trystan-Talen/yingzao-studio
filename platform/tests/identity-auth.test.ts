@@ -408,7 +408,8 @@ it('binds a proven phone, revokes other sessions and signs in through a new brow
   expect(service().status(account.current.actor)).toMatchObject({
     phone: { masked: '+86 138••••8000' },
     hasLocalPassword: true,
-    emailVerified: false,
+    // The installation owner's address is trusted from the start.
+    emailVerified: true,
   });
   expect(
     (

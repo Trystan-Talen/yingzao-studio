@@ -69,7 +69,7 @@ const headers = (workspace = wid) => ({ cookie, origin, 'x-workspace-id': worksp
 function input(overrides: Record<string, unknown> = {}): JobInput {
   return jobInputSchema.parse({
     operation: 'image.generate',
-    providerId: 'openai',
+    providerId: 'studio',
     prompt: '商品创作',
     ...overrides,
   });
@@ -156,7 +156,7 @@ describe('independent API accounting', () => {
       instance.services.submit(actor, wid, first.value, first.quote.id, first.requestId),
     ).toThrow();
     const run = worker({
-      id: 'openai',
+      id: 'studio',
       execute: async () => ({
         state: 'complete',
         outputs: [{ buffer: png, mimeType: 'image/png', name: 'fixture.png' }],

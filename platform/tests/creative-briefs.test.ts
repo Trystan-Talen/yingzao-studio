@@ -17,6 +17,7 @@ import type {
 import { analyzeNativeIntent } from '../src/server/providers/native-planner';
 import { ProviderError } from '../src/server/tasks/types';
 import { createCreativeBriefServices } from '../src/server/tasks/creative-briefs';
+import { configurePlatformModels, fixtureSeedreamConnection } from './helpers/platform-models';
 
 vi.mock('../src/server/providers/native-planner', async (original) => ({
   ...(await original<typeof import('../src/server/providers/native-planner')>()),
@@ -35,7 +36,8 @@ let cookie: string;
 
 function input(overrides: Partial<JobInput> = {}): JobInput {
   return jobInputSchema.parse({
-    providerId: 'openai',
+    // A non-native media provider: the shared planner path with the platform text model.
+    providerId: 'studio',
     operation: 'image.generate',
     prompt: '画一只太空猫',
     options: { model: 'doubao-seedream-5.0-lite', resolution: '2K', needText: false },
@@ -114,6 +116,7 @@ beforeEach(async () => {
     scopes: [],
   };
   // Exercise the real service branch while keeping every planner invocation mocked.
+  configurePlatformModels(app.services.settings, wid, ['image', 'text'], fixtureSeedreamConnection);
   app.services.config.demoMode = false;
 });
 afterEach(async () => {

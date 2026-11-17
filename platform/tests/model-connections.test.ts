@@ -578,6 +578,8 @@ describe('read-only model discovery', () => {
 describe('platform-wide model services', () => {
   it('serves the operator configuration to every tenant and keeps configuration operator-only', async () => {
     expect((await request('PUT', '/model-connections', input())).statusCode).toBe(200);
+    // A second merchant signs up publicly (SaaS mode); verification mail stays queued locally.
+    config.publicRegistration = true;
     const tenant = await instance.services.core.auth.register({
       email: 'tenant-merchant@example.local',
       password: 'TenantFixture2026!',

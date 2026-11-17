@@ -18,6 +18,7 @@ import {
 } from '../src/server/tasks/types';
 import { createDetailPageServices } from '../src/server/tasks/detail-pages';
 import { downloadPublicMedia } from '../src/server/providers/http';
+import { configurePlatformModels, fixtureSeedreamConnection } from './helpers/platform-models';
 
 vi.mock('../src/server/providers/http', async (original) => ({
   ...(await original<typeof import('../src/server/providers/http')>()),
@@ -143,7 +144,7 @@ async function submit(
   expect(response.statusCode, response.body).toBe(202);
   return response.json().data;
 }
-function worker(adapters: Partial<Record<'dify' | 'openai', ProviderAdapter>>) {
+function worker(adapters: Partial<Record<'studio', ProviderAdapter>>) {
   const result = createWorker(instance.services, adapters);
   workers.push(result);
   return result;
@@ -158,29 +159,39 @@ function ledger(jobId: string) {
     .all(jobId);
 }
 
-it('persists a six-screen Dify plan and waits for a separate image quote/confirmation', async () => {
+it('persists a six-screen platform plan and waits for a separate image quote/confirmation', async () => {
   const result = await request('POST', '/api/v1/detail-pages/plan-quote', {
     brief: '白色陶瓷杯，做完整详情页',
   });
   expect(result.statusCode, result.body).toBe(200);
   const quoted = result.json().data;
   expect(quoted.input).toMatchObject({
-    providerId: 'dify',
+    providerId: 'studio',
     assetIds: [],
     referenceAssetIds: [],
     options: { assistantMode: 'detail-page', detailPageScreenCount: 6, ratio: '3:4', count: 1 },
   });
   const job = await submit(quoted);
-  const image = vi.fn<ProviderAdapter['execute']>();
-  const run = worker({
-    openai: { id: 'openai', execute: image },
-  });
+  const planner = vi.fn<ProviderAdapter['execute']>(async () => ({
+    state: 'complete',
+    outputs: [
+      {
+        text: '六屏方案',
+        name: 'plan.txt',
+        mimeType: 'text/plain',
+        resultData: { type: 'detail-page-plan', version: 1, plan: plan() },
+      },
+    ],
+  }));
+  const run = worker({ studio: { id: 'studio', execute: planner } });
   await run.runItem(run.claim()!);
   expect(instance.services.get(actor, wid, job.id)).toMatchObject({
     status: 'succeeded',
     items: [{ resultData: { type: 'detail-page-plan', plan: { screens: plan().screens } } }],
   });
-  expect(image).not.toHaveBeenCalled();
+  // Planning only: one text call, no screen image is generated before confirmation.
+  expect(planner).toHaveBeenCalledOnce();
+  expect(planner.mock.calls[0]![0].input.operation).toBe('text.assist');
   expect(run.claim()).toBeUndefined();
   expect(instance.services.db.sqlite.prepare('SELECT COUNT(*) n FROM jobs').get()).toEqual({
     n: 1,
@@ -201,14 +212,13 @@ it('persists an accepted planning run before completion and fences a restarted w
   const execute = vi.fn<ProviderAdapter['execute']>(async (context) => {
     await context.onRemoteAccepted!({
       id: 'existing-planning-run',
-      difyMode: 'detail-page',
       detailPageScreenCount: 6,
       detailPageRatio: '3:4',
     });
     accepted();
     return interruptedStream;
   });
-  const first = worker({ dify: { id: 'dify', execute } });
+  const first = worker({ studio: { id: 'studio', execute } });
   const firstAttempt = first.runItem(first.claim()!);
   await started;
   const stored = instance.services.db.sqlite
@@ -238,7 +248,7 @@ it('persists an accepted planning run before completion and fences a restarted w
     ],
   };
   const poll = vi.fn<NonNullable<ProviderAdapter['poll']>>(async () => complete);
-  const restarted = worker({ dify: { id: 'dify', execute, poll } });
+  const restarted = worker({ studio: { id: 'studio', execute, poll } });
   restarted.recover();
   await restarted.runItem(restarted.claim()!);
   finishOld(complete);
@@ -265,7 +275,7 @@ it('quotes all screens, submits idempotently and exports ordered originals plus 
     plan().screens.map((screen) => screen.id),
   );
   const execute = vi.fn<ProviderAdapter['execute']>(async () => imageResult());
-  const run = worker({ openai: { id: 'openai', execute } });
+  const run = worker({ studio: { id: 'studio', execute } });
   for (let index = 0; index < 6; index++) await run.runItem(run.claim()!);
   expect(execute).toHaveBeenCalledTimes(6);
   for (const [context] of execute.mock.calls) {
@@ -309,7 +319,7 @@ it('retries only a failed screen and aggregates its replacement into the origina
     .fn<ProviderAdapter['execute']>()
     .mockResolvedValueOnce({ state: 'failed', message: 'Fixture rejected screen' })
     .mockImplementation(async () => imageResult());
-  const run = worker({ openai: { id: 'openai', execute } });
+  const run = worker({ studio: { id: 'studio', execute } });
   for (let index = 0; index < 3; index++) await run.runItem(run.claim()!);
   expect(
     (await request('POST', '/api/v1/jobs/download-zip', { jobIds: [job.id] })).statusCode,
@@ -351,7 +361,7 @@ it('recovers only the cached screen after a download failure without re-running 
       ],
     })
     .mockImplementation(async () => imageResult());
-  const run = worker({ openai: { id: 'openai', execute } });
+  const run = worker({ studio: { id: 'studio', execute } });
   download.mockRejectedValue(new ProviderError('公共 DNS 解析失败。'));
   await run.runItem(run.claim()!);
   instance.services.db.sqlite
@@ -479,6 +489,8 @@ it('bounds screen count, unique IDs and prompt sizes without silently truncating
 });
 
 it('binds a documented 3K detail-page selection into every quoted screen and rejects unsupported resolution', async () => {
+  // 3K is offered by the Seedream image protocol; the demo stand-in tops out at 2K.
+  configurePlatformModels(instance.services.settings, wid, ['image'], fixtureSeedreamConnection);
   const result = await request('POST', '/api/v1/detail-pages/quote', {
     plan: plan(2),
     referenceAssetIds: [referenceId],
@@ -490,8 +502,8 @@ it('binds a documented 3K detail-page selection into every quoted screen and rej
   const job = await submit(value);
   const observed: string[] = [];
   const worker = createWorker(instance.services, {
-    openai: {
-      id: 'openai',
+    studio: {
+      id: 'studio',
       async execute(context) {
         observed.push(context.input.options.resolution);
         return {

@@ -1,4 +1,4 @@
-/** Video reuse must save a recoverable action-reference draft, never invoke a model. */
+/** Inspiration reuse saves a recoverable draft and never invokes a model. */
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
@@ -246,92 +246,45 @@ it('rejects video categories on image input and refuses modifying built-in examp
   });
   expect(builtin.statusCode).toBe(403);
 });
-it('atomically inherits the actual video into a dedicated motion-reference slot with intent-aware replay', async () => {
-  const { inspiration, asset } = await example(15.45),
-    requestId = randomUUID();
-  const request = (intent: 'create' | 'replicate' = 'replicate') =>
-    instance.app.inject({
-      method: 'POST',
-      url: `/api/v1/inspirations/${inspiration.id}/reuse`,
-      headers: headers(),
-      payload: { requestId, prompt: '只保存参考动作草稿', intent },
-    });
-  const [first, replay] = await Promise.all([request(), request()]);
-  expect(first.statusCode, first.body).toBe(201);
-  expect(replay.statusCode, replay.body).toBe(201);
-  expect(first.json().data).toEqual(replay.json().data);
-  const { project, draft } = first.json().data;
-  expect(draft).toMatchObject({
-    operation: 'video.motion-replica',
-    providerId: 'fal',
-    projectId: project.id,
-    assetIds: [],
-    referenceAssetIds: [asset.id],
-    options: {
-      model: 'kling-2.6-motion-standard',
-      mode: 'exact',
-      ratio: 'auto',
-      resolution: 'auto',
-      replacementType: 'model',
-      needText: false,
-      keepMusicRhythm: true,
-      referenceAuthorized: false,
-      externalCostAccepted: false,
-      trimStart: 0,
-      trimEnd: 15.45,
-      duration: 16,
-    },
-  });
-  expect(draft.creationWarnings.join(' ')).toContain('主体图片');
-  const messages = await instance.app.inject({
-    url: `/api/v1/projects/${project.id}/messages`,
-    headers: headers(),
-  });
-  expect(messages.json().data.items[0].metadata.draft).toEqual(draft);
-  expect((await request('create')).statusCode).toBe(409);
-  const sql = instance.services.db.sqlite;
-  for (const [table, n] of [
-    ['projects', 1],
-    ['assets', 1],
-    ['inspiration_reuses', 1],
-    ['jobs', 0],
-  ] as const)
-    expect(sql.prepare(`SELECT COUNT(*) n FROM ${table}`).get()).toEqual({ n });
-});
-it('refuses image inspiration for motion intent without leaving a project or media copy', async () => {
-  const response = await instance.app.inject({
-    method: 'POST',
-    url: '/api/v1/inspirations/botanical-serum/reuse',
-    headers: headers(),
-    payload: { requestId: randomUUID(), prompt: '不能把图片当动作参考', intent: 'replicate' },
-  });
-  expect(response.statusCode, response.body).toBe(400);
-  expect(response.json().error.code).toBe('VIDEO_REQUIRED');
-  for (const table of ['projects', 'assets', 'inspiration_reuses', 'jobs'])
-    expect(instance.services.db.sqlite.prepare(`SELECT COUNT(*) n FROM ${table}`).get()).toEqual({
-      n: 0,
-    });
-});
-it.each([1500, null])(
-  'rejects a too-short or unknown reference duration (%s) before making a draft',
-  async (durationMs) => {
-    const { inspiration, asset } = await example(3);
-    instance.services.db.sqlite
-      .prepare('UPDATE assets SET duration_ms=? WHERE id=?')
-      .run(durationMs, asset.id);
+it('rejects the retired motion-reference intent without leaving a project or media copy', async () => {
+  const { inspiration } = await example(15.45);
+  const before = Object.fromEntries(
+    ['projects', 'assets', 'inspiration_reuses', 'jobs'].map((table) => [
+      table,
+      instance.services.db.sqlite.prepare(`SELECT COUNT(*) n FROM ${table}`).get(),
+    ]),
+  );
+  for (const id of [inspiration.id, 'botanical-serum']) {
     const response = await instance.app.inject({
       method: 'POST',
-      url: `/api/v1/inspirations/${inspiration.id}/reuse`,
+      url: `/api/v1/inspirations/${id}/reuse`,
       headers: headers(),
-      payload: { requestId: randomUUID(), prompt: '不要捏造时长', intent: 'replicate' },
+      payload: { requestId: randomUUID(), prompt: '人物动作参考', intent: 'replicate' },
     });
-    expect(response.statusCode, response.body).toBe(400);
-    expect(response.json().error.code).toBe('VIDEO_DURATION_REQUIRED');
-    expect(instance.services.db.sqlite.prepare('SELECT COUNT(*) n FROM projects').get()).toEqual({
-      n: 0,
-    });
-  },
-);
+    expect(response.statusCode, response.body).toBe(410);
+    expect(response.json().error.code).toBe('MOTION_REPLICA_RETIRED');
+  }
+  for (const table of ['projects', 'assets', 'inspiration_reuses', 'jobs'])
+    expect(instance.services.db.sqlite.prepare(`SELECT COUNT(*) n FROM ${table}`).get()).toEqual(
+      before[table],
+    );
+});
+it('reuses a video inspiration as a platform video draft with the original clip', async () => {
+  const { inspiration, asset } = await example(15.45);
+  const response = await instance.app.inject({
+    method: 'POST',
+    url: `/api/v1/inspirations/${inspiration.id}/reuse`,
+    headers: headers(),
+    payload: { requestId: randomUUID(), prompt: '复用这段视频的节奏' },
+  });
+  expect(response.statusCode, response.body).toBe(201);
+  expect(response.json().data.draft).toMatchObject({
+    operation: 'video.generate',
+    providerId: 'native',
+    assetIds: [asset.id],
+    options: { resolution: '720p', duration: 5 },
+  });
+});
 it('keeps old default-create journals compatible with an explicit create intent', async () => {
   const payload = { requestId: randomUUID(), prompt: '旧草稿不需要迁移请求指纹' };
   const request = (explicit: boolean) =>
@@ -346,19 +299,4 @@ it('keeps old default-create journals compatible with an explicit create intent'
   expect(first.statusCode, first.body).toBe(201);
   expect(second.statusCode, second.body).toBe(201);
   expect(second.json().data).toEqual(first.json().data);
-});
-it('persists an explicit review warning when preselecting the first thirty seconds of a longer video', async () => {
-  const { inspiration, asset } = await example(31);
-  const response = await instance.app.inject({
-    method: 'POST',
-    url: `/api/v1/inspirations/${inspiration.id}/reuse`,
-    headers: headers(),
-    payload: { requestId: randomUUID(), prompt: '长视频需要选择片段', intent: 'replicate' },
-  });
-  expect(response.statusCode, response.body).toBe(201);
-  expect(response.json().data.draft).toMatchObject({
-    referenceAssetIds: [asset.id],
-    options: { trimEnd: 30, duration: 30 },
-  });
-  expect(response.json().data.draft.creationWarnings.join(' ')).toContain('前30秒');
 });

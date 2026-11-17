@@ -232,12 +232,7 @@ export function Inspiration() {
       }
       if (currentScope.current !== targetKey) return;
       setPendingReuse(null);
-      navigate(
-        result.draft.operation === 'video.motion-replica'
-          ? `/tools/video-replica?projectId=${result.project.id}`
-          : `/workbench/${result.project.id}`,
-        { state: { notice } },
-      );
+      navigate(`/workbench/${result.project.id}`, { state: { notice } });
     });
   }
   return (
@@ -557,29 +552,6 @@ export function Inspiration() {
                     </span>
                   )}
                 </Field>
-              )}
-              {selected.kind === 'video' && (
-                <Button
-                  variant="secondary"
-                  onClick={() => void create(false, 'replicate')}
-                  busy={action.busy}
-                  disabled={
-                    selected.archived ||
-                    selected.mediaUnavailable ||
-                    !prompt.trim() ||
-                    !!pending ||
-                    !!reuseError
-                  }
-                >
-                  {t('进入视频复刻')}
-                </Button>
-              )}
-              {selected.kind === 'video' && (
-                <p className="muted small">
-                  {t(
-                    '动作复刻会继承视频；请补充主体图片、检查片段及授权，再确认费用。仅支持人物动作参考；超过30秒先预选前30秒，不会自动生成。',
-                  )}
-                </p>
               )}
               <details className="inspiration-studio-source">
                 <summary>{t('素材来源与使用说明')}</summary>

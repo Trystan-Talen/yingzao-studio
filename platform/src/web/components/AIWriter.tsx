@@ -7,6 +7,7 @@ import { Check, Copy } from 'lucide-react';
 import type { AssetDto } from '../../contracts/core';
 import { jobInput, type Capabilities, type Job, type Operation } from '../lib/tasks';
 import { useApi } from '../lib/api';
+import { useOptionalStudio } from '../context';
 import { JobSubmit } from './JobSubmit';
 import { designPlanResultSchema, type DesignPlan } from '../../contracts/design-plan';
 import { DesignPlanResult } from './DesignPlanResult';
@@ -40,8 +41,8 @@ export function writerModeAvailability(operations: Operation[], mode: WriterMode
     ? null
     : (supported.find((operation) => operation.reason)?.reason ??
       (mode === 'design-plan'
-        ? '当前空间没有支持完整设计方案的文字服务。图片生成服务不能用于生成设计方案。'
-        : '当前空间没有可用的创作建议服务，请在设置中连接文字服务。'));
+        ? '平台文本模型暂未开放，暂时无法生成完整设计方案。图片生成服务不能用于生成设计方案。'
+        : '平台文本模型暂未开放，暂时无法生成创作建议。'));
   return { operations: supported, available, reason };
 }
 
@@ -50,11 +51,14 @@ export function AIWriterModeControls({
   operations,
   ready,
   onChange,
+  platformAdmin = false,
 }: {
   mode: WriterMode;
   operations: Operation[];
   ready: boolean;
   onChange: (mode: WriterMode) => void;
+  /** Only the platform operator can connect models; merchants get no dead-end link. */
+  platformAdmin?: boolean;
 }) {
   const availability = {
     ideas: writerModeAvailability(operations, 'ideas'),
@@ -89,9 +93,11 @@ export function AIWriterModeControls({
                 {t('切换到创作建议')}
               </Button>
             )}
-            <Link className="text-button" to="/settings">
-              {t('查看服务设置')}
-            </Link>
+            {platformAdmin && (
+              <Link className="text-button" to="/admin?tab=models">
+                {t('前往模型服务')}
+              </Link>
+            )}
           </div>
         </Notice>
       ) : ready && !availability['design-plan'].available ? (
@@ -141,6 +147,7 @@ export function AIWriter({
     open && !!projectId,
   );
   const caps = useApi<Capabilities>('/capabilities', open);
+  const studio = useOptionalStudio();
   const entitlements = useApi<EntitlementsDto>('/entitlements', open);
   const query = useApi<Job>(
     `/jobs/${jobId ?? ''}`,
@@ -188,6 +195,7 @@ export function AIWriter({
         mode={assistantMode}
         operations={caps.data?.operations ?? []}
         ready={capabilitiesReady}
+        platformAdmin={!!studio?.session?.platformAdmin}
         onChange={(mode) => {
           setAssistantMode(mode);
           // A service selected in another mode may no longer be available.

@@ -91,7 +91,7 @@ describe('test subprocess isolation', () => {
         '-e',
         `import {loadConfig} from ${JSON.stringify(resolve('src/server/config.ts'))};
        const c=loadConfig();
-       console.log(JSON.stringify({providers:Object.values(c.environmentSecrets).filter(Boolean).length,
+       console.log(JSON.stringify({providers:Object.keys(c).filter((k)=>/secret/i.test(k)&&!['sessionSecret'].includes(k)).length,
          billing:Boolean(c.billing?.stripeSecretKey),smtp:c.smtp?.enabled,
          mediaDns:c.mediaDnsMode,database:c.databasePath===${JSON.stringify(database)}}));`,
       ],

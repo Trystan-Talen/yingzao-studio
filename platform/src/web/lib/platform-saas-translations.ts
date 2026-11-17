@@ -466,4 +466,13 @@ export const PLATFORM_SAAS_TRANSLATIONS: Readonly<
   配置默认权益: { en: 'Configure default entitlements', ar: 'إعداد الاستحقاقات الافتراضية' },
   解除支付风险: { en: 'Resolve payment risk', ar: 'معالجة مخاطر الدفع' },
   处理申诉: { en: 'Resolve appeal', ar: 'معالجة الاعتراض' },
+  '平台文本模型暂未开放，暂时无法生成完整设计方案。图片生成服务不能用于生成设计方案。': {
+    en: 'The platform text model is not available yet, so full design plans cannot be generated. Image generation cannot produce design plans.',
+    ar: 'نموذج النص الخاص بالمنصة غير متاح بعد، لذا لا يمكن إنشاء خطط تصميم كاملة. لا يمكن لتوليد الصور إنتاج خطط التصميم.',
+  },
+  '平台文本模型暂未开放，暂时无法生成创作建议。': {
+    en: 'The platform text model is not available yet, so creative suggestions cannot be generated.',
+    ar: 'نموذج النص الخاص بالمنصة غير متاح بعد، لذا لا يمكن إنشاء اقتراحات إبداعية.',
+  },
+  前往模型服务: { en: 'Open model services', ar: 'فتح خدمات النماذج' },
 };

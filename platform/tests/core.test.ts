@@ -112,7 +112,11 @@ async function invited(email: string, role: 'member' | 'viewer' = 'member') {
 }
 describe('core persistence and boundaries', () => {
   it('uses real login sessions, closed registration and logout revocation', async () => {
-    expect(core.auth.status()).toEqual({ setupRequired: false, registrationEnabled: false });
+    expect(core.auth.status()).toEqual({
+      setupRequired: false,
+      registrationEnabled: false,
+      signupTrialCredits: 0,
+    });
     expect(
       (
         await app.inject({

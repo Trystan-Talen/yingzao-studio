@@ -228,28 +228,18 @@ export async function registerInspirationRoutes(app: FastifyInstance, s: TaskSer
       };
       const replay = previous();
       if (replay) return reply.code(201).send({ data: replay });
+      // Motion-reference drafts targeted a retired external video tool. Earlier saved
+      // drafts still replay above; new requests go through 爆款复刻 instead.
+      if (input.intent === 'replicate')
+        throw new AppError(
+          410,
+          'MOTION_REPLICA_RETIRED',
+          '人物动作复刻已下线，请到“爆款复刻”上传参考视频，分析后生成。',
+        );
       const row = get(wid, id);
       if (row.archived_at)
         throw new AppError(409, 'INSPIRATION_ARCHIVED', '这份灵感已下架，不能继续复用。');
       const data = JSON.parse(row.data_json) as InspirationInput;
-      if (input.intent === 'replicate' && data.kind !== 'video')
-        throw new AppError(400, 'VIDEO_REQUIRED', '进入人物动作复刻需要视频灵感。');
-      const motionVideo =
-        input.intent === 'replicate' && row.asset_id
-          ? core.assets.get(actor, wid, row.asset_id)
-          : undefined;
-      if (
-        input.intent === 'replicate' &&
-        (!motionVideo ||
-          motionVideo.kind !== 'video' ||
-          !motionVideo.durationMs ||
-          motionVideo.durationMs < 3000)
-      )
-        throw new AppError(
-          400,
-          'VIDEO_DURATION_REQUIRED',
-          '人物动作参考需要可读取时长且至少3秒的视频，请先检查或重新上传原素材。',
-        );
       let prepared: PreparedAsset | undefined,
         committed = false;
       try {
@@ -298,60 +288,23 @@ export async function registerInspirationRoutes(app: FastifyInstance, s: TaskSer
           const assetId =
             current.asset_id ??
             core.assets.commitPrepared(actor, wid, { ...prepared!, projectId: project.id }).id;
-          const replicate = input.intent === 'replicate';
-          const trimEnd = replicate ? Math.min(motionVideo!.durationMs! / 1000, 30) : undefined;
-          const creationWarnings = replicate
-            ? [
-                '已继承参考视频；请补充主体图片、检查动作片段，再确认人物与视频使用授权及外部费用。当前仅支持人物动作参考，不支持服装、人脸或商品精准替换。',
-                ...(motionVideo!.durationMs! > 30000
-                  ? ['参考视频超过30秒，当前预选前30秒；请在提交前检查并调整动作片段。']
-                  : []),
-              ]
-            : undefined;
+          // Reuse lands in the platform creation flow (native image or video).
           const draft = jobInputSchema.parse({
-            operation: replicate
-              ? 'video.motion-replica'
-              : data.kind === 'video'
-                ? 'video.generate'
-                : 'image.generate',
-            providerId: data.kind === 'video' ? 'fal' : 'openai',
+            operation: data.kind === 'video' ? 'video.generate' : 'image.generate',
+            providerId: 'native',
             projectId: project.id,
             prompt: input.prompt,
-            assetIds: replicate ? [] : [assetId],
-            ...(replicate ? { referenceAssetIds: [assetId], creationWarnings } : {}),
-            options: replicate
-              ? {
-                  model: 'kling-2.6-motion-standard',
-                  mode: 'exact',
-                  replacementType: 'model',
-                  ratio: 'auto',
-                  resolution: 'auto',
-                  duration: Math.ceil(trimEnd!),
-                  trimStart: 0,
-                  trimEnd,
-                  keepMusicRhythm: true,
-                  needText: false,
-                  motionOrientation: 'video',
-                  referenceAuthorized: false,
-                  externalCostAccepted: false,
-                  platform: data.platform,
-                  language: input.language,
-                }
-              : {
-                  ...(data.kind === 'video'
-                    ? {
-                        model: 'kling-o3-4k-reference',
-                        resolution: '4K',
-                        referenceMode: 'all',
-                        duration: 5,
-                      }
-                    : {}),
-                  ...data.options,
-                  ratio: data.ratio,
-                  platform: data.platform,
-                  language: data.options?.language ?? input.language,
-                  kind: data.options?.kind ?? (data.kind === 'video' ? 'product' : 'single'),
-                },
+            assetIds: [assetId],
+            options: {
+              ...data.options,
+              // Example options may name retired vendor models; the composer picks a platform one.
+              model: undefined,
+              ...(data.kind === 'video' ? { resolution: '720p', duration: 5 } : {}),
+              ratio: data.ratio,
+              platform: data.platform,
+              language: data.options?.language ?? input.language,
+              kind: data.options?.kind ?? (data.kind === 'video' ? 'product' : 'single'),
+            },
           });
           const date = new Date().toISOString();
           sql.prepare('INSERT INTO messages VALUES(?,?,?,?,?,?,?,?,?)').run(
@@ -367,7 +320,6 @@ export async function registerInspirationRoutes(app: FastifyInstance, s: TaskSer
               inspirationIntent: input.intent,
               inspirationVideoCategory: data.videoCategory ?? null,
               draft,
-              ...(creationWarnings ? { creationWarnings } : {}),
             }),
             date,
           );

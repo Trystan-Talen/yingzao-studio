@@ -292,9 +292,12 @@ describe('Google protocol and cryptographic verification', () => {
         .get(registered.user.id) as Record<string, unknown>;
       expect(afterUser).toEqual({
         ...beforeUser,
+        // Later additive migrations: owner address trusted (0045), suspension columns (0046).
+        disabled_at: null,
+        disabled_reason: null,
         local_password_enabled: 1,
         password_revision: 0,
-        email_verified: 0,
+        email_verified: 1,
       });
       expect(legacy.sqlite.prepare('SELECT * FROM external_identities').all()).toEqual(
         beforeIdentities,

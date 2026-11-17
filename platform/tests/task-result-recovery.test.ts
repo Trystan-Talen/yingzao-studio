@@ -82,7 +82,7 @@ afterEach(async () => {
 function submit(overrides: Record<string, unknown> = {}) {
   const input = jobInputSchema.parse({
     operation: 'image.generate',
-    providerId: 'openai',
+    providerId: 'studio',
     prompt: '白色杯子',
     ...overrides,
   });
@@ -120,7 +120,7 @@ it('exposes interrupted download recovery and preserves the stage when the retry
     state: 'complete',
     outputs: [{ url: outputUrl, mimeType: 'image/png', name: 'fixture.png' }],
   }));
-  const run = worker({ id: 'openai', execute });
+  const run = worker({ id: 'studio', execute });
   download.mockRejectedValue(new ProviderError('公共 DNS 解析失败。 private-fixture'));
   await run.runItem(run.claim()!);
   expect(get(job.id)).toMatchObject({
@@ -157,7 +157,7 @@ it('resumes a legacy uncertain cached result through the authenticated endpoint 
   const job = submit();
   const execute = vi.fn<ProviderAdapter['execute']>();
   const poll = vi.fn<NonNullable<ProviderAdapter['poll']>>();
-  const run = worker({ id: 'openai', execute, poll });
+  const run = worker({ id: 'studio', execute, poll });
   instance.services.db.sqlite
     .prepare(
       "UPDATE job_items SET status='reconciliation_required',phase='uncertain',result_json=?,remote_id='existing',remote_json=?,recovery_failures=10,error_message='old' WHERE job_id=?",
@@ -202,7 +202,7 @@ it('resumes only the existing remote ID across a worker restart and clears stale
     remote: { id: 'existing-task' },
   }));
   const first = worker({
-    id: 'openai',
+    id: 'studio',
     execute,
     poll: async () => {
       throw new ProviderError('Untrusted detail https://private.invalid/?key=private');
@@ -224,7 +224,7 @@ it('resumes only the existing remote ID across a worker restart and clears stale
     state: 'complete',
     outputs: [{ buffer: png, mimeType: 'image/png', name: 'ready.png' }],
   }));
-  const restarted = worker({ id: 'openai', execute, poll });
+  const restarted = worker({ id: 'studio', execute, poll });
   expect((await resume(job.id)).statusCode).toBe(200);
   await restarted.runItem(restarted.claim()!);
   expect(poll.mock.calls[0]![0]).toMatchObject({ id: 'existing-task' });
@@ -257,7 +257,7 @@ it('recovers a retry item without mistaking itself for another submitted retry',
       state: 'complete',
       outputs: [{ url: outputUrl, mimeType: 'image/png', name: 'ready.png' }],
     });
-  const run = worker({ id: 'openai', execute });
+  const run = worker({ id: 'studio', execute });
   await run.runItem(run.claim()!);
   const quote = instance.services.retryQuote(actor, wid, original.id);
   const retried = instance.services.submit(actor, wid, original.input, quote.id, randomUUID());
@@ -299,7 +299,7 @@ it('keeps mixed failed and recoverable items idempotent without reviving or char
       state: 'complete',
       outputs: [{ url: outputUrl, mimeType: 'image/png', name: 'ready.png' }],
     });
-  const run = worker({ id: 'openai', execute });
+  const run = worker({ id: 'studio', execute });
   download.mockRejectedValue(new ProviderError('公共 DNS 解析失败。'));
   await run.runItem(run.claim()!);
   await run.runItem(run.claim()!);
@@ -336,7 +336,7 @@ it.each(['failed', 'cancelled'])(
     if (status === 'cancelled') instance.services.cancel(actor, wid, job.id);
     else {
       const run = worker({
-        id: 'openai',
+        id: 'studio',
         execute: async () => ({ state: 'failed', message: 'Fixture rejection' }),
       });
       await run.runItem(run.claim()!);
@@ -383,7 +383,7 @@ it.each(['text', 'local'] as const)(
       .run(JSON.stringify(outputs), job.id);
     instance.services.refresh(job.id);
     const execute = vi.fn<ProviderAdapter['execute']>();
-    const run = worker({ id: source ? 'local' : 'openai', execute });
+    const run = worker({ id: source ? 'local' : 'studio', execute });
     expect((await resume(job.id)).statusCode).toBe(200);
     await run.runItem(run.claim()!);
     const restored = get(job.id);
@@ -427,7 +427,7 @@ it('requires the job workspace even when the requester owns another valid worksp
 it('preserves a known provider queue stage rather than claiming the model is generating', async () => {
   const job = submit();
   const run = worker({
-    id: 'openai',
+    id: 'studio',
     execute: async () => ({ state: 'submitted', remote: { id: 'known' } }),
     poll: async () => ({ state: 'running', stage: '服务商排队中' }),
   });
@@ -471,7 +471,7 @@ it.each(['polling', 'downloading'])(
   async (phase) => {
     const job = submit();
     const execute = vi.fn<ProviderAdapter['execute']>();
-    const run = worker({ id: 'openai', execute });
+    const run = worker({ id: 'studio', execute });
     instance.services.db.sqlite
       .prepare("UPDATE job_items SET status='running',phase=?,recovery_failures=10 WHERE job_id=?")
       .run(phase, job.id);
@@ -491,7 +491,7 @@ it('pauses excessive remote processing while retaining a safe query target and n
     state: 'running',
     stage: '生成中',
   }));
-  const run = worker({ id: 'openai', execute, poll });
+  const run = worker({ id: 'studio', execute, poll });
   instance.services.db.sqlite
     .prepare(
       "UPDATE job_items SET status='running',phase='polling',remote_id='known',remote_json=? WHERE job_id=?",

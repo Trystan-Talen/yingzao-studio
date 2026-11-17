@@ -181,10 +181,12 @@ function input(): JobInput {
 
 /** Seed a trusted server input directly; approval/quote freezing has separate service tests. */
 function seed(value = input(), workspaceId = wid): ItemRow {
+  // Any quotable platform job; the stored input is replaced with the native fixture below.
   const quoted = jobInputSchema.parse({
-    providerId: 'openai',
+    providerId: 'studio',
     operation: 'image.generate',
     prompt: 'Fixture',
+    options: { resolution: '2K' },
   });
   const quote = tasks.quote(actor, workspaceId, quoted);
   const job = tasks.submit(actor, workspaceId, quoted, quote.id, randomUUID());

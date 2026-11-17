@@ -19,6 +19,7 @@ import {
   sanitizeExecutionMetadata,
   withExecutionResource,
 } from '../src/server/providers/execution-audit';
+import { configurePlatformModels } from './helpers/platform-models';
 
 let folder: string,
   instance: Awaited<ReturnType<typeof createApp>>,
@@ -54,6 +55,7 @@ beforeEach(async () => {
     scopes: [],
   };
   wid = registration.workspace.id;
+  configurePlatformModels(instance.services.settings, wid);
   instance.services.credits.forChannel('web').grant({
     workspaceId: wid,
     userId: actor.userId,
@@ -70,7 +72,7 @@ afterEach(async () => {
 });
 function createJob() {
   const input = jobInputSchema.parse({
-    providerId: 'openai',
+    providerId: 'studio',
     operation: 'image.generate',
     prompt: 'synthetic product fixture',
   });
@@ -206,7 +208,7 @@ describe('administrator task execution logs', () => {
       workspaceId: wid,
       jobId: job.id,
       itemId: job.items[0]!.id,
-      providerId: 'openai',
+      providerId: 'studio',
     });
     for (let i = 0; i < 35; i++)
       sink({ action: 'poll', status: 'running', requestId: `request-${i}` });

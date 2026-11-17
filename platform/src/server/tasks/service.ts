@@ -189,7 +189,7 @@ export function createTaskServices(db: DatabaseContext, core: CoreServices, conf
     )
       throw new AppError(400, 'PLAN_UNSUPPORTED', '设计方案与详情页策划使用平台文本模型');
     if (
-      i.providerId === 'openai' &&
+      i.providerId === 'studio' &&
       i.prompt.length + (i.referenceText?.length || 0) + (i.conversationContext?.length || 0) >
         30000
     )
@@ -294,7 +294,7 @@ export function createTaskServices(db: DatabaseContext, core: CoreServices, conf
       input.projectId &&
       !creativePrompt &&
       !input.options.detailPagePlan &&
-      input.providerId === 'openai' &&
+      input.providerId === 'studio' &&
       ['image.generate', 'text.assist'].includes(input.operation)
     ) {
       const messages = sql
@@ -320,7 +320,7 @@ export function createTaskServices(db: DatabaseContext, core: CoreServices, conf
       ];
     }
     if (
-      input.providerId === 'openai' &&
+      input.providerId === 'studio' &&
       ['image.generate', 'text.assist'].includes(input.operation)
     ) {
       const ids = [
@@ -386,7 +386,7 @@ export function createTaskServices(db: DatabaseContext, core: CoreServices, conf
       delete frozen.brandId;
     }
     if (
-      frozen.providerId === 'openai' &&
+      frozen.providerId === 'studio' &&
       frozen.operation !== 'product-replace' &&
       frozen.assetIds.length + frozen.referenceAssetIds.length > 16
     )
