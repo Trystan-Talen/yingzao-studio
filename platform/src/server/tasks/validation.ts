@@ -1,3 +1,4 @@
+import { isKnownSeedreamModel } from '../../contracts/model-connections';
 import { createHash } from 'node:crypto';
 import type { Actor } from '../../contracts/core';
 import { jobInputSchema, type JobInput } from '../../contracts/jobs';
@@ -237,6 +238,12 @@ export function validateInput(
     throw new AppError(400, 'INPUT_COUNT', '长图拼接至少需要两张图片');
   if (['image.generate', 'video.generate', 'text.assist'].includes(i.operation) && !i.prompt.trim())
     throw new AppError(400, 'PROMPT_REQUIRED', '请填写创作需求');
+  if (i.providerId === 'studio' && i.operation === 'image.generate') {
+    // Seedream edits accept at most four images; OpenAI-compatible edits accept sixteen.
+    const limit = isKnownSeedreamModel(o.model ?? '') ? 4 : 16;
+    if (i.assetIds.length + i.referenceAssetIds.length > limit)
+      throw new AppError(400, 'INPUT_COUNT', `当前图片模型最多接受${limit}张参考图`);
+  }
   if (i.operation === 'image-upscale') {
     for (const id of i.assetIds) {
       const source = core.assets.get(actor, wid, id);

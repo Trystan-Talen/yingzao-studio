@@ -608,6 +608,12 @@ export function createCreativeBriefServices(
       return input.replica
         ? Boolean(capability.replicaAvailable)
         : visual.length <= 4 && visual.every((item) => item.kind === 'image');
+    if (input.providerId === 'studio' && input.operation === 'image.generate') {
+      // Documents become planner sources, while only actual images reach the image model.
+      if (visual.some((item) => !['image', 'document'].includes(item.kind))) return false;
+      const limit = isKnownSeedreamModel(model.id) ? 4 : 16;
+      return visual.filter((item) => item.kind === 'image').length <= limit;
+    }
     return false;
   }
   async function prepare(actor: Actor, wid: string, raw: unknown): Promise<CreativePreparation> {

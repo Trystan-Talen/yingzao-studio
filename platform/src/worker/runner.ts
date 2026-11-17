@@ -817,7 +817,9 @@ export function createWorker(
             ? createStudioProvider(studioResources)
             : adapters[input.providerId];
       const secret = studioResources
-        ? (studioResources.text ?? studioResources.image)?.secret
+        ? ((studioResources.text ?? studioResources.image)?.secret ??
+          // Demo installs have no stored credentials; the labelled sample adapter needs none.
+          (config.demoMode ? 'demo' : undefined))
         : input.providerId === 'native'
           ? input.operation === 'video.generate'
             ? videoConnection?.secret

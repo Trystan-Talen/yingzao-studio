@@ -239,7 +239,7 @@ it('blocks unconfigured, unsupported models and illegal parameters before text c
     model: connection.model,
     enabled: false,
   });
-  await expect(prepare()).rejects.toThrow('启用');
+  await expect(prepare()).rejects.toThrow('平台图片模型暂未开放');
   expect(analyze).not.toHaveBeenCalled();
   expect(app.services.db.sqlite.prepare('SELECT COUNT(*) n FROM creative_briefs').get()).toEqual({
     n: 0,

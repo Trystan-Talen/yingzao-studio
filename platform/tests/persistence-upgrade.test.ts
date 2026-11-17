@@ -129,7 +129,7 @@ it('upgrades a populated 0039 backup with resource and execution-log tables whil
     const legacyBriefId = randomUUID();
     const input = jobInputSchema.parse({
       operation: 'image.generate',
-      providerId: 'openai',
+      providerId: 'studio',
       prompt: '合成蓝色图片',
       options: { assistantMode: 'ideas' },
     });

@@ -38,6 +38,8 @@ beforeEach(async () => {
     encryptionKey: 'test-encryption-key',
     isProduction: false,
     demoMode: false,
+    // Pin the shared provider cap this boundary was written for (production default is 8).
+    providerConcurrency: 4,
   };
   const credits = createCreditService(db);
   core = createCoreServices(db, config, {

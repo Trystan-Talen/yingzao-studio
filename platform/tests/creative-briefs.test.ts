@@ -929,7 +929,7 @@ it('audits raw brand and document sources without reintroducing corrected claims
     brandId: brand.id,
     assetIds: [document.id],
     referenceText: '资料旧宣称：食品级认证。',
-    options: { ...input().options, model: 'gpt-image-2' },
+    options: { ...input().options, model: 'doubao-seedream-5.0-lite' },
   });
   const prepared = await prepare(raw);
   const requestSources = analyze.mock.calls[0]![0].sourceTexts;
@@ -1404,7 +1404,10 @@ it('keeps an explicitly selected brand snapshot after its library record is remo
     referenceAssetIds: [asset.id],
   });
   const prepared = await prepare(
-    input({ brandId: brand.id, options: { ...input().options, model: 'gpt-image-2' } }),
+    input({
+      brandId: brand.id,
+      options: { ...input().options, model: 'doubao-seedream-5.0-lite' },
+    }),
   );
   app.services.core.references.removeBrand(actor, wid, brand.id);
   const quote = app.services.quote(actor, wid, prepared.input);
@@ -1428,7 +1431,7 @@ it.each(['product', 'memory', 'product-images'] as const)(
       ...(selection === 'product-images' ? { includeProductImages: true } : {}),
       options: {
         ...input().options,
-        model: 'gpt-image-2',
+        model: 'doubao-seedream-5.0-lite',
         designs: [
           {
             id: randomUUID(),
@@ -1463,7 +1466,7 @@ it.each([undefined, false] as const)(
       ...(useMemory === undefined ? {} : { useMemory, includeProductImages: false }),
       options: {
         ...input().options,
-        model: 'gpt-image-2',
+        model: 'doubao-seedream-5.0-lite',
         designs: [
           {
             id: randomUUID(),
