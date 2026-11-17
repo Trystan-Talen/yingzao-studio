@@ -77,24 +77,23 @@ test('explains the planning service input limit, preserves all text and accepts 
   await openExperience(page, studio);
   await openAssistant(page);
   const assistant = page.getByRole('dialog', { name: 'AI 创作助手', exact: true });
-  await assistant.getByRole('combobox', { name: '文案服务', exact: true }).selectOption('dify');
   const request = assistant.getByRole('textbox', { name: '你的需求', exact: true });
   const generate = assistant.getByRole('button', { name: '生成创作建议', exact: true });
-  const oversized = '试'.repeat(8001);
+  const oversized = '试'.repeat(12001);
   await request.fill(oversized);
   await expect(request).toHaveValue(oversized);
   expect(await request.getAttribute('maxlength')).toBeNull();
   await expect(request).toHaveAttribute('aria-invalid', 'true');
-  await expect(assistant.getByText('8001 / 8000 字符', { exact: true })).toBeVisible();
+  await expect(assistant.getByText('12001 / 12000 字符', { exact: true })).toBeVisible();
   await expect(assistant.getByRole('alert')).toContainText('已超出 1 个');
   await expect(assistant.getByRole('alert')).toContainText('现有内容已完整保留');
   await expect(generate).toBeDisabled();
   expect(studio.services.db.sqlite.prepare('SELECT count(*) n FROM jobs').get()).toEqual({ n: 0 });
-  const boundary = oversized.slice(0, 8000);
+  const boundary = oversized.slice(0, 12000);
   await request.fill(boundary);
   await expect(request).not.toHaveAttribute('aria-invalid', 'true');
   await expect(assistant.getByRole('alert')).toHaveCount(0);
-  await expect(assistant.getByText('8000 / 8000 字符', { exact: true })).toBeVisible();
+  await expect(assistant.getByText('12000 / 12000 字符', { exact: true })).toBeVisible();
   await expect(generate).toBeEnabled();
   await generate.click();
   const quote = page.getByRole('dialog', { name: '确认创作', exact: true });
@@ -110,7 +109,6 @@ test('explains the planning service input limit, preserves all text and accepts 
 });
 
 test.describe('native text planning capabilities', () => {
-  test.use({ experienceImageGateway: false });
   test('generates a design plan, applies an edited direction and preserves it without automatically generating an image', async ({
     page,
     studio,
@@ -175,16 +173,13 @@ test('creates an image from the home entry, preserves its task after refresh and
     .fill('植物精华主图，浅绿色背景，自然晨光。');
   await openAssistant(page);
   const assistant = page.getByRole('dialog', { name: 'AI 创作助手', exact: true });
-  await expect(assistant.getByText('完整设计方案暂不可用', { exact: false })).toBeVisible();
-  await expect(assistant.getByRole('button', { name: '完整设计方案', exact: true })).toBeDisabled();
+  // Both writer modes run on the platform text model.
+  await expect(assistant.getByRole('button', { name: '完整设计方案', exact: true })).toBeEnabled();
   await expect(assistant.getByRole('button', { name: '生成创作建议', exact: true })).toBeEnabled();
-  const textService = assistant.getByRole('combobox', { name: '文案服务', exact: true });
-  await textService.selectOption('dify');
-  await expect(textService).toHaveValue('dify');
   await assistant.getByRole('button', { name: '关闭', exact: true }).click();
   const settings = await openSettings(page);
   await expect(settings.getByRole('combobox', { name: '生成模型', exact: true })).toHaveValue(
-    'image.generate|openai|doubao-seedream-5.0-lite',
+    'image.generate|native|demo-image',
   );
   await settings.getByRole('button', { name: '完成', exact: true }).click();
   await composer.getByRole('button', { name: '生成图片', exact: true }).click();
@@ -250,7 +245,7 @@ test('creates a video, plays the saved media and restores the same output after 
   const settings = await openSettings(page);
   const models = settings.getByRole('combobox', { name: '生成模型', exact: true });
   const option = await models
-    .locator('option[value^="video.generate|seedance|"]')
+    .locator('option[value^="video.generate|native|"]')
     .first()
     .getAttribute('value');
   expect(option).toBeTruthy();

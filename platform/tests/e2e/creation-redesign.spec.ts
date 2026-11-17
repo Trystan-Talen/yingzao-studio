@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import type { Page } from '@playwright/test';
 import type { CapabilitiesDto, JobDto, QuoteDto } from '../../src/contracts/jobs';
+import { PLATFORMS } from '../../src/contracts/catalog';
 import { test, expect, type Studio } from './fixtures';
 import {
   creationRecords,
@@ -45,7 +46,7 @@ for (const path of ['/', '/workbench?kind=image']) {
     });
     const caps = await capabilities(page, studio, account.workspace.id);
     const rate = caps.operations.find(
-      (item) => item.id === 'image.generate' && item.providerId === 'openai',
+      (item) => item.id === 'image.generate' && item.providerId === 'native',
     )!;
     const estimate = composer.locator('.credit-estimate');
     await expect(estimate).toContainText(`预计 ${rate.priceCredits} 积分`);
@@ -61,7 +62,7 @@ for (const path of ['/', '/workbench?kind=image']) {
       await platform
         .locator('option')
         .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value)),
-    ).toEqual(['通用电商', 'Amazon', 'TikTok', '抖音', '小红书', '淘宝']);
+    ).toEqual(PLATFORMS);
     await platform.selectOption('TikTok');
     await prompt.fill('窗边青绿色香氛瓶，保留我的原话。');
     await composer.getByRole('button', { name: '更多创作设置', exact: true }).click();
@@ -93,37 +94,6 @@ for (const path of ['/', '/workbench?kind=image']) {
   });
 }
 
-test.describe('multi-image estimates', () => {
-  test.use({ experienceImageGateway: false });
-  test('uses the current server rate and selected image count without preparing a billable quote', async ({
-    page,
-    studio,
-  }) => {
-    const { account, composer, writes } = await openCreationRedesign(page, studio);
-    const caps = await capabilities(page, studio, account.workspace.id);
-    const rate = caps.operations.find(
-      (item) => item.id === 'image.generate' && item.providerId === 'openai',
-    )!;
-    await composer.getByRole('button', { name: '更多创作设置', exact: true }).click();
-    const settings = page.getByRole('dialog', { name: '创作设置', exact: true });
-    await settings
-      .getByRole('combobox', { name: '生成模型', exact: true })
-      .selectOption('image.generate|openai|gpt-image-2.5-flare');
-    const count = settings.getByRole('combobox', { name: '生成数量', exact: true });
-    await expect(count).toBeEnabled();
-    await count.selectOption('2');
-    await expect(composer.locator('.credit-estimate-value')).toHaveText(
-      `预计 ${rate.priceCredits * 2} 积分`,
-    );
-    await count.selectOption('1');
-    await expect(composer.locator('.credit-estimate-value')).toHaveText(
-      `预计 ${rate.priceCredits} 积分`,
-    );
-    expect(writes).toEqual([]);
-    expect(creationRecords(studio)).toMatchObject({ briefs: 0, quotes: 0, jobs: 0, reserved: 0 });
-  });
-});
-
 test('shows an unresolved capability as pending and an invalid rate as unknown, never as zero', async ({
   page,
   studio,
@@ -150,7 +120,7 @@ test('shows an unresolved capability as pending and an invalid rate as unknown, 
     const response = await route.fetch();
     const body = (await response.json()) as { data: CapabilitiesDto };
     for (const operation of body.data.operations)
-      if (operation.id === 'image.generate' && operation.providerId === 'openai')
+      if (operation.id === 'image.generate' && operation.providerId === 'native')
         operation.priceCredits = -1;
     await route.fulfill({ response, json: body });
   });
@@ -294,35 +264,37 @@ test('updates video seconds pricing and creates one playable saved vertical orig
   });
   const caps = await capabilities(page, studio, account.workspace.id);
   const rate = caps.operations.find(
-    (item) => item.id === 'video.generate' && item.providerId === 'seedance',
+    (item) => item.id === 'video.generate' && item.providerId === 'native',
   )!;
   expect(rate.unit).toBe('second');
   await composer.getByRole('button', { name: '更多创作设置', exact: true }).click();
   const settings = page.getByRole('dialog', { name: '创作设置', exact: true });
-  await settings
-    .getByRole('combobox', { name: '生成模型', exact: true })
-    .selectOption('video.generate|seedance|doubao-seedance-2.0');
+  const estimate = composer.locator('.credit-estimate-value');
+  const credits = async () =>
+    Number(/^预计 (\d+) 积分$/.exec((await estimate.textContent()) ?? '')?.[1]);
   const duration = settings.getByRole('combobox', { name: '时长', exact: true });
   await duration.selectOption('10');
-  await expect(composer.locator('.credit-estimate-value')).toHaveText(
-    `预计 ${rate.priceCredits * 10} 积分`,
-  );
+  await expect(estimate).toHaveText(/^预计 \d+ 积分$/);
+  const tenSeconds = await credits();
   await duration.selectOption('5');
   await settings.getByRole('combobox', { name: '比例', exact: true }).selectOption('9:16');
-  await expect(composer.locator('.credit-estimate-value')).toHaveText(
-    `预计 ${rate.priceCredits * 5} 积分`,
-  );
+  await expect(estimate).toHaveText(/^预计 \d+ 积分$/);
+  const fiveSeconds = await credits();
+  // Seconds are billed per second; any first-frame charge is the same for both durations.
+  expect(tenSeconds - fiveSeconds).toBe(rate.priceCredits * 5);
   expect(writes).toEqual([]);
   expect(creationRecords(studio)).toMatchObject({ briefs: 0, quotes: 0, jobs: 0, reserved: 0 });
   await settings.getByRole('button', { name: '完成', exact: true }).click();
   await prompt.fill('清晨窗边青绿色香氛瓶概念片，无人物文字，固定机位。');
+  const quoting = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === '/api/v1/quotes',
+  );
   await composer.getByRole('button', { name: '生成视频', exact: true }).click();
+  const quote = (await (await quoting).json()).data as QuoteDto;
   const dialog = page.getByRole('dialog', { name: '确认创作', exact: true });
   await expect(dialog.locator('.media-quote-specs')).toContainText('9:16');
   await expect(dialog.locator('.media-quote-specs')).toContainText('5 秒');
-  await expect(dialog.locator('.media-quote-price strong')).toHaveText(
-    String(rate.priceCredits * 5),
-  );
+  await expect(dialog.locator('.media-quote-price strong')).toHaveText(String(quote.maxCredits));
   const accepted = await confirm(page);
   const completed = await waitForCreationResult(page, studio, accepted.id, account.workspace.id);
   const asset = completed.outputAssets[0]!;

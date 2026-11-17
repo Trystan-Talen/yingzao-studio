@@ -288,7 +288,12 @@ export function validateInput(
     assets.some(
       (a) =>
         a.kind !== 'image' &&
-        !(i.providerId === 'studio' && i.operation === 'image.generate' && a.kind === 'document'),
+        // Documents are fact sources for platform creation; only images reach the image model.
+        !(
+          ['studio', 'native'].includes(i.providerId) &&
+          i.operation === 'image.generate' &&
+          a.kind === 'document'
+        ),
     )
   )
     throw new AppError(400, 'IMAGE_REQUIRED', '这个工具只支持图片素材');
@@ -296,7 +301,7 @@ export function validateInput(
     throw new AppError(400, 'REFERENCE_TYPE', 'AI帮写支持图片与已提取文字的文档');
   if (['image.generate', 'text.assist'].includes(i.operation))
     for (const asset of assets.filter((a) => a.kind === 'document')) {
-      if (i.providerId !== 'studio')
+      if (!['studio', 'native'].includes(i.providerId))
         throw new AppError(400, 'DOCUMENT_UNSUPPORTED', '当前仅平台文本创作与帮写支持文档事实引用');
       if (asset.extractionStatus !== 'ready')
         throw new AppError(

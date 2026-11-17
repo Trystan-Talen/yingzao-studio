@@ -299,9 +299,16 @@ export function createSettingsService(db: DatabaseContext, config: AppConfig) {
     configurationRevision: (wid, provider, operation) =>
       provider === 'native' ? connections.revision(wid, operation, 'direct') : '',
   });
+  /** The configured model slot, or its labelled stand-in on a demo installation. */
+  function effectiveRuntime(wid: string, kind: 'text' | 'image' | 'video') {
+    return (
+      connections.runtime(wid, kind) ?? (config.demoMode ? demoRuntimeConnection(kind) : undefined)
+    );
+  }
   return {
     secret,
     capabilities,
+    effectiveRuntime,
     validateCapability,
     modelCapabilities,
     connections,

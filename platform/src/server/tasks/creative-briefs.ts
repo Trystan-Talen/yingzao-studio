@@ -522,7 +522,7 @@ export function createCreativeBriefServices(
       if (originals.length !== 1) return false;
       const source = s.core.assets.get(actor, wid, originals[0]!.id);
       const mask = s.core.assets.get(actor, wid, input.maskAssetId);
-      const connection = s.settings.connections.runtime(wid, 'image')!;
+      const connection = s.settings.effectiveRuntime(wid, 'image')!;
       const size = nativeImageSpecification(input, connection.protocol);
       return (
         source.width === size.width &&
@@ -607,7 +607,8 @@ export function createCreativeBriefServices(
     if (input.providerId === 'native')
       return input.replica
         ? Boolean(capability.replicaAvailable)
-        : visual.length <= 4 && visual.every((item) => item.kind === 'image');
+        : visual.filter((item) => item.kind === 'image').length <= 4 &&
+            visual.every((item) => ['image', 'document'].includes(item.kind));
     if (input.providerId === 'studio' && input.operation === 'image.generate') {
       // Documents become planner sources, while only actual images reach the image model.
       if (visual.some((item) => !['image', 'document'].includes(item.kind))) return false;
@@ -800,12 +801,13 @@ export function createCreativeBriefServices(
     if (
       input.providerId === 'native' &&
       !input.replica &&
-      (materials.length > 4 || materials.some((material) => material.kind !== 'image'))
+      (materials.filter((material) => material.kind === 'image').length > 4 ||
+        materials.some((material) => !['image', 'document'].includes(material.kind)))
     )
       throw new AppError(
         400,
         'NATIVE_REFERENCE_UNSUPPORTED',
-        '原生创作最多接受四张图片参考，请移除不支持的素材。',
+        '平台创作最多接受四张参考图片（另可附文档资料），请移除不支持的素材。',
       );
     answers.forEach((answer, index) =>
       sources.push({ id: `answer:${index}`, text: answer.answer }),
@@ -870,7 +872,7 @@ export function createCreativeBriefServices(
               supportsMotionEndpoints:
                 !input.replica &&
                 supportsNativeMotionEndpoints(
-                  s.settings.connections.runtime(wid, 'video')?.model ?? '',
+                  s.settings.effectiveRuntime(wid, 'video')?.model ?? '',
                 ),
               ...(() => {
                 const size = expectedNativeVideoSize(input);
@@ -880,7 +882,7 @@ export function createCreativeBriefServices(
           : {}),
         ...(input.providerId === 'native' && mediaType === 'image'
           ? (() => {
-              const image = s.settings.connections.runtime(wid, 'image')!;
+              const image = s.settings.effectiveRuntime(wid, 'image')!;
               const size = nativeImageSpecification(input, image.protocol);
               return {
                 supportsBackgroundMask:

@@ -320,9 +320,12 @@ export function createTaskServices(db: DatabaseContext, core: CoreServices, conf
       ];
     }
     if (
-      input.providerId === 'studio' &&
-      ['image.generate', 'text.assist'].includes(input.operation)
+      (input.providerId === 'studio' &&
+        ['image.generate', 'text.assist'].includes(input.operation)) ||
+      (input.providerId === 'native' &&
+        ['image.generate', 'video.generate'].includes(input.operation))
     ) {
+      // Documents are planner evidence; the media model only ever receives images.
       const ids = [
         ...new Set([
           ...input.assetIds,

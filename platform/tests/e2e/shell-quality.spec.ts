@@ -154,6 +154,19 @@ test('a conditionally mounted creation assistant restores focus to the available
   page,
   studio,
 }) => {
+  // The writing assistant needs the platform text model (a fixture that is never called).
+  const platform = studio.services.db.sqlite
+    .prepare("SELECT id FROM workspaces WHERE kind='personal' ORDER BY created_at,id LIMIT 1")
+    .get() as { id: string };
+  studio.services.settings.connections.update(platform.id, {
+    kind: 'text',
+    protocol: 'openai-chat',
+    baseUrl: 'https://text-fixture.invalid/v1',
+    modelsUrl: '',
+    model: 'fixture-planner',
+    enabled: true,
+    secret: 'unused-isolated-text-key',
+  });
   await page.goto(`${studio.origin}/workbench`);
   await page.getByRole('button', { name: '更多创作设置', exact: true }).click();
   await page

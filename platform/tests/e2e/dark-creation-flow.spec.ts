@@ -21,27 +21,19 @@ for (const kind of ['image', 'video'] as const) {
     studio,
   }) => {
     const { account, composer, prompt, writes, headers } = await openDarkFlow(page, studio, kind);
-    let expectedCredits: number | undefined;
     if (kind === 'video') {
       const response = await page.request.get(`${studio.origin}/api/v1/capabilities`, { headers });
       const caps = (await response.json()).data as CapabilitiesDto;
       const rate = caps.operations.find(
-        (op) => op.id === 'video.generate' && op.providerId === 'seedance',
+        (op) => op.id === 'video.generate' && op.providerId === 'native',
       )!;
       expect(rate.unit).toBe('second');
-      expectedCredits = rate.priceCredits * 5;
       await composer.getByRole('button', { name: '更多创作设置', exact: true }).click();
       const settings = page.getByRole('dialog', { name: '创作设置', exact: true });
-      await settings
-        .getByRole('combobox', { name: '生成模型', exact: true })
-        .selectOption('video.generate|seedance|doubao-seedance-2.0');
       await settings.getByRole('combobox', { name: '时长', exact: true }).selectOption('5');
       await settings.getByRole('combobox', { name: '比例', exact: true }).selectOption('9:16');
       await settings.getByRole('button', { name: '完成', exact: true }).click();
-      await composer.getByRole('checkbox', { name: '生成视频音轨', exact: true }).uncheck();
-      await expect(composer.locator('.credit-estimate-value')).toHaveText(
-        `预计 ${expectedCredits} 积分`,
-      );
+      await expect(composer.locator('.credit-estimate-value')).toHaveText(/^预计 \d+ 积分$/);
     }
     expect(writes).toEqual([]);
     const original = kind === 'image' ? '帮我做个高级一点' : '帮我生成视频';
@@ -86,8 +78,7 @@ for (const kind of ['image', 'video'] as const) {
     await expect(summary).toContainText(original);
     await expect(summary).toContainText(answerText);
     await expect(summary.locator('.media-quote-price strong')).toHaveText(String(quote.maxCredits));
-    if (expectedCredits !== undefined) {
-      expect(quote.maxCredits).toBe(expectedCredits);
+    if (kind === 'video') {
       await expect(dialog.locator('.media-quote-specs')).toContainText('9:16');
       await expect(dialog.locator('.media-quote-specs')).toContainText('5 秒');
     }

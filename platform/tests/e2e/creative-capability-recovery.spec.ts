@@ -107,7 +107,7 @@ for (const { failureAt, confirmationDisabled } of [
     await page.route('**/api/v1/quotes', async (route) => {
       if (rejectOnce) {
         rejectOnce = false;
-        studio.services.settings.modelCapabilities.invalidate(account.workspace.id, 'seedance');
+        studio.services.settings.modelCapabilities.invalidate(account.workspace.id, 'native');
       }
       await route.continue();
     });
@@ -121,7 +121,7 @@ for (const { failureAt, confirmationDisabled } of [
     await generate.click();
     if (failureAt === 'submission') {
       await expect(confirmation).toBeVisible();
-      studio.services.settings.modelCapabilities.invalidate(account.workspace.id, 'seedance');
+      studio.services.settings.modelCapabilities.invalidate(account.workspace.id, 'native');
       await confirmation.getByRole('button', { name: '确认并提交', exact: true }).click();
     }
     const rejected = await failed;
@@ -223,7 +223,7 @@ test('a stale video tab cannot erase the newer draft when it only refreshes mode
   await page.goto(`${studio.origin}/workbench?kind=video`);
   const composer = page.locator('.composer');
   const settings = await openSettings(composer);
-  await expect(settings.locator('.model-capability-status summary')).toContainText('参数已补齐');
+  await expect(settings.locator('.model-capability-status summary')).toContainText('配置已就绪');
   await closeSettings(composer);
   const stale = await page.context().newPage();
   try {
@@ -231,7 +231,7 @@ test('a stale video tab cannot erase the newer draft when it only refreshes mode
     const oldComposer = stale.locator('.composer');
     const oldSettings = await openSettings(oldComposer);
     await expect(oldSettings.locator('.model-capability-status summary')).toContainText(
-      '参数已补齐',
+      '配置已就绪',
     );
     const original = '月球上的猫，五秒竖屏水彩动画，不加文字。整体干净清新。';
     const prompt = composer.getByRole('textbox', { name: '创作需求', exact: true });
@@ -256,13 +256,13 @@ test('a stale video tab cannot erase the newer draft when it only refreshes mode
     expect(settingsBounds!.x + settingsBounds!.width).toBeLessThanOrEqual(viewport.width);
     expect(settingsBounds!.y + settingsBounds!.height).toBeLessThanOrEqual(viewport.height);
     await oldStatus.locator('summary').click();
-    studio.services.settings.modelCapabilities.invalidate(account.workspace.id, 'seedance');
+    studio.services.settings.modelCapabilities.invalidate(account.workspace.id, 'native');
     const refreshed = stale.waitForResponse(
       (response) => new URL(response.url()).pathname === '/api/v1/capabilities/model',
     );
     await oldStatus.getByRole('button', { name: '刷新模型信息', exact: true }).click();
     expect((await refreshed).status()).toBe(200);
-    await expect(oldStatus.locator('summary')).toContainText('参数已补齐');
+    await expect(oldStatus.locator('summary')).toContainText('配置已就绪');
     const after = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), draftKey);
     await writeFile(
       join(studio.folder, 'stale-tab-draft.json'),

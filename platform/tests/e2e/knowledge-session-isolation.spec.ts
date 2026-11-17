@@ -12,8 +12,10 @@ test('never flashes the previous account private memory or products after an exp
   test.setTimeout(90_000);
   async function openProducts() {
     const navigation = page.getByRole('button', { name: '展开导航', exact: true });
+    // The product library sits in the navigation drawer (mobile) or the 更多 panel (desktop).
     if (await navigation.isVisible()) await navigation.click();
-    await page.getByRole('link', { name: '产品库', exact: true }).click();
+    else await page.getByRole('button', { name: '更多', exact: true }).click();
+    await page.getByRole('dialog').getByRole('link', { name: '产品库', exact: true }).click();
   }
   const owner = await studio.existingIdentitySession();
   const core = studio.services.core;

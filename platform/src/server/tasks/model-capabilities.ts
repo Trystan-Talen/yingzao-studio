@@ -195,10 +195,19 @@ export function createModelCapabilityService(config: AppConfig, dependencies: De
   }
   function validate(wid: string, input: JobInput) {
     if (!input.capabilityRevision) return; // Existing contract clients keep their original behavior.
+    // Server-built inputs (detail-page planning and screens) leave the model implicit; the
+    // client proved the capability of the operation's default model, so validate that one.
+    const modelId =
+      input.options.model ||
+      dependencies
+        .capabilities(wid)
+        .operations.find((o) => o.id === input.operation && o.providerId === input.providerId)
+        ?.models[0]?.id ||
+      '';
     const key = identity(wid, {
       providerId: input.providerId,
       operation: input.operation,
-      modelId: input.options.model || '',
+      modelId,
       inputMode: capabilityInputMode(input),
       refresh: 'false',
     }).key;

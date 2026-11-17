@@ -524,3 +524,36 @@ it('binds a documented 3K detail-page selection into every quoted screen and rej
   });
   expect(denied.statusCode).toBe(400);
 });
+
+it('accepts the planning and screen capability proofs the studio page obtains for the platform models', async () => {
+  const caps = instance.services.settings.capabilities(wid);
+  const text = caps.operations.find((o) => o.id === 'text.assist' && o.providerId === 'studio')!;
+  const image = caps.operations.find(
+    (o) => o.id === 'image.generate' && o.providerId === 'studio',
+  )!;
+  const planning = await instance.services.settings.modelCapabilities.query(wid, {
+    providerId: 'studio',
+    operation: 'text.assist',
+    modelId: text.models[0]!.id,
+    inputMode: 'text',
+    refresh: 'false',
+  });
+  const planned = await request('POST', '/api/v1/detail-pages/plan-quote', {
+    brief: '白色陶瓷杯，做完整详情页',
+    capabilityRevision: planning.revision,
+  });
+  expect(planned.statusCode, planned.body).toBe(200);
+  const screens = await instance.services.settings.modelCapabilities.query(wid, {
+    providerId: 'studio',
+    operation: 'image.generate',
+    modelId: image.models[0]!.id,
+    inputMode: 'image',
+    refresh: 'false',
+  });
+  const quoted = await request('POST', '/api/v1/detail-pages/quote', {
+    plan: plan(2),
+    referenceAssetIds: [referenceId],
+    capabilityRevision: screens.revision,
+  });
+  expect(quoted.statusCode, quoted.body).toBe(200);
+});

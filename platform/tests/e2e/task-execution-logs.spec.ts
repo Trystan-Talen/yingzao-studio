@@ -14,7 +14,6 @@ import { expectNoHorizontalOverflow } from './creation-redesign.helpers';
 
 test.use({
   experienceProviders: true,
-  experienceImageGateway: false,
   recoveryEnabled: false,
   smsEnabled: false,
 });
@@ -31,7 +30,7 @@ async function fixture(page: Page, studio: Studio) {
     preferences: { theme: 'dark', onboardingCompleted: true },
   });
   const input = jobInputSchema.parse({
-    providerId: 'openai',
+    providerId: 'studio',
     operation: 'image.generate',
     prompt: '隔离任务日志测试',
   });

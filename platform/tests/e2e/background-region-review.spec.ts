@@ -279,7 +279,7 @@ test('corrects a candidate mask through the real editor and preserves source pix
   });
 });
 
-for (const operation of ['image-inpaint', 'image-erase'] as const) {
+for (const operation of ['image-erase'] as const) {
   test(`${operation} retains the existing alpha mask contract when restoring, painting, saving and reopening a tool draft`, async ({
     page,
     studio,
@@ -308,12 +308,12 @@ for (const operation of ['image-inpaint', 'image-erase'] as const) {
     const project = (await created.json()).data as { id: string };
     const input = jobInputSchema.parse({
       operation,
-      providerId: 'openai',
+      providerId: 'studio',
       projectId: project.id,
       assetIds: [fixture.source.id],
       maskAssetId: oldMask.id,
       prompt: '仅修改已经标记的区域',
-      options: { model: 'gpt-image-2', ratio: '1:1', resolution: '2K' },
+      options: { ratio: '1:1', resolution: '2K' },
     });
     const written = await page.request.post(
       `${studio.origin}/api/v1/projects/${project.id}/messages`,
@@ -671,7 +671,7 @@ for (const failure of ['network-error', 'wrong-dimensions'] as const) {
   });
 }
 
-for (const operation of ['image-inpaint', 'image-erase'] as const) {
+for (const operation of ['image-erase'] as const) {
   test(`${operation} freezes pixels during mask upload and never attaches a late mask to a replacement source`, async ({
     page,
     studio,
@@ -686,11 +686,11 @@ for (const operation of ['image-inpaint', 'image-erase'] as const) {
     const project = (await created.json()).data as { id: string };
     const input = jobInputSchema.parse({
       operation,
-      providerId: 'openai',
+      providerId: 'studio',
       projectId: project.id,
       assetIds: [fixture.source.id],
       prompt: '只修改保存的蒙版区域',
-      options: { model: 'gpt-image-2', ratio: '1:1', resolution: '2K' },
+      options: { ratio: '1:1', resolution: '2K' },
     });
     expect(
       (

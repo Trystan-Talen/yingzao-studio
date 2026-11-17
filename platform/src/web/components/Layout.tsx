@@ -472,11 +472,8 @@ export function Layout() {
               </Link>
               {workspace?.isDemo && <p className="yz-panel-demo">{t('演示空间 · 测试数据')}</p>}
               {moreNavigation.map((group) => {
-                const items = group.items.filter(
-                  (item) =>
-                    panel !== 'more' || !studioNavigation.some((rail) => rail.to === item.to),
-                );
-                if (!items.length) return null;
+                // The drawer lists every secondary destination, including rail shortcuts.
+                const items = group.items;
                 return (
                   <section className="yz-panel-group" key={group.label} aria-label={t(group.label)}>
                     <h3>{t(group.label)}</h3>

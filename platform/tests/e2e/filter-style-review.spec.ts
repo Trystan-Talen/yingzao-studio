@@ -120,7 +120,7 @@ for (const theme of ['dark', 'light'] as const) {
     await expect(local).toBeFocused();
     await expect(page.locator('.tool-card')).toHaveCount(4);
     await expect(page.locator('.tool-card').filter({ hasText: '图片缩放' })).toBeVisible();
-    await expect(page.locator('.tool-card').filter({ hasText: '魔法消除' })).toHaveCount(0);
+    await expect(page.locator('.tool-card').filter({ hasText: '消除与局部重绘' })).toHaveCount(0);
     const tool = await filterStyle(local, theme);
     await page.screenshot({
       path: `${studio.folder}/tool-filter-${theme}.png`,
@@ -129,7 +129,7 @@ for (const theme of ['dark', 'light'] as const) {
     });
     await categories.getByRole('button', { name: '编辑', exact: true }).click();
     await expect(local).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.locator('.tool-card').filter({ hasText: '魔法消除' })).toBeVisible();
+    await expect(page.locator('.tool-card').filter({ hasText: '消除与局部重绘' })).toBeVisible();
     await expect(page.locator('.tool-card').filter({ hasText: '图片缩放' })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(
       true,

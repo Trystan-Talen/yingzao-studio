@@ -181,13 +181,12 @@ for (const variant of [
     await horizontalBounds(page, quick.locator('button, select, textarea'));
     for (const control of [
       quick.getByRole('textbox', { name: variant.brief, exact: true }),
-      quick.getByRole('combobox', { name: t('参考品牌', variant.locale), exact: true }),
-      quick.getByRole('combobox', { name: t('参考产品', variant.locale), exact: true }),
+      quick.getByRole('button', { name: t('关联配置', variant.locale), exact: true }),
       quick.getByRole('switch', { name: t('思考模式', variant.locale), exact: true }),
       quick.getByRole('button', { name: t('生成图片', variant.locale), exact: true }),
       quick.locator('.credit-estimate'),
     ]) {
-      // Brand/product and planning controls stay visible in the main form. On a
+      // Brand/product links (via 关联配置) and planning stay in the main form. On a
       // phone the form can exceed one viewport; every action must remain reachable.
       await control.scrollIntoViewIfNeeded();
       const box = (await control.boundingBox())!;

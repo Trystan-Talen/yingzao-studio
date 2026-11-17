@@ -469,6 +469,8 @@ test('debounces input, ignores late catalogs and isolates drafts when switching 
   await page.getByRole('button', { name: 'latest-preview', exact: true }).click();
   await page.getByRole('button', { name: /图片生成/ }).click();
   await expect(page.getByRole('button', { name: 'latest-preview', exact: true })).toHaveCount(0);
+  // No third-party default: each slot names its own service URL.
+  await page.getByLabel(/^服务地址/).fill('https://latest.example/v1');
   await page.getByLabel('API Key（接口密钥）', { exact: true }).fill('synthetic-image-key');
   await expect(page.getByRole('button', { name: 'image-preview', exact: true })).toBeVisible();
   await page.getByRole('button', { name: /文本规划/ }).click();
@@ -568,6 +570,7 @@ test('a failed background refresh retains other stage drafts and the successfull
   await page.getByRole('button', { name: /图片生成/ }).click();
   await page.getByLabel(/^模型标识/).fill('unsaved-image-draft');
   await page.getByRole('button', { name: /文本规划/ }).click();
+  await page.getByLabel(/^服务地址/).fill('https://fixture.example/v1');
   await page
     .getByLabel('API Key（接口密钥）', { exact: true })
     .fill('synthetic-background-save-key');
@@ -670,7 +673,9 @@ test('configuration discovers before selecting a model, persists encrypted keys 
     return studio.services.settings.connections.get(workspaceId, kind);
   };
   const secret = 'synthetic-model-secret-2026';
-  await expect(page.getByLabel(/^服务地址/)).toHaveValue('https://xingyunyinli.com/v1');
+  // No third-party relay is preset; the operator enters their own service URL.
+  await expect(page.getByLabel(/^服务地址/)).toHaveValue('');
+  await page.getByLabel(/^服务地址/).fill('https://fixture.example/v1');
   await page.getByLabel('API Key（接口密钥）', { exact: true }).fill(secret);
   await page.getByRole('button', { name: /图片生成/ }).click();
   await page.getByLabel(/^模型标识/).fill('draft-image-model');
@@ -736,6 +741,7 @@ test('directory failure preserves configuration, manual models work, and removin
   await page
     .getByRole('combobox', { name: '接口协议', exact: true })
     .selectOption('seedream-images');
+  await page.getByLabel(/^服务地址/).fill('https://fixture.example/v1');
   await page.getByLabel('API Key（接口密钥）', { exact: true }).fill('synthetic-image-secret-2026');
   await page.getByLabel(/^模型标识/).fill('sample-image-v1');
   await page.getByLabel('将此模型用于创作', { exact: true }).check();
@@ -760,7 +766,7 @@ test('directory failure preserves configuration, manual models work, and removin
     studio.services.settings.connections.runtime(account.workspace.id, 'image'),
   ).toBeUndefined();
   await page.getByRole('button', { name: /视频生成/ }).click();
-  await expect(page.getByLabel(/^模型目录地址/)).toHaveValue('https://xingyunyinli.com/v1/models');
+  await expect(page.getByLabel(/^模型目录地址/)).toHaveValue('');
   expect(studio.services.db.sqlite.prepare('SELECT count(*) n FROM jobs').get()).toEqual({ n: 0 });
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),

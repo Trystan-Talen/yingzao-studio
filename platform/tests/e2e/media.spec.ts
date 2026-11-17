@@ -121,10 +121,7 @@ test('reuses an inspiration with its actual reference image and restores the per
       .locator('img')
       .evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
   ).toBe(true);
-  await page.getByRole('button', { name: '更多创作设置', exact: true }).click();
-  const settings = page.getByRole('dialog', { name: '创作设置', exact: true });
-  await expect(settings.getByRole('combobox', { name: '比例', exact: true })).toHaveValue('2:3');
-  await settings.getByRole('button', { name: '完成', exact: true }).click();
+  // No platform model is configured here, so the ratio is checked on the persisted draft.
   const messages = await page.request.get(
     `${studio.origin}/api/v1/projects/${projectId}/messages?pageSize=100`,
     { headers },
@@ -154,10 +151,6 @@ test('reuses an inspiration with its actual reference image and restores the per
   await page.reload();
   await expect(page.getByRole('textbox', { name: '创作需求', exact: true })).toHaveValue(prompt);
   await expect(reference).toContainText(assetData.name);
-  await page.getByRole('button', { name: '更多创作设置', exact: true }).click();
-
-  await expect(settings.getByRole('combobox', { name: '比例', exact: true })).toHaveValue('2:3');
-  await settings.getByRole('button', { name: '完成', exact: true }).click();
   expect(studio.services.db.sqlite.prepare('SELECT count(*) n FROM projects').get()).toEqual({
     n: 1,
   });

@@ -6,6 +6,7 @@ import { creativeInputFingerprint } from '../../src/contracts/creative-fingerpri
 import { test, expect, type Studio } from './fixtures';
 import { confirmDarkFlow, openDarkFlow } from './dark-creation-flow.helpers';
 import { creationRecords, waitForCreationResult } from './creation-redesign.helpers';
+import { closeCreationContext, openCreationContext } from './composer-context';
 
 test.use({ experienceProviders: true, recoveryEnabled: false, smsEnabled: false });
 
@@ -24,9 +25,9 @@ async function openProductCreation(page: Page, studio: Studio, validUntil?: stri
     validUntil,
   });
   await page.reload();
-  await flow.composer
-    .getByRole('combobox', { name: '参考产品', exact: true })
-    .selectOption(product.id);
+  const context = await openCreationContext(flow.composer);
+  await context.getByRole('combobox', { name: '参考产品', exact: true }).selectOption(product.id);
+  await closeCreationContext(flow.composer);
   await flow.prompt.fill('按所选资料绘制一只白杯，纯白背景，不添加文字。');
   await flow.composer.getByRole('button', { name: '更多创作设置', exact: true }).click();
   const settings = page.getByRole('dialog', { name: '创作设置', exact: true });
@@ -139,9 +140,15 @@ test('refreshes an expired product cached in a continuously visible page after a
   await flow.composer.getByRole('button', { name: '更多创作设置', exact: true }).click();
   const settings = page.getByRole('dialog', { name: '创作设置', exact: true });
   await settings.getByRole('button', { name: '完成', exact: true }).click();
+  // The composer flags the stale link; the details live in the 关联配置 popover.
   await expect(
-    flow.composer.getByText('产品资料已过期，请更新资料或重新选择。', { exact: true }),
+    flow.composer.getByText('关联资料需要核对，请打开关联配置。', { exact: true }),
   ).toBeVisible();
+  const context = await openCreationContext(flow.composer);
+  await expect(
+    context.getByText('产品资料已过期，请更新资料或重新选择。', { exact: true }),
+  ).toBeVisible();
+  await closeCreationContext(flow.composer);
   studio.services.core.knowledge.updateProduct(
     flow.actor,
     flow.account.workspace.id,
@@ -200,8 +207,10 @@ test('explicitly refreshes updated library sources without changing the request 
     referenceAssetIds: [account.reference.id],
   });
   await page.reload();
-  await composer.getByRole('combobox', { name: '参考产品', exact: true }).selectOption(product.id);
-  await composer.getByRole('checkbox', { name: '带入产品参考图', exact: true }).check();
+  const context = await openCreationContext(composer);
+  await context.getByRole('combobox', { name: '参考产品', exact: true }).selectOption(product.id);
+  await context.getByRole('checkbox', { name: '带入产品参考图', exact: true }).check();
+  await closeCreationContext(composer);
   const original = '按照所选产品和品牌资料创作香氛主图，完整瓶身，纯白背景，不添加文字。';
   await prompt.fill(original);
   await composer.getByRole('button', { name: '更多创作设置', exact: true }).click();

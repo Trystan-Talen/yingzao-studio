@@ -26,7 +26,6 @@ async function harness(
   smsEnabled: boolean,
   productionMode: boolean,
   experienceProviders: boolean,
-  _experienceImageGateway: boolean,
 ) {
   const metadataRequests: string[] = [];
   let metadataTransform: ExperienceMetadataTransform | undefined;
@@ -292,7 +291,6 @@ type Fixtures = {
   smsEnabled: boolean;
   productionMode: boolean;
   experienceProviders: boolean;
-  experienceImageGateway: boolean;
   studio: Studio;
   networkIsolation: void;
   browserDiagnostics: void;
@@ -302,18 +300,8 @@ export const test = base.extend<Fixtures>({
   smsEnabled: [false, { option: true }],
   productionMode: [false, { option: true }],
   experienceProviders: [false, { option: true }],
-  experienceImageGateway: [true, { option: true }],
-  studio: async (
-    { recoveryEnabled, smsEnabled, productionMode, experienceProviders, experienceImageGateway },
-    use,
-  ) => {
-    const studio = await harness(
-      recoveryEnabled,
-      smsEnabled,
-      productionMode,
-      experienceProviders,
-      experienceImageGateway,
-    );
+  studio: async ({ recoveryEnabled, smsEnabled, productionMode, experienceProviders }, use) => {
+    const studio = await harness(recoveryEnabled, smsEnabled, productionMode, experienceProviders);
     try {
       await use(studio);
     } finally {

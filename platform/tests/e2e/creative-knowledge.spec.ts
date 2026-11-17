@@ -12,6 +12,7 @@ import {
   saveAndVerifyCreationOriginal,
   waitForCreationResult,
 } from './creation-redesign.helpers';
+import { closeCreationContext, openCreationContext } from './composer-context';
 
 test.use({ experienceProviders: true, recoveryEnabled: false, smsEnabled: false });
 
@@ -119,8 +120,10 @@ test('creates reusable memory and product, freezes reviewed sources and saves a 
   await composer
     .getByRole('textbox', { name: '创作需求' })
     .fill('青绿色香氛概念瓶，白色背景，完整瓶身，不添加文字。');
-  await composer.getByRole('combobox', { name: '参考产品', exact: true }).selectOption(product.id);
-  await composer.getByRole('checkbox', { name: '带入产品参考图', exact: true }).check();
+  const context = await openCreationContext(composer);
+  await context.getByRole('combobox', { name: '参考产品', exact: true }).selectOption(product.id);
+  await context.getByRole('checkbox', { name: '带入产品参考图', exact: true }).check();
+  await closeCreationContext(composer);
   await composer.getByRole('button', { name: '更多创作设置', exact: true }).click();
   const settings = page.getByRole('dialog', { name: '创作设置', exact: true });
   await settings.getByText('更多偏好', { exact: true }).click();

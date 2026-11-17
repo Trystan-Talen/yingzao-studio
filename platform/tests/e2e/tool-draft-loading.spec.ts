@@ -16,7 +16,7 @@ test('blocks tool draft writes until project messages recover and offers a safe 
     await (
       await page.request.post(`${studio.origin}/api/v1/projects`, {
         headers,
-        data: { name: '保留原工具草稿', kind: 'video' },
+        data: { name: '保留原工具草稿', kind: 'image' },
       })
     ).json()
   ).data;
@@ -29,20 +29,11 @@ test('blocks tool draft writes until project messages recover and offers a safe 
         content: '不要用空草稿覆盖我的动作需求',
         metadata: {
           draft: {
-            operation: 'video.motion-replica',
-            providerId: 'fal',
+            operation: 'image-cutout',
+            providerId: 'studio',
             prompt: '不要用空草稿覆盖我的动作需求',
             projectId: project.id,
-            options: {
-              model: 'kling-2.6-motion-standard',
-              mode: 'exact',
-              replacementType: 'model',
-              ratio: 'auto',
-              resolution: 'auto',
-              needText: false,
-              trimEnd: 8,
-              duration: 8,
-            },
+            options: { background: '#ffffff' },
           },
         },
       },
@@ -63,12 +54,12 @@ test('blocks tool draft writes until project messages recover and offers a safe 
     await route.fulfill({ response }).catch(() => undefined);
   });
   try {
-    await page.goto(`${studio.origin}/tools/video-replica?projectId=${project.id}`);
+    await page.goto(`${studio.origin}/tools/image-cutout?projectId=${project.id}`);
     await expect.poll(() => ready).toBe(true);
     await expect(page.getByRole('button', { name: '保存为项目', exact: true })).toBeDisabled();
     await expect(page.getByRole('button', { name: '开始处理', exact: true })).toBeDisabled();
     release();
-    await expect(page.getByLabel('创作说明', { exact: false })).toHaveValue(
+    await expect(page.getByLabel('补充说明', { exact: false })).toHaveValue(
       '不要用空草稿覆盖我的动作需求',
     );
     await expect(page.getByRole('button', { name: '保存为项目', exact: true })).toBeEnabled();
@@ -85,7 +76,7 @@ test('blocks tool draft writes until project messages recover and offers a safe 
   await expect(page.getByRole('button', { name: '保存为项目', exact: true })).toBeDisabled();
   await page.unroute(url);
   await page.getByRole('button', { name: '重试恢复项目草稿', exact: true }).click();
-  await expect(page.getByLabel('创作说明', { exact: false })).toHaveValue(
+  await expect(page.getByLabel('补充说明', { exact: false })).toHaveValue(
     '不要用空草稿覆盖我的动作需求',
   );
   await expect(page.getByRole('button', { name: '保存为项目', exact: true })).toBeEnabled();

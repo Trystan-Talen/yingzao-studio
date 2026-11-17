@@ -1,6 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import type { Page } from '@playwright/test';
@@ -23,101 +21,6 @@ async function register(page: Page, studio: Studio) {
     'x-workspace-id': (await response.json()).data.activeWorkspaceId as string,
   };
 }
-
-test('persists real background music and the generated audio choice across save, model changes and refresh', async ({
-  page,
-  studio,
-}) => {
-  const headers = await register(page, studio);
-  await page.goto(`${studio.origin}/workbench`);
-  const composer = page.locator('.composer');
-  const settings = page.getByRole('dialog', { name: '创作设置', exact: true });
-  await composer.getByRole('button', { name: '视频创作', exact: true }).click();
-  await composer.getByRole('button', { name: '更多创作设置', exact: true }).click();
-  await settings
-    .getByRole('combobox', { name: '生成模型', exact: true })
-    .selectOption('video.generate|fal|wan-2.6');
-  await settings.getByRole('button', { name: '完成', exact: true }).click();
-  const picker = composer
-    .locator('.asset-picker')
-    .filter({ has: page.getByText('背景音乐（可选）', { exact: true }) });
-  const file = join(studio.folder, 'background.wav');
-  await promisify(execFile)('ffmpeg', [
-    '-nostdin',
-    '-hide_banner',
-    '-loglevel',
-    'error',
-    '-f',
-    'lavfi',
-    '-i',
-    'sine=frequency=330:duration=5',
-    '-c:a',
-    'pcm_s16le',
-    '-y',
-    file,
-  ]);
-  await picker.locator('input[type=file]').setInputFiles(file);
-  await expect(picker.locator('.asset-chip')).toContainText('background.wav');
-  await composer
-    .getByRole('textbox', { name: '创作需求', exact: true })
-    .fill('保留独立背景音乐的本机浏览器验收');
-  await composer.getByRole('button', { name: '保存草稿', exact: true }).click();
-  await expect(page).toHaveURL(/\/workbench\/[0-9a-f-]{36}$/);
-  await page.reload();
-  await expect(picker.locator('.asset-chip')).toContainText('background.wav');
-  await composer.getByRole('button', { name: '更多创作设置', exact: true }).click();
-  await settings
-    .getByRole('combobox', { name: '生成模型', exact: true })
-    .selectOption('video.generate|fal|kling-o3-4k-reference');
-  await settings.getByRole('button', { name: '完成', exact: true }).click();
-  const sound = composer.getByRole('checkbox', { name: '生成视频音轨', exact: true });
-  await sound.check();
-  await expect(
-    composer.getByText('当前模型不支持背景音乐。原音频已保留，请移除音频或切换支持的模型后提交。', {
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expect(picker.locator('.asset-chip')).toContainText('background.wav');
-  await picker.getByRole('button', { name: '移除background.wav', exact: true }).click();
-  const saved = page.waitForResponse(
-    (response) =>
-      response.request().method() === 'POST' &&
-      /\/projects\/[0-9a-f-]+\/messages$/.test(new URL(response.url()).pathname),
-  );
-  await composer.getByRole('button', { name: '保存草稿', exact: true }).click();
-  expect((await saved).status()).toBe(200);
-  await page.reload();
-  await expect(sound).toBeChecked();
-  const projectId = new URL(page.url()).pathname.split('/').at(-1)!;
-  const response = await page.request.get(
-    `${studio.origin}/api/v1/projects/${projectId}/messages?pageSize=100`,
-    { headers },
-  );
-  expect(response.status()).toBe(200);
-  const drafts = (await response.json()).data.items
-    .map(
-      (entry: {
-        metadata?: {
-          draft?: { backgroundAudioAssetId?: string; options: { generateAudio?: boolean } };
-        };
-      }) => entry.metadata?.draft,
-    )
-    .filter(Boolean);
-  expect(
-    drafts.some((draft: { backgroundAudioAssetId?: string }) => !!draft.backgroundAudioAssetId),
-  ).toBe(true);
-  expect(
-    drafts.some(
-      (draft: { backgroundAudioAssetId?: string; options: { generateAudio?: boolean } }) =>
-        draft.options.generateAudio === true && !draft.backgroundAudioAssetId,
-    ),
-  ).toBe(true);
-  expect(studio.services.db.sqlite.prepare('SELECT count(*) n FROM jobs').get()).toEqual({ n: 0 });
-  await page.screenshot({
-    path: join(studio.folder, 'composer-audio-restored.png'),
-    fullPage: true,
-  });
-});
 
 test('returns an actual local output to the project composer without replacing the current prompt or submitting a second job', async ({
   page,

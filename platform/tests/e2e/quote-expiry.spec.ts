@@ -23,10 +23,10 @@ test('expires a historical retry quote without a model hook and requires a new q
   const headers = { origin: studio.origin, 'x-workspace-id': account.workspace.id };
   const input = jobInputSchema.parse({
     operation: 'image.generate',
-    providerId: 'openai',
+    providerId: 'studio',
     prompt: '模拟首次失败：报价过期后必须重新确认的商品主图。',
     options: {
-      model: 'doubao-seedream-5.0-lite',
+      model: 'demo-image',
       ratio: '1:1',
       resolution: '2K',
       format: 'png',

@@ -1,58 +1,11 @@
 import type { Actor } from '../../src/contracts/core';
 import { test, expect } from './fixtures';
-import { openDarkFlow } from './dark-creation-flow.helpers';
 import { expectNoHorizontalOverflow } from './creation-redesign.helpers';
 
 test.use({
   experienceProviders: true,
-  experienceImageGateway: false,
   recoveryEnabled: false,
   smsEnabled: false,
-});
-
-test('retains single-creation memory and product-image choices after refreshing a grouped draft', async ({
-  page,
-  studio,
-}) => {
-  const { account, composer, prompt } = await openDarkFlow(page, studio);
-  const actor: Actor = {
-    userId: account.user.id,
-    authType: 'session',
-    apiKeyId: null,
-    workspaceId: null,
-    scopes: [],
-  };
-  const product = studio.services.core.knowledge.createProduct(actor, account.workspace.id, {
-    name: '保留单张选择',
-    referenceAssetIds: [account.reference.id],
-  });
-  await page.reload();
-  await composer.getByRole('combobox', { name: '参考产品', exact: true }).selectOption(product.id);
-  await composer.getByRole('checkbox', { name: '带入产品参考图', exact: true }).check();
-  await prompt.fill('刷新后仍保留用户明确勾选，仅单张创作采用。');
-  const settings = page.getByRole('dialog', { name: '创作设置', exact: true });
-  const open = async () => {
-    await composer.getByRole('button', { name: '更多创作设置', exact: true }).click();
-    if (!(await settings.getByRole('checkbox', { name: '使用创作记忆', exact: true }).isVisible()))
-      await settings.getByText('更多偏好', { exact: true }).click();
-  };
-  await open();
-  await settings.getByRole('checkbox', { name: '使用创作记忆', exact: true }).check();
-  await settings
-    .getByRole('combobox', { name: '创作类型', exact: true })
-    .selectOption('main-secondary');
-  await settings.getByRole('button', { name: '完成', exact: true }).click();
-  await page.reload();
-  await open();
-  await expect(
-    settings.getByRole('checkbox', { name: '使用创作记忆', exact: true }),
-  ).not.toBeChecked();
-  await settings.getByRole('combobox', { name: '创作类型', exact: true }).selectOption('single');
-  await expect(settings.getByRole('checkbox', { name: '使用创作记忆', exact: true })).toBeChecked();
-  await settings.getByRole('button', { name: '完成', exact: true }).click();
-  await expect(
-    composer.getByRole('checkbox', { name: '带入产品参考图', exact: true }),
-  ).toBeChecked();
 });
 
 for (const kind of ['memory', 'product'] as const) {

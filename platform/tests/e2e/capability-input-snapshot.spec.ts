@@ -9,15 +9,16 @@ import {
 } from '../../src/contracts/creative-intent';
 import type { JobDto, JobInput } from '../../src/contracts/jobs';
 import { test, expect } from './fixtures';
+import { closeCreationContext, openCreationContext } from './composer-context';
 
 test.use({
   experienceProviders: true,
-  experienceImageGateway: false,
   recoveryEnabled: false,
   smsEnabled: false,
 });
 
-for (const scenario of ['brand', 'document', 'design-module'] as const) {
+// Grouped design modules are not offered by the platform image model.
+for (const scenario of ['brand', 'document'] as const) {
   test(`quotes and generates ${scenario} references with a valid capability proof after the server freezes the task input`, async ({
     page,
     studio,
@@ -49,16 +50,15 @@ for (const scenario of ['brand', 'document', 'design-module'] as const) {
     }
     await page.goto(studio.origin);
     const composer = page.locator('.composer[data-presentation="quick"]');
-    const settings = page.getByRole('dialog', { name: '创作设置', exact: true });
     await composer
       .getByRole('textbox', { name: '创作需求', exact: true })
       .fill(`本机验证 ${scenario} 引用与有效能力版本，不调用真实模型。`);
     let referenceId = account.reference.id;
     const documentText = '产品：植物精华。容量：30毫升。卖点：轻盈质地和透明玻璃瓶。';
     if (scenario === 'brand') {
-      await composer
-        .getByRole('combobox', { name: '参考品牌', exact: true })
-        .selectOption(brandId!);
+      const context = await openCreationContext(composer);
+      await context.getByRole('combobox', { name: '参考品牌', exact: true }).selectOption(brandId!);
+      await closeCreationContext(composer);
     } else if (scenario === 'document') {
       await composer.getByRole('button', { name: '添加素材', exact: true }).click();
       const picker = page.getByRole('dialog', { name: '参考图片、视频或文档', exact: true });
@@ -92,31 +92,6 @@ for (const scenario of ['brand', 'document', 'design-module'] as const) {
           return (await extracted.json()).data.extractionStatus;
         })
         .toBe('ready');
-    } else {
-      await composer.getByRole('button', { name: '更多创作设置', exact: true }).click();
-      await settings
-        .getByRole('combobox', { name: '创作类型', exact: true })
-        .selectOption('marketing');
-      await settings.getByRole('button', { name: '完成', exact: true }).click();
-      const planner = composer.locator('details.composer-materials');
-      await planner.locator('summary').click();
-      const modules = planner.locator('.design-module');
-      await expect(modules).toHaveCount(3);
-      const source = await sharp({
-        create: { width: 400, height: 400, channels: 3, background: '#427b61' },
-      })
-        .png()
-        .toBuffer();
-      await modules
-        .first()
-        .locator('input[type=file]')
-        .first()
-        .setInputFiles({ name: 'proof-module.png', mimeType: 'image/png', buffer: source });
-      await expect(modules.first().locator('.asset-chip')).toContainText('proof-module.png');
-      const assets = await page.request.get(`${studio.origin}/api/v1/assets?q=proof-module`, {
-        headers,
-      });
-      referenceId = (await assets.json()).data.items[0].id;
     }
     await composer.getByRole('button', { name: '生成图片', exact: true }).click();
     const quote = page.getByRole('dialog', { name: '确认创作', exact: true });
@@ -179,12 +154,6 @@ for (const scenario of ['brand', 'document', 'design-module'] as const) {
       expect(frozen[0]!.referenceText).toBeUndefined();
       expect(frozen[0]!.creativeBriefId).toBeUndefined();
       documentAudit = { request, compiledPrompt: prepared.compiled_prompt };
-    } else {
-      expect(job.input.assetIds).toEqual([]);
-      expect(job.input.options.designs?.[0]?.assetIds).toContain(referenceId);
-      expect(frozen).toHaveLength(3);
-      expect(frozen[0]!.assetIds).toContain(referenceId);
-      expect(frozen.slice(1).every((input) => input.assetIds.length === 0)).toBe(true);
     }
     let completed: JobDto;
     await expect

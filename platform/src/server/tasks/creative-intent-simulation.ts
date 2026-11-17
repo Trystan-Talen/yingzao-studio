@@ -29,6 +29,19 @@ export function simulateCreativeIntent(request: CreativeIntentRequest): Creative
     `【本机模拟】原话：${excerpt(request.rawPrompt)}`,
     ...request.answers.map((answer, index) => `补充${index + 1}：${excerpt(answer.answer)}`),
   ].join('\n');
+  const prompt = missing
+    ? ''
+    : [request.rawPrompt, ...request.answers.map((a) => a.answer)].join('\n').slice(0, 5000);
+  // Platform video creation needs a first-frame and motion plan; the fixture supplies a
+  // generated first frame so demo quotes follow the same path as the real planner.
+  const generationPlan =
+    !missing && request.context.mediaType === 'video'
+      ? {
+          imagePrompt: `【本机模拟首帧】${prompt}`.slice(0, 5000),
+          videoPrompt: `【本机模拟运动】${prompt}`.slice(0, 5000),
+          firstFrame: { mode: 'generate' as const },
+        }
+      : undefined;
   return {
     type: 'intent-plan',
     version: 1,
@@ -59,9 +72,8 @@ export function simulateCreativeIntent(request: CreativeIntentRequest): Creative
           },
         ]
       : [],
-    prompt: missing
-      ? ''
-      : [request.rawPrompt, ...request.answers.map((a) => a.answer)].join('\n').slice(0, 5000),
+    prompt,
+    ...(generationPlan ? { generationPlan } : {}),
     reviewChecklist: ['检查画面主体与需求一致', '检查画面清晰且没有意外裁切'],
   };
 }

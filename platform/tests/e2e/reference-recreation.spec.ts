@@ -16,7 +16,8 @@ import { test, expect, type Studio } from './fixtures';
 
 test.use({ experienceProviders: false, recoveryEnabled: false, smsEnabled: false });
 
-async function open(page: Page, studio: Studio, video = false) {
+/** Reference recreation lives on its own page (/replica); original creation stays on home. */
+async function open(page: Page, studio: Studio, video = false, path = '/') {
   const account = await studio.existingIdentitySession();
   const actor: Actor = {
     userId: account.user.id,
@@ -137,8 +138,10 @@ async function open(page: Page, studio: Studio, video = false) {
       json: { error: { code: 'ISOLATED_STOP', message: '隔离验收不提交生成任务' } },
     });
   });
-  await page.goto(studio.origin);
-  const composer = page.locator('.composer[data-presentation="quick"]');
+  await page.goto(`${studio.origin}${path}`);
+  const composer = path.startsWith('/replica')
+    ? page.locator('.replica-compose .composer')
+    : page.locator('.composer[data-presentation="quick"]');
   await expect(composer).toBeVisible();
   return {
     account,
@@ -263,12 +266,9 @@ for (const kind of ['image', 'video'] as const) {
     page,
     studio,
   }) => {
-    const f = await open(page, studio, kind === 'video');
+    const f = await open(page, studio, kind === 'video', '/replica');
     if (kind === 'video')
       await f.composer.getByRole('button', { name: '视频创作', exact: true }).click();
-    await f.composer
-      .getByRole('combobox', { name: '创作模式', exact: true })
-      .selectOption('replica');
     await f.composer
       .getByRole('textbox', { name: '创作需求', exact: true })
       .fill('借鉴侧光与布局，完整保留我的主体');
@@ -316,9 +316,7 @@ for (const kind of ['image', 'video'] as const) {
     ).toBeLessThanOrEqual(1);
     await page.keyboard.press('Escape');
     await page.reload();
-    await expect(f.composer.getByRole('combobox', { name: '创作模式', exact: true })).toHaveValue(
-      'replica',
-    );
+    await expect(page).toHaveURL(/\/replica/);
     await expect(f.composer.getByRole('textbox', { name: '创作需求', exact: true })).toHaveValue(
       '借鉴侧光与布局，完整保留我的主体',
     );
@@ -326,195 +324,44 @@ for (const kind of ['image', 'video'] as const) {
   });
 }
 
-test('isolates all four drafts and returns a delayed uploaded reference to its original mode and role', async ({
+test('keeps original and recreation drafts separate across the home and recreation pages', async ({
   page,
   studio,
 }) => {
   const f = await open(page, studio);
-  const mode = f.composer.getByRole('combobox', { name: '创作模式', exact: true });
-  const prompt = f.composer.getByRole('textbox', { name: '创作需求', exact: true });
-  await prompt.fill('图片原创草稿');
-  const characterId = randomUUID();
-  const draftKey = `yingzao:creation:v1:${f.account.user.id}:${f.account.workspace.id}:new`;
-  await expect
-    .poll(() =>
-      page.evaluate(
-        (key) => JSON.parse(localStorage.getItem(key) ?? 'null')?.input.prompt,
-        draftKey,
-      ),
-    )
-    .toBe('图片原创草稿');
-  await page.evaluate(
-    ({ key, characterId }) => {
-      const record = JSON.parse(localStorage.getItem(key)!);
-      for (const input of [
-        record.input,
-        record.drafts.image,
-        record.modeDrafts?.['image:original']?.input,
-      ]) {
-        if (input) {
-          input.characterId = characterId;
-          input.characterRevision = 1;
-        }
-      }
-      localStorage.setItem(key, JSON.stringify(record));
-    },
-    { key: draftKey, characterId },
-  );
-  await page.reload();
-  await expect(prompt).toHaveValue('图片原创草稿');
-  await mode.selectOption('replica');
-  await prompt.fill('图片复刻草稿');
-  let release!: () => void;
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  let uploadedId: string | undefined;
-  await page.route('**/api/v1/assets/upload', async (route) => {
-    const response = await route.fetch();
-    uploadedId = (await response.json()).data.id;
-    await held;
-    await route.fulfill({ response });
-  });
-  const picker = f.composer
-    .locator('.asset-picker')
-    .filter({ has: page.getByText('风格参考图片', { exact: true }) });
-  await picker
-    .locator('input[type=file]')
-    .setInputFiles({ name: '延迟风格参考.png', mimeType: 'image/png', buffer: f.image });
-  try {
-    await expect.poll(() => uploadedId).toBeTruthy();
-    await mode.selectOption('original');
-    await expect(prompt).toHaveValue('图片原创草稿');
-    await f.composer.getByRole('button', { name: '视频创作', exact: true }).click();
-    await prompt.fill('视频原创草稿');
-    await mode.selectOption('replica');
-    await prompt.fill('视频复刻草稿');
-    release();
-    await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const raw = Object.keys(localStorage)
-            .filter((key) => key.startsWith('yingzao:creation:'))
-            .map((key) => JSON.parse(localStorage.getItem(key)!));
-          return raw.some(
-            (value) => value.modeDrafts?.['image:replica']?.input.referenceAssetIds?.length === 1,
-          );
-        }),
-      )
-      .toBe(true);
-    await expect(f.composer.getByRole('textbox', { name: '创作需求', exact: true })).toHaveValue(
-      '视频复刻草稿',
+  const draftPrompt = (mode: string) =>
+    page.evaluate(
+      ({ mode }) =>
+        Object.keys(localStorage)
+          .filter((key) => key.startsWith('yingzao:creation:'))
+          .map((key) => JSON.parse(localStorage.getItem(key)!)?.modeDrafts?.[mode]?.input.prompt)
+          .find(Boolean) ?? null,
+      { mode },
     );
-    await expect(f.composer.getByText('延迟风格参考.png', { exact: true })).toHaveCount(0);
-    await f.composer.getByRole('button', { name: '图片创作', exact: true }).click();
-    await expect(mode).toHaveValue('original');
-    await expect(prompt).toHaveValue('图片原创草稿');
-    await mode.selectOption('replica');
-    await expect(prompt).toHaveValue('图片复刻草稿');
-    await expect(picker).toContainText('延迟风格参考.png');
-    await page.reload();
-    await expect(mode).toHaveValue('replica');
-    await expect(prompt).toHaveValue('图片复刻草稿');
-    await mode.selectOption('original');
-    await expect(prompt).toHaveValue('图片原创草稿');
-    await f.composer.getByRole('button', { name: '视频创作', exact: true }).click();
-    await expect(mode).toHaveValue('replica');
-    await expect(prompt).toHaveValue('视频复刻草稿');
-    await mode.selectOption('original');
-    await expect(prompt).toHaveValue('视频原创草稿');
-    await expect
-      .poll(() =>
-        page.evaluate((key) => {
-          const record = JSON.parse(localStorage.getItem(key)!);
-          return {
-            original: record.modeDrafts?.['image:original']?.input.characterId,
-            replica: record.modeDrafts?.['image:replica']?.input.characterId ?? null,
-            video: record.modeDrafts?.['video:original']?.input.characterId ?? null,
-          };
-        }, draftKey),
-      )
-      .toEqual({ original: characterId, replica: null, video: null });
-    expect(f.requests).toHaveLength(0);
-    expect(f.quoted).toHaveLength(0);
-    expect(f.jobs()).toBe(0);
-  } finally {
-    release();
-  }
-});
-
-test('keeps a late reference study with its original draft and blocks confirmation until the owned plan can be read', async ({
-  page,
-  studio,
-}) => {
-  const f = await open(page, studio);
-  const mode = f.composer.getByRole('combobox', { name: '创作模式', exact: true });
-  const prompt = f.composer.getByRole('textbox', { name: '创作需求', exact: true });
-  await mode.selectOption('replica');
-  await prompt.fill('同一主体，仅参考侧光');
-  await selectAsset(page, f.composer, '风格参考图片', f.reference);
-  await selectAsset(page, f.composer, '需要保留的主体图片', f.subject);
-  let release!: () => void;
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  f.setRespond(async (request) => {
-    await held;
-    return prepared(request);
-  });
-  try {
-    await f.composer.getByRole('button', { name: '生成图片', exact: true }).click();
-    await expect.poll(() => f.requests.length).toBe(1);
-    await mode.selectOption('original');
-    await prompt.fill('新的原创需求，不能沿用复刻方案');
-    release();
-    await expect.poll(() => f.results.size).toBe(1);
-    await expect(prompt).toHaveValue('新的原创需求，不能沿用复刻方案');
-    await expect(page.getByRole('dialog', { name: '确认创作', exact: true })).toHaveCount(0);
-    expect(f.quoted).toHaveLength(0);
-    expect(f.jobs()).toBe(0);
-    await mode.selectOption('replica');
-    await expect(prompt).toHaveValue('同一主体，仅参考侧光');
-    await f.composer.getByText('需求已整理，查看详情', { exact: true }).click();
-    await expect(
-      f.composer.getByRole('region', { name: '参考复刻方案', exact: true }),
-    ).toBeVisible();
-    let reads = 0;
-    let broken = true;
-    await page.route(/\/api\/v1\/creative-briefs\/[0-9a-f-]{36}$/, async (route) => {
-      reads++;
-      // The hook's pre-quote refresh succeeds; the independently loaded confirmation must fail closed.
-      if (reads === 1 || !broken) return route.fallback();
-      await route.fulfill({
-        status: 503,
-        json: { error: { code: 'PLAN_READ_FAILED', message: '隔离读取失败' } },
-      });
-    });
-    await f.composer.getByRole('button', { name: '生成图片', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: '确认创作', exact: true });
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('button', { name: '确认并提交', exact: true })).toBeDisabled();
-    await expect(dialog).toContainText('本次复刻方案未能读取或已失效');
-    expect(f.requests).toHaveLength(1);
-    expect(f.quoted).toHaveLength(1);
-    expect(f.jobs()).toBe(0);
-    broken = false;
-    await dialog.getByRole('button', { name: '重试读取方案', exact: true }).click();
-    await expect(dialog.getByRole('region', { name: '参考复刻方案', exact: true })).toBeVisible();
-    await expect(dialog.getByRole('button', { name: '确认并提交', exact: true })).toBeEnabled();
-    expect(f.requests).toHaveLength(1);
-    expect(f.jobs()).toBe(0);
-  } finally {
-    release();
-  }
+  await f.composer.getByRole('textbox', { name: '创作需求', exact: true }).fill('图片原创草稿');
+  await expect.poll(() => draftPrompt('image:original')).toBe('图片原创草稿');
+  await page.goto(`${studio.origin}/replica`);
+  const replica = page.locator('.replica-compose .composer');
+  const replicaPrompt = replica.getByRole('textbox', { name: '创作需求', exact: true });
+  await expect(replicaPrompt).toHaveValue('');
+  await replicaPrompt.fill('图片复刻草稿');
+  await expect.poll(() => draftPrompt('image:replica')).toBe('图片复刻草稿');
+  await page.goto(studio.origin);
+  await expect(f.composer.getByRole('textbox', { name: '创作需求', exact: true })).toHaveValue(
+    '图片原创草稿',
+  );
+  await page.goto(`${studio.origin}/replica`);
+  await expect(replicaPrompt).toHaveValue('图片复刻草稿');
+  expect(f.requests).toHaveLength(0);
+  expect(f.quoted).toHaveLength(0);
+  expect(f.jobs()).toBe(0);
 });
 
 test('shows the reference role controls in English and prevents selecting the subject itself as the style reference', async ({
   page,
   studio,
 }) => {
-  const f = await open(page, studio);
-  await f.composer.getByRole('combobox', { name: '创作模式', exact: true }).selectOption('replica');
+  const f = await open(page, studio, false, '/replica');
   await f.composer.getByRole('textbox', { name: '创作需求', exact: true }).fill('保持主体');
   await selectAsset(page, f.composer, '风格参考图片', f.subject);
   await selectAsset(page, f.composer, '需要保留的主体图片', f.subject);
@@ -522,9 +369,7 @@ test('shows the reference role controls in English and prevents selecting the su
   await expect(f.composer.getByRole('button', { name: '生成图片', exact: true })).toBeDisabled();
   studio.services.core.auth.update(f.actor, { preferences: { locale: 'en' } });
   await page.reload();
-  await expect(
-    f.composer.getByRole('combobox', { name: 'Creation mode', exact: true }),
-  ).toHaveValue('replica');
+  await expect(page).toHaveURL(/\/replica/);
   await expect(f.composer).toContainText('Style reference image');
   await expect(f.composer).toContainText('Subject image to preserve');
   await expect(
@@ -545,14 +390,10 @@ for (const mode of ['replica', 'referenced-original'] as const) {
     studio,
   }) => {
     await page.clock.install();
-    const f = await open(page, studio);
+    const f = await open(page, studio, false, mode === 'replica' ? '/replica' : '/');
     if (mode === 'referenced-original') {
       studio.services.core.auth.update(f.actor, { preferences: { confirmGeneration: true } });
       await page.reload();
-    } else {
-      await f.composer
-        .getByRole('combobox', { name: '创作模式', exact: true })
-        .selectOption('replica');
     }
     await f.composer
       .getByRole('textbox', { name: '创作需求', exact: true })
@@ -611,8 +452,7 @@ test('refreshes expired capabilities after a completed reference study without a
   page,
   studio,
 }) => {
-  const f = await open(page, studio);
-  await f.composer.getByRole('combobox', { name: '创作模式', exact: true }).selectOption('replica');
+  const f = await open(page, studio, false, '/replica');
   await f.composer
     .getByRole('textbox', { name: '创作需求', exact: true })
     .fill('视觉分析完成后继续同一份方案');

@@ -61,6 +61,12 @@ test('hides unavailable external identity methods without fake codes or QR image
   page,
   studio,
 }) => {
+  // An installed instance (operator already created) shows the sign-in form.
+  await studio.services.core.auth.register({
+    email: 'identity-operator@example.test',
+    password: 'IdentityOperator2026!',
+    displayName: '运营者',
+  });
   await page.goto(studio.origin);
   await expect(page.getByRole('button', { name: '登录工作空间' })).toBeVisible();
   await expect(page.getByRole('button', { name: '手机验证码登录', exact: true })).toHaveCount(0);

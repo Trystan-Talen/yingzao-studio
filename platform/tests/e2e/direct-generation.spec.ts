@@ -8,6 +8,7 @@ import {
   saveAndVerifyCreationOriginal,
   waitForCreationResult,
 } from './creation-redesign.helpers';
+import { closeCreationContext, openCreationContext } from './composer-context';
 
 test.use({ experienceProviders: true, recoveryEnabled: false, smsEnabled: false });
 
@@ -36,14 +37,14 @@ test('selects visible brand and product, freezes direct-generation sources and s
     referenceAssetIds: [account.reference.id],
   });
   await page.reload();
-  const context = composer.getByRole('region', { name: '关联品牌与产品', exact: true });
-  await expect(context).toBeVisible();
-  await expect(context.getByRole('combobox', { name: '参考品牌', exact: true })).toBeVisible();
+  const context = await openCreationContext(composer);
+  await expect(context.getByRole('region', { name: '关联品牌与产品', exact: true })).toBeVisible();
   await context.getByRole('combobox', { name: '参考品牌', exact: true }).selectOption(brand.id);
   await context.getByRole('combobox', { name: '参考产品', exact: true }).selectOption(product.id);
   await expect(context).toContainText('产品所属品牌：直接生成测试品牌');
   await context.getByRole('checkbox', { name: '带入产品参考图', exact: true }).check();
-  await context.getByRole('switch', { name: '思考模式', exact: true }).uncheck();
+  await closeCreationContext(composer);
+  await composer.getByRole('switch', { name: '思考模式', exact: true }).uncheck();
   const original = '青绿色香氛瓶，完整瓶身，白色背景，不添加文字。';
   await prompt.fill(original);
   await expectNoHorizontalOverflow(page);
@@ -135,19 +136,23 @@ test('keeps separate mode drafts and never reuses an assisted preparation after 
   expect(studio.services.db.sqlite.prepare('SELECT count(*) n FROM jobs').get()).toEqual({ n: 0 });
 });
 
-test('keeps direct mode when entering reference recreation and blocks unsupported planning without silently enabling it', async ({
+test('reference recreation requires thinking mode and never enables it silently', async ({
   page,
   studio,
 }) => {
   const { composer } = await openDarkFlow(page, studio);
   await composer.getByRole('switch', { name: '思考模式', exact: true }).uncheck();
-  await composer.getByRole('combobox', { name: '创作模式', exact: true }).selectOption('replica');
-  await expect(composer.getByRole('switch', { name: '思考模式', exact: true })).not.toBeChecked();
-  await expect(composer).toContainText('参考复刻与分组物料需要思考模式，请开启后继续。');
-  await expect(composer.getByRole('button', { name: '生成图片', exact: true })).toBeDisabled();
-  await composer.getByRole('switch', { name: '思考模式', exact: true }).check();
-  await expect(composer).not.toContainText('参考复刻与分组物料需要思考模式，请开启后继续。');
-  await composer.getByRole('combobox', { name: '创作模式', exact: true }).selectOption('original');
+  await page.goto(`${studio.origin}/replica`);
+  const replica = page.locator('.replica-compose .composer');
+  const thinking = replica.getByRole('switch', { name: '思考模式', exact: true });
+  await expect(replica).toBeVisible();
+  if (await thinking.isChecked()) await thinking.uncheck();
+  await expect(thinking).not.toBeChecked();
+  await expect(replica).toContainText('参考复刻与分组物料需要思考模式，请开启后继续。');
+  await expect(replica.getByRole('button', { name: '生成图片', exact: true })).toBeDisabled();
+  await thinking.check();
+  await expect(replica).not.toContainText('参考复刻与分组物料需要思考模式，请开启后继续。');
+  await page.goto(`${studio.origin}/workbench?kind=image`);
   await expect(composer.getByRole('switch', { name: '思考模式', exact: true })).not.toBeChecked();
   for (const table of ['creative_briefs', 'quotes', 'jobs'])
     expect(studio.services.db.sqlite.prepare(`SELECT COUNT(*) n FROM ${table}`).get()).toEqual({

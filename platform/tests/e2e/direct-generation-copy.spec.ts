@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures';
 import { openDarkFlow } from './dark-creation-flow.helpers';
+import { openCreationContext } from './composer-context';
 
 test.use({ experienceProviders: true, recoveryEnabled: false, smsEnabled: false });
 
@@ -23,13 +24,14 @@ test('labels the implicit product brand accurately without creating a generation
     brandId: brand.id,
   });
   await page.reload();
-  const brandSelection = composer.getByRole('combobox', { name: '参考品牌', exact: true });
+  const context = await openCreationContext(composer);
+  const brandSelection = context.getByRole('combobox', { name: '参考品牌', exact: true });
   await expect(brandSelection.locator('option[value=""]')).toHaveText('不使用品牌');
-  await composer.getByRole('combobox', { name: '参考产品', exact: true }).selectOption(product.id);
+  await context.getByRole('combobox', { name: '参考产品', exact: true }).selectOption(product.id);
   await expect(brandSelection).toHaveValue('');
   await expect(brandSelection.locator('option[value=""]')).toHaveText('采用产品所属品牌');
-  await expect(composer).toContainText('产品所属品牌：默认关联文案品牌');
-  await composer.getByRole('combobox', { name: '参考产品', exact: true }).selectOption('');
+  await expect(context).toContainText('产品所属品牌：默认关联文案品牌');
+  await context.getByRole('combobox', { name: '参考产品', exact: true }).selectOption('');
   await expect(brandSelection.locator('option[value=""]')).toHaveText('不使用品牌');
   for (const table of ['creative_briefs', 'quotes', 'jobs'])
     expect(studio.services.db.sqlite.prepare(`SELECT COUNT(*) n FROM ${table}`).get()).toEqual({

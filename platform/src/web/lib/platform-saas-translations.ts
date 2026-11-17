@@ -475,4 +475,22 @@ export const PLATFORM_SAAS_TRANSLATIONS: Readonly<
     ar: 'نموذج النص الخاص بالمنصة غير متاح بعد، لذا لا يمكن إنشاء اقتراحات إبداعية.',
   },
   前往模型服务: { en: 'Open model services', ar: 'فتح خدمات النماذج' },
+  '平台图片模型暂未开放，请联系平台管理员': {
+    en: 'The platform image model is not available yet. Please contact the platform administrator.',
+    ar: 'نموذج الصور الخاص بالمنصة غير متاح بعد. يرجى التواصل مع مسؤول المنصة.',
+  },
+  '平台文本模型暂未开放，请联系平台管理员': {
+    en: 'The platform text model is not available yet. Please contact the platform administrator.',
+    ar: 'نموذج النص الخاص بالمنصة غير متاح بعد. يرجى التواصل مع مسؤول المنصة.',
+  },
+  '平台视频模型暂未开放，请联系平台管理员': {
+    en: 'The platform video model is not available yet. Please contact the platform administrator.',
+    ar: 'نموذج الفيديو الخاص بالمنصة غير متاح بعد. يرجى التواصل مع مسؤول المنصة.',
+  },
+  平台图片模型: { en: 'Platform image model', ar: 'نموذج الصور الخاص بالمنصة' },
+  平台文本模型: { en: 'Platform text model', ar: 'نموذج النص الخاص بالمنصة' },
+  '平台文本模型暂未开放，可关闭思考模式直接生成。': {
+    en: 'The platform text model is not available yet. Turn off thinking mode to generate directly.',
+    ar: 'نموذج النص الخاص بالمنصة غير متاح بعد. أوقف وضع التفكير للتوليد مباشرة.',
+  },
 };

@@ -48,15 +48,16 @@ test('searches the entire tool catalog and recovers from an empty search', async
 }) => {
   await page.goto(`${studio.origin}/tools`);
   const search = page.getByRole('textbox', { name: '搜索工具', exact: true });
-  await search.fill('图片文字识别');
+  await search.fill('图片翻译');
   await expect(page.locator('main .tool-card')).toHaveCount(1);
-  await expect(page.locator('main .tool-card')).toHaveAttribute('href', '/advanced/image.ocr');
+  await expect(page.locator('main .tool-card')).toHaveAttribute('href', '/tools/image-translate');
   await search.fill('不存在的工具xyz');
   await expect(page.locator('main .tool-card')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '没有找到相关工具', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '清空筛选', exact: true }).click();
   await expect(search).toHaveValue('');
-  expect(await page.locator('main .tool-card').count()).toBeGreaterThan(16);
+  // Eight platform-model tools plus four local processing tools.
+  expect(await page.locator('main .tool-card').count()).toBe(12);
   expect(studio.services.db.sqlite.prepare('SELECT count(*) n FROM jobs').get()).toEqual({ n: 0 });
 });
 

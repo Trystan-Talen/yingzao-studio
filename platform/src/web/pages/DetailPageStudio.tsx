@@ -1963,13 +1963,8 @@ function ProductImport({
   const products = useApi<Page<ProductDto>>('/products?pageSize=50');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (!products.data?.items.length)
-    return products.data ? (
-      <p className="detail-help">
-        {t('常用商品可以先存入')} <Link to="/products">{t('产品库')}</Link>
-        {t('，下次一键带入卖点和商品图。')}
-      </p>
-    ) : null;
+  // Without saved products there is nothing to import; keep the first screen compact.
+  if (!products.data?.items.length) return null;
   return (
     <Field label={t('从产品库带入')}>
       <select
