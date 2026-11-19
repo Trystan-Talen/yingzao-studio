@@ -566,7 +566,12 @@ export function createWorker(
         throw new ProviderError('生成任务没有返回可验证的媒体产物，请核对服务商结果。', true);
       if (input.providerId === 'native' && input.operation === 'video.generate')
         validateNativeVideoArtifact(input, prepared[0]!);
-      if (input.providerId === 'native' && input.operation === 'image.generate')
+      // Demo samples are labelled placeholders, not a sized response to the request.
+      if (
+        input.providerId === 'native' &&
+        input.operation === 'image.generate' &&
+        !(config.demoMode && !overrides.native)
+      )
         validateNativeImageArtifact(outputs[0]?.expectedImageSize, prepared[0]!);
       const resultText =
         outputs

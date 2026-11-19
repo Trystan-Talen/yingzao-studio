@@ -9,7 +9,8 @@ import { expect } from './fixtures';
 export async function openCreationContext(composer: Locator, label = '关联配置') {
   const dialog = composer.page().getByRole('dialog', { name: label, exact: true });
   if (!(await dialog.isVisible()))
-    await composer.getByRole('button', { name: label, exact: true }).click();
+    // A stale-context notice repeats the label as a shortcut; use the toolbar toggle.
+    await composer.locator('button.composer-context-toggle').click();
   await expect(dialog).toBeVisible();
   return dialog;
 }

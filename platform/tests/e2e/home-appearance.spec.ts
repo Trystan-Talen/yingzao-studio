@@ -290,15 +290,9 @@ for (const variant of [
     });
 
     await advanced.getByRole('button', { name: t('完成', variant.locale), exact: true }).click();
+    // The platform video model has no background-music input, so the slot stays hidden.
     await composer.getByRole('button', { name: variant.video, exact: true }).click();
-    await composer
-      .getByRole('button', { name: t('更多创作设置', variant.locale), exact: true })
-      .click();
-    await advanced
-      .getByRole('combobox', { name: t('生成模型', variant.locale), exact: true })
-      .selectOption('video.generate|fal|wan-2.6');
-    await advanced.getByRole('button', { name: t('完成', variant.locale), exact: true }).click();
-    await expect(composer.getByText(variant.music, { exact: true })).toBeVisible();
+    await expect(composer.getByText(variant.music, { exact: true })).toBeHidden();
     await horizontalBounds(page, composer.locator('button, select, textarea'));
     const materials = (await composer
       .locator('.creative-prompt-surface > .composer-materials')

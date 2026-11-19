@@ -247,6 +247,17 @@ function prepared(request: { requestId: string; input: JobInput }): CreativePrep
   };
 }
 
+/** Recreation analyzes first; generation (and its quote) is a separate, explicit click. */
+async function analyzeThenGenerate(composer: Locator, kind: 'image' | 'video' = 'image') {
+  await composer.getByRole('button', { name: '分析参考作品', exact: true }).click();
+  const generate = composer.getByRole('button', {
+    name: kind === 'image' ? '生成图片' : '生成视频',
+    exact: true,
+  });
+  await expect(generate).toBeEnabled();
+  await generate.click();
+}
+
 async function selectAsset(page: Page, composer: Locator, label: string, asset: AssetDto) {
   const picker = composer
     .locator('.asset-picker')
@@ -286,7 +297,7 @@ for (const kind of ['image', 'video'] as const) {
         '2.0 – 5.0',
       );
     }
-    await f.composer.getByRole('button', { name: '分析参考作品', exact: true }).click();
+    await analyzeThenGenerate(f.composer, kind);
     const dialog = page.getByRole('dialog', { name: '确认创作', exact: true });
     await expect(dialog.getByRole('region', { name: '参考复刻方案', exact: true })).toBeVisible();
     await expect(dialog).toContainText('只迁移侧光和构图，保留主体图片中的外观。');
@@ -441,6 +452,8 @@ for (const mode of ['replica', 'referenced-original'] as const) {
       await generate.click();
       await expect.poll(() => f.requests.length).toBe(2);
       expect(f.requests[1]!.requestId).toBe(f.requests[0]!.requestId);
+      if (mode === 'replica')
+        await f.composer.getByRole('button', { name: '生成图片', exact: true }).click();
       await expect(page.getByRole('dialog', { name: '确认创作', exact: true })).toBeVisible();
       expect(f.jobs()).toBe(0);
     } finally {
@@ -476,9 +489,8 @@ test('refreshes expired capabilities after a completed reference study without a
       },
     });
   });
-  // Recreation asks to analyze first and offers generation once the study is ready.
-  const generate = f.composer.getByRole('button', { name: /^(分析参考作品|生成图片)$/ });
-  await generate.click();
+  await analyzeThenGenerate(f.composer);
+  const generate = f.composer.getByRole('button', { name: '生成图片', exact: true });
   await expect(f.composer).toContainText(
     '模型信息已重新核查，草稿已保留。请再次点击生成并确认报价。',
   );

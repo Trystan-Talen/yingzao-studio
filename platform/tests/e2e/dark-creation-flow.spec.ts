@@ -246,7 +246,9 @@ for (const kind of ['image', 'video'] as const) {
       ).toBeVisible();
     } else {
       await expect(
-        page.getByText('当前模型仅支持文字生成，请先选择支持参考图的模型。', { exact: true }),
+        page.getByText('当前模式不支持视频参考，请先选择支持视频参考的模型与模式。', {
+          exact: true,
+        }),
       ).toBeVisible();
     }
     expect(creationRecords(studio)).toMatchObject({ jobs: 1, reserved: 1, settled: 1 });

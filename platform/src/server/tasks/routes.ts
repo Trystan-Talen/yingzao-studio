@@ -381,12 +381,22 @@ export async function registerTaskRoutes(app: FastifyInstance, s: TaskServices) 
     const original = s.get(actor, wid, id).input;
     let revision: string | undefined;
     if (original.capabilityRevision) {
+      // Reuse the current shared capability lease when it is still valid. Forcing a refresh
+      // here re-issued the revision and made any open composer's next quote fail with
+      // CAPABILITY_CHANGED. Server-built inputs leave the model implicit (default model).
       const capability = await s.settings.modelCapabilities.query(wid, {
         providerId: original.providerId,
         operation: original.operation,
-        modelId: original.options.model || '',
+        modelId:
+          original.options.model ||
+          s.settings
+            .capabilities(wid)
+            .operations.find(
+              (o) => o.id === original.operation && o.providerId === original.providerId,
+            )?.models[0]?.id ||
+          '',
         inputMode: capabilityInputMode(original),
-        refresh: 'true',
+        refresh: 'false',
       });
       revision = capability.revision;
     }
