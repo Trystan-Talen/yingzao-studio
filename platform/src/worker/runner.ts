@@ -78,6 +78,7 @@ interface StoredOutput {
   text?: string;
   resultData?: JobResultData;
   expectedImageSize?: ProviderOutput['expectedImageSize'];
+  simulated?: ProviderOutput['simulated'];
   processing?: ProviderOutput['processing'];
 }
 /** Former vendor integrations: queued legacy items fail clearly instead of calling them. */
@@ -343,6 +344,7 @@ export function createWorker(
             text: o.text,
             resultData,
             expectedImageSize: o.expectedImageSize,
+            ...(o.simulated ? { simulated: o.simulated } : {}),
             processing: o.processing,
           });
         } else
@@ -353,6 +355,7 @@ export function createWorker(
             name: o.name,
             resultData,
             expectedImageSize: o.expectedImageSize,
+            ...(o.simulated ? { simulated: o.simulated } : {}),
             processing: o.processing,
           });
       }
@@ -463,6 +466,7 @@ export function createWorker(
                 mimeType: output.mimeType,
                 name: output.name,
                 expectedImageSize: output.expectedImageSize,
+                ...(output.simulated ? { simulated: output.simulated } : {}),
                 processing: output.processing,
               },
             ]);
@@ -570,7 +574,7 @@ export function createWorker(
       if (
         input.providerId === 'native' &&
         input.operation === 'image.generate' &&
-        !(config.demoMode && !overrides.native)
+        !(config.demoMode && outputs[0]?.simulated)
       )
         validateNativeImageArtifact(outputs[0]?.expectedImageSize, prepared[0]!);
       const resultText =

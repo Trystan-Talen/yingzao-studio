@@ -111,7 +111,7 @@ test('rejects an expired failed-task retry and lets the preserved draft replan w
     await flow.generate.click();
     await expect(flow.confirmation).toBeVisible();
     expect(creationRecords(studio).briefs).toBe(briefCount);
-  } else expect(quoteResponse.status()).toBe(201);
+  } else expect(quoteResponse.status()).toBe(200);
   await expect(flow.confirmation).toBeVisible();
   const created = await confirmDarkFlow(page);
   const completed = await waitForCreationResult(

@@ -204,7 +204,12 @@ export async function createDemoProvider({
     return {
       state: 'complete',
       outputs: [
-        { buffer: await renderImage(context), mimeType: 'image/png', name: '本机模拟作品.png' },
+        {
+          buffer: await renderImage(context),
+          mimeType: 'image/png',
+          name: '本机模拟作品.png',
+          simulated: true,
+        },
       ],
     };
   }

@@ -80,6 +80,8 @@ export interface ProviderOutput {
   resultData?: JobResultData;
   /** Trusted adapter's actual request size; never populated from provider JSON or client input. */
   expectedImageSize?: { width: number; height: number };
+  /** Set only by the demo adapter: a labelled sample, not a sized answer to the request. */
+  simulated?: true;
   /** Internal processing provenance, validated against the server-frozen input by the worker. */
   processing?: NativeProcessing;
 }
