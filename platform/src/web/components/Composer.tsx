@@ -2437,7 +2437,15 @@ export function Composer({
           input={input}
           operation={operation}
           secondaryActions={
-            <div className="composer-footer-tools">
+            <div
+              className="composer-footer-tools"
+              // On narrow screens this row scrolls horizontally; bring a keyboard-focused
+              // control fully into view (browsers leave partially visible ones in place).
+              onFocus={(event) => {
+                if (event.target instanceof HTMLElement)
+                  event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+              }}
+            >
               {composerToolbar}
               {secondaryActions}
             </div>

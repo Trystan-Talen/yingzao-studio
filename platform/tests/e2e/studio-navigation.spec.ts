@@ -27,6 +27,10 @@ test('keeps five primary destinations and every secondary destination reachable 
   });
   await page.goto(studio.origin + '/projects');
   const mobileToggle = page.getByRole('button', { name: '展开导航', exact: true });
+  // Wait for the shell before choosing the mobile or desktop path.
+  await expect(
+    mobileToggle.or(page.getByRole('button', { name: /^切换工作空间/ })).first(),
+  ).toBeVisible();
   const mobile = await mobileToggle.isVisible();
   if (mobile) await mobileToggle.click();
   const nav = page
@@ -247,6 +251,10 @@ test('switches the workspace through the existing session and signs out through 
     (cookie) => cookie.name === 'studio_session',
   )!.value;
   const mobileToggle = page.getByRole('button', { name: '展开导航', exact: true });
+  // Wait for the shell before choosing the mobile or desktop path.
+  await expect(
+    mobileToggle.or(page.getByRole('button', { name: /^切换工作空间/ })).first(),
+  ).toBeVisible();
   const mobile = await mobileToggle.isVisible();
   if (mobile) {
     await mobileToggle.click();
