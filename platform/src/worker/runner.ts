@@ -816,15 +816,18 @@ export function createWorker(
           : studioResources && !overrides.studio
             ? createStudioProvider(studioResources)
             : adapters[input.providerId];
-      const secret = studioResources
-        ? ((studioResources.text ?? studioResources.image)?.secret ??
-          // Demo installs have no stored credentials; the labelled sample adapter needs none.
-          (config.demoMode ? 'demo' : undefined))
-        : input.providerId === 'native'
-          ? input.operation === 'video.generate'
-            ? videoConnection?.secret
-            : imageConnection?.secret
-          : services.settings.secret(i.workspace_id, input.providerId);
+      // Demo installs have no stored credentials; the labelled sample adapter needs none,
+      // but submit and poll still require a non-empty secret to proceed.
+      const secret = demoGeneration
+        ? 'demo'
+        : studioResources
+          ? ((studioResources.text ?? studioResources.image)?.secret ??
+            (config.demoMode ? 'demo' : undefined))
+          : input.providerId === 'native'
+            ? input.operation === 'video.generate'
+              ? videoConnection?.secret
+              : imageConnection?.secret
+            : services.settings.secret(i.workspace_id, input.providerId);
       if (
         input.providerId === 'native' &&
         !demoGeneration &&

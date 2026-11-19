@@ -285,9 +285,8 @@ test('home restores text entered before metadata is ready and finishes defaults 
   await expect(
     settingsFor(composer).getByRole('combobox', { name: '比例', exact: true }),
   ).toHaveValue('16:9');
-  await expect(
-    settingsFor(composer).getByRole('combobox', { name: '清晰度', exact: true }),
-  ).toHaveValue('720p');
+  // The platform video model has a single resolution, shown as fixed information.
+  await expect(settingsFor(composer)).toContainText('720p · 固定');
   await expect(
     settingsFor(composer).getByRole('combobox', { name: '时长', exact: true }),
   ).toHaveValue('5');

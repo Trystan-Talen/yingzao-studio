@@ -286,9 +286,7 @@ for (const kind of ['image', 'video'] as const) {
         '2.0 – 5.0',
       );
     }
-    await f.composer
-      .getByRole('button', { name: kind === 'image' ? '生成图片' : '生成视频', exact: true })
-      .click();
+    await f.composer.getByRole('button', { name: '分析参考作品', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: '确认创作', exact: true });
     await expect(dialog.getByRole('region', { name: '参考复刻方案', exact: true })).toBeVisible();
     await expect(dialog).toContainText('只迁移侧光和构图，保留主体图片中的外观。');
@@ -366,7 +364,9 @@ test('shows the reference role controls in English and prevents selecting the su
   await selectAsset(page, f.composer, '风格参考图片', f.subject);
   await selectAsset(page, f.composer, '需要保留的主体图片', f.subject);
   await expect(f.composer).toContainText('参考素材与主体图片必须是不同素材。');
-  await expect(f.composer.getByRole('button', { name: '生成图片', exact: true })).toBeDisabled();
+  await expect(
+    f.composer.getByRole('button', { name: '分析参考作品', exact: true }),
+  ).toBeDisabled();
   studio.services.core.auth.update(f.actor, { preferences: { locale: 'en' } });
   await page.reload();
   await expect(page).toHaveURL(/\/replica/);
@@ -412,7 +412,8 @@ for (const mode of ['replica', 'referenced-original'] as const) {
       await held;
       return prepared(request);
     });
-    const generate = f.composer.getByRole('button', { name: '生成图片', exact: true });
+    // Recreation asks to analyze first and offers generation once the study is ready.
+    const generate = f.composer.getByRole('button', { name: /^(分析参考作品|生成图片)$/ });
     try {
       await generate.click();
       await expect.poll(() => f.requests.length).toBe(1);
@@ -475,7 +476,8 @@ test('refreshes expired capabilities after a completed reference study without a
       },
     });
   });
-  const generate = f.composer.getByRole('button', { name: '生成图片', exact: true });
+  // Recreation asks to analyze first and offers generation once the study is ready.
+  const generate = f.composer.getByRole('button', { name: /^(分析参考作品|生成图片)$/ });
   await generate.click();
   await expect(f.composer).toContainText(
     '模型信息已重新核查，草稿已保留。请再次点击生成并确认报价。',

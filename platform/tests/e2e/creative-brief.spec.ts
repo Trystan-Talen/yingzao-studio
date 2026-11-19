@@ -667,7 +667,7 @@ test('stops before a paid check if its request record cannot be saved, while ret
   const harness = await open(page, studio, { platform: 'Etsy' });
   const platform = harness.composer.getByRole('combobox', { name: '发布平台', exact: true });
   await expect(platform).toHaveValue('Etsy');
-  await expect(platform.locator('option')).toHaveCount(7);
+  await expect(platform.locator('option')).toHaveCount(11);
   await harness.prompt.fill('保留原话的水彩猫。');
   await page.evaluate(() => {
     const original = Storage.prototype.setItem;

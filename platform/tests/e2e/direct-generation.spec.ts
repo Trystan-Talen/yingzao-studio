@@ -149,7 +149,7 @@ test('reference recreation requires thinking mode and never enables it silently'
   if (await thinking.isChecked()) await thinking.uncheck();
   await expect(thinking).not.toBeChecked();
   await expect(replica).toContainText('参考复刻与分组物料需要思考模式，请开启后继续。');
-  await expect(replica.getByRole('button', { name: '生成图片', exact: true })).toBeDisabled();
+  await expect(replica.getByRole('button', { name: '分析参考作品', exact: true })).toBeDisabled();
   await thinking.check();
   await expect(replica).not.toContainText('参考复刻与分组物料需要思考模式，请开启后继续。');
   await page.goto(`${studio.origin}/workbench?kind=image`);

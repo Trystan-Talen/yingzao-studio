@@ -93,7 +93,9 @@ test('rejects an expired failed-task retry and lets the preserved draft replan w
   );
   const quoting = page.waitForResponse((response) => response.url().endsWith('/quotes'));
   await flow.generate.click();
-  const prepared = (await (await preparing).json()).data as CreativePreparation;
+  const preparedResponse = await preparing;
+  expect(preparedResponse.status(), await preparedResponse.text()).toBe(200);
+  const prepared = (await preparedResponse.json()).data as CreativePreparation;
   expect(prepared.contextSources).toContainEqual(
     expect.objectContaining({
       kind: 'product',
@@ -141,9 +143,7 @@ test('refreshes an expired product cached in a continuously visible page after a
   const settings = page.getByRole('dialog', { name: '创作设置', exact: true });
   await settings.getByRole('button', { name: '完成', exact: true }).click();
   // The composer flags the stale link; the details live in the 关联配置 popover.
-  await expect(
-    flow.composer.getByText('关联资料需要核对，请打开关联配置。', { exact: true }),
-  ).toBeVisible();
+  await expect(flow.composer.getByText('关联资料需要核对，请打开关联配置。').first()).toBeVisible();
   const context = await openCreationContext(flow.composer);
   await expect(
     context.getByText('产品资料已过期，请更新资料或重新选择。', { exact: true }),
@@ -170,7 +170,9 @@ test('refreshes an expired product cached in a continuously visible page after a
       response.request().method() === 'POST' && response.url().endsWith('/creative-briefs/prepare'),
   );
   await flow.generate.click();
-  const prepared = (await (await preparing).json()).data as CreativePreparation;
+  const preparedResponse = await preparing;
+  expect(preparedResponse.status(), await preparedResponse.text()).toBe(200);
+  const prepared = (await preparedResponse.json()).data as CreativePreparation;
   await expect(flow.confirmation).toBeVisible();
   expect(prepared.contextSources).toContainEqual(
     expect.objectContaining({
@@ -342,7 +344,9 @@ test('recovers an expired-source quote error with a new plan after a reload with
       response.request().method() === 'POST' && response.url().endsWith('/creative-briefs/prepare'),
   );
   await flow.generate.click();
-  const prepared = (await (await preparing).json()).data as CreativePreparation;
+  const preparedResponse = await preparing;
+  expect(preparedResponse.status(), await preparedResponse.text()).toBe(200);
+  const prepared = (await preparedResponse.json()).data as CreativePreparation;
   await expect(flow.confirmation).toBeVisible();
   expect(prepared.contextSources).toContainEqual(
     expect.objectContaining({

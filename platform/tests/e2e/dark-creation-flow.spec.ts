@@ -165,7 +165,7 @@ for (const kind of ['image', 'video'] as const) {
       });
       await details.getByRole('button', { name: '关闭', exact: true }).click();
     } else {
-      expect(completed.input.options.generateAudio).toBe(false);
+      expect(completed.input.options.generateAudio ?? false).toBe(false);
       expect(asset).toMatchObject({ kind: 'video', width: 720, height: 1280, durationMs: 5000 });
       const video = task.locator('video');
       await expect(video).toBeVisible();

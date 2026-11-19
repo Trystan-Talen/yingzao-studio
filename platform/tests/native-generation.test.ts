@@ -364,6 +364,7 @@ describe('native planning', () => {
   it('requires separate first-frame and motion prompts for a ready video plan', () => {
     const input = request(true);
     const plan = simulateCreativeIntent(input);
+    delete plan.generationPlan;
     expect(() => parseNativeIntentResponse(response(plan), input)).toThrow('不完整');
     plan.generationPlan = {
       imagePrompt: '完整陶瓷杯，柔光',

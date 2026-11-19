@@ -249,7 +249,7 @@ for (const variant of [
     await expect(advanced).toBeVisible();
     const modelCard = advanced.locator('.composer-model-card');
     await expect(modelCard).toBeVisible();
-    await expect(modelCard.locator('dt').first()).toHaveText(t('服务商', variant.locale));
+    await expect(modelCard.locator('dt').first()).toHaveText(t('模型服务', variant.locale));
     const ratioDetails = modelCard
       .getByText(t('可选比例', variant.locale), { exact: true })
       .locator('..')
