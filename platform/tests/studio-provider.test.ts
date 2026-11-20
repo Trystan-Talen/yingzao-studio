@@ -69,27 +69,12 @@ beforeEach(async () => {
     ])
     .png()
     .toBuffer();
-  // Editor masks are transparent where the user painted.
-  const mask = await sharp({
-    create: { width: 300, height: 200, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 1 } },
-  })
-    .composite([
-      {
-        input: await sharp({
-          create: {
-            width: 60,
-            height: 60,
-            channels: 4,
-            background: { r: 0, g: 0, b: 0, alpha: 0 },
-          },
-        })
-          .png()
-          .toBuffer(),
-        left: 10,
-        top: 10,
-        blend: 'dest-in',
-      },
-    ])
+  // Editor masks are transparent where the user painted (a 60px square at 10,10).
+  const pixels = Buffer.alloc(300 * 200 * 4);
+  for (let y = 0; y < 200; y++)
+    for (let x = 0; x < 300; x++)
+      pixels[(y * 300 + x) * 4 + 3] = x >= 10 && x < 70 && y >= 10 && y < 70 ? 0 : 255;
+  const mask = await sharp(pixels, { raw: { width: 300, height: 200, channels: 4 } })
     .png()
     .toBuffer();
   assets = { [sourceId]: source, [maskId]: mask };
@@ -172,6 +157,12 @@ describe('platform image tools', () => {
       .raw()
       .toBuffer({ resolveWithObject: true });
     expect([data[0], data[1], data[2]]).toEqual([204, 51, 51]);
+    // Inside the painted square the model's result is used.
+    const inside = await sharp(output.buffer!)
+      .extract({ left: 40, top: 40, width: 1, height: 1 })
+      .raw()
+      .toBuffer();
+    expect([inside[0], inside[1], inside[2]]).toEqual([51, 170, 119]);
   });
 
   it('scene replacement needs a description or a scene reference', async () => {
