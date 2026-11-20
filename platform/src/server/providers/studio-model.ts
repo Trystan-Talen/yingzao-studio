@@ -329,12 +329,19 @@ export async function compositeMasked(
 ): Promise<Buffer> {
   const { width, height } = await sharp(source).metadata();
   if (!width || !height) throw new ProviderError('原图尺寸无法读取。');
-  const layer = await sharp(edited)
+  // Separate pipelines: sharp applies removeAlpha after joinChannel within one chain,
+  // which would strip the mask and let the model output replace the whole image.
+  const rgb = await sharp(edited)
     .resize(width, height, { fit: 'fill' })
     .removeAlpha()
-    .joinChannel(await sharp(weights).resize(width, height, { fit: 'fill' }).toBuffer())
     .png()
     .toBuffer();
+  const alpha = await sharp(weights)
+    .resize(width, height, { fit: 'fill' })
+    .extractChannel(0)
+    .png()
+    .toBuffer();
+  const layer = await sharp(rgb).joinChannel(alpha).png().toBuffer();
   return sharp(source)
     .composite([{ input: layer }])
     .png()
