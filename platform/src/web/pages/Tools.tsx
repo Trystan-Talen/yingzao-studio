@@ -398,7 +398,6 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
     '本机工具';
   const has = (value: string) => (tool?.options as readonly string[] | undefined)?.includes(value);
   const colors = colorInput.split(/[，,\s]+/).filter(Boolean);
-  const isKling = id === 'video-replica' && operation?.providerId === 'fal' && !isMotion;
   const input = jobInput({
     operation: actualOperation,
     providerId:
@@ -415,28 +414,24 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
     ...(background ? { backgroundAssetId: background.id } : {}),
     options: {
       model: model || currentModel?.id,
-      ratio: isMotion || isKling ? 'auto' : ratio,
+      ratio: isMotion ? 'auto' : ratio,
       motionOrientation,
       referenceAuthorized,
-      mode: isKling ? 'creative' : mode,
+      mode,
       scale,
       strength,
-      ...(id === 'image-translate' && operation?.providerId === 'openai'
-        ? { forceTranslation }
-        : {}),
+      ...(id === 'image-translate' ? { forceTranslation } : {}),
       languages,
       colors,
       width,
       height,
       format,
-      trimStart: isKling ? 0 : trimStart,
-      ...(!isKling ? { trimEnd } : {}),
-      resolution: isMotion || isKling ? 'auto' : resolution,
+      trimStart,
+      trimEnd,
+      resolution: isMotion ? 'auto' : resolution,
       duration: isMotion
         ? Math.max(2, Math.ceil((trimEnd || (references[0]?.durationMs ?? 0) / 1000) - trimStart))
-        : isKling
-          ? Math.max(2, Math.ceil((assets[0]?.durationMs ?? 5000) / 1000))
-          : duration,
+        : duration,
       replacementType: isMotion ? 'model' : replacementType,
       keepMusicRhythm,
       sellingPoints,
@@ -464,8 +459,6 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
     assets.length >= (tool?.minInputs ?? 1) &&
     (!['image-inpaint', 'image-erase'].includes(id) || !!mask) &&
     (id !== 'model-replace' || references.length <= 1) &&
-    (!(operation?.providerId === 'fal' && ['image-erase', 'model-replace'].includes(id)) ||
-      (!prompt.trim() && !background)) &&
     (id !== 'image-translate' || languages.length > 0) &&
     (id !== 'product-recolor' || colors.length > 0) &&
     (!['scene-replace', 'product-replace'].includes(id) ||
@@ -627,11 +620,11 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
               {actualOperation.startsWith('local.') ? t('本机处理') : t('AI 工具')}
             </Badge>
           </div>
-          {id === 'image-translate' && operation?.providerId === 'openai' && (
+          {id === 'image-translate' && (
             <>
               <Notice>
                 {t(
-                  '默认先检查文字，无文字返回原图并释放平台积分；预检可能产生供应商费用。识别有遗漏时可强制翻译，按正常任务结算。提交前仍需具备报价所需积分。',
+                  '默认先检查文字，无文字时返回原图且不扣积分。识别有遗漏时可强制翻译，按正常任务结算。提交前仍需具备报价所需积分。',
                 )}
               </Notice>
               <label className="checkbox">
@@ -686,7 +679,7 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
             }
             kind={isMotion ? 'image' : isVideo ? 'video' : 'image'}
             max={
-              isKling || (id === 'video-replica' && mode === 'exact')
+              id === 'video-replica' && mode === 'exact'
                 ? 1
                 : (tool?.maxInputs ?? (id === 'local.stitch' ? 20 : 1))
             }
@@ -695,15 +688,7 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
             <AssetPicker
               value={references}
               onChange={setReferences}
-              kind={
-                isMotion
-                  ? 'video'
-                  : id === 'model-replace'
-                    ? 'image'
-                    : isKling
-                      ? 'image'
-                      : undefined
-              }
+              kind={isMotion ? 'video' : id === 'model-replace' ? 'image' : undefined}
               label={
                 isMotion
                   ? t('动作参考视频')
@@ -722,11 +707,9 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
               max={
                 isMotion || id === 'model-replace'
                   ? 1
-                  : isKling
-                    ? 4
-                    : id === 'product-tagging' || id === 'scene-replace' || id === 'image-inpaint'
-                      ? 1
-                      : 20
+                  : id === 'product-tagging' || id === 'scene-replace' || id === 'image-inpaint'
+                    ? 1
+                    : 20
               }
             />
           )}
@@ -754,7 +737,7 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
             <textarea
               rows={3}
               value={prompt}
-              maxLength={isMotion ? 300 : isKling ? 2100 : 12000}
+              maxLength={isMotion ? 300 : 12000}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder={t('写下你的想法…')}
             />
@@ -807,24 +790,21 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
             </Field>
           )}
           <div className="form-grid">
-            {!isMotion &&
-              !isKling &&
-              !!currentModel?.ratios.length &&
-              capability.adjustable('ratio') && (
-                <Field label={t('画幅比例')}>
-                  <select value={ratio} onChange={(e) => setRatio(e.target.value)}>
-                    {!currentModel.ratios.includes(ratio) && (
-                      <option value={ratio}>
-                        {ratio}
-                        {t('（当前不支持，原值保留）')}
-                      </option>
-                    )}
-                    {currentModel.ratios.map((value) => (
-                      <option key={value}>{value}</option>
-                    ))}
-                  </select>
-                </Field>
-              )}
+            {!isMotion && !!currentModel?.ratios.length && capability.adjustable('ratio') && (
+              <Field label={t('画幅比例')}>
+                <select value={ratio} onChange={(e) => setRatio(e.target.value)}>
+                  {!currentModel.ratios.includes(ratio) && (
+                    <option value={ratio}>
+                      {ratio}
+                      {t('（当前不支持，原值保留）')}
+                    </option>
+                  )}
+                  {currentModel.ratios.map((value) => (
+                    <option key={value}>{value}</option>
+                  ))}
+                </select>
+              </Field>
+            )}
             {id === 'image-extend' && (
               <Field label={t('目标画幅')}>
                 <select value={ratio} onChange={(e) => setRatio(e.target.value)}>
@@ -930,7 +910,7 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
                   </select>
                 </Field>
               )}
-            {isVideo && !isKling && !isMotion && (
+            {isVideo && !isMotion && (
               <>
                 {!!currentModel?.resolutions.length && capability.adjustable('resolution') && (
                   <Field label={t('输出清晰度')}>
@@ -1028,7 +1008,7 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
                 />
               </Field>
             )}
-            {has('language') && !has('languages') && !isMotion && !isKling && (
+            {has('language') && !has('languages') && !isMotion && (
               <Field label={t('文字语言')}>
                 <select value={languages[0]} onChange={(e) => setLanguages([e.target.value])}>
                   {LANGUAGES.map((item) => (
@@ -1081,14 +1061,14 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
               {t('包含文字 / 字幕')}
             </label>
           )}
-          {id === 'video-replica' && (isMotion || isKling) && (
+          {id === 'video-replica' && isMotion && (
             <label className="checkbox">
               <input
                 type="checkbox"
                 checked={keepMusicRhythm}
                 onChange={(e) => setKeepMusicRhythm(e.target.checked)}
               />
-              {isKling ? t('保留原视频音轨') : t('保留原视频音乐与节奏')}
+              {t('保留原视频音乐与节奏')}
             </label>
           )}
           {has('mask') &&
@@ -1153,11 +1133,7 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
           )}
           {id === 'video-replica' && !isMotion && (
             <Notice>
-              {isKling
-                ? t(
-                    '参考视频编辑：1段3–10秒源视频，宽高720–2160像素、24–60fps；最多4张参考图，至少300像素、比例0.4–2.5。输出跟随源片，不承诺逐镜头精确1:1。',
-                  )
-                : t('分享链接解析与人物认证需要相应外部服务。目前请上传有权使用的本地视频与素材。')}
+              {t('分享链接解析与人物认证需要相应外部服务。目前请上传有权使用的本地视频与素材。')}
             </Notice>
           )}
           <ModelCapabilityStatus

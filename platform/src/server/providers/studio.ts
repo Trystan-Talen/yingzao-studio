@@ -52,7 +52,14 @@ export interface StudioResources {
 const PRESERVE =
   'Keep the product identical: same silhouette, proportions, materials, colors, printed labels and logos. Do not add text, watermarks, logos or extra objects that were not requested.';
 
-const languageName = (id: string) => LANGUAGES.find((item) => item.id === id)?.name ?? id;
+/** English language name for the (English) model instruction, e.g. "Japanese". */
+const languageName = (id: string) => {
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'language' }).of(id) ?? id;
+  } catch {
+    return LANGUAGES.find((item) => item.id === id)?.name ?? id;
+  }
+};
 
 async function readImage(context: ExecutionContext, id: string) {
   return canonicalImage(await context.readAsset(id));
@@ -300,7 +307,8 @@ async function runImageTool(
     case 'image-translate': {
       // One recorded check per source image; every language reuses it.
       const vision = text?.visionModel ? text : undefined;
-      if (vision && context.textPresence) {
+      // "Translate anyway" skips the check and is billed as a normal task.
+      if (vision && context.textPresence && !input.options.forceTranslation) {
         const hasText = await context.textPresence(sourceId, 'studio-vision-text-v1', async () => {
           context.onStage?.('正在检查图中文字');
           return (
@@ -319,8 +327,11 @@ async function runImageTool(
             ],
           };
       }
-      const language = languageName(input.options.language || 'en');
-      context.onStage?.(`正在翻译为${language}`);
+      const languageId = input.options.language || 'en';
+      const language = languageName(languageId);
+      context.onStage?.(
+        `正在翻译为${LANGUAGES.find((item) => item.id === languageId)?.name ?? language}`,
+      );
       return complete([
         await request(
           `Translate every piece of visible text in this image into ${language}. Keep the same layout, positions, font style, weight, colors and hierarchy; fit the translated text inside the original text areas. Do not change the product, photos, icons or background. Keep brand names and model numbers unchanged.`,

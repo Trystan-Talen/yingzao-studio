@@ -257,6 +257,11 @@ export const PLATFORM_SAAS_TRANSLATIONS: Readonly<
   条目编号: { en: 'Item ID', ar: 'معرّف العنصر' },
   概览: { en: 'Overview', ar: 'نظرة عامة' },
   模型服务: { en: 'Model services', ar: 'خدمات النماذج' },
+  '默认先检查文字，无文字时返回原图且不扣积分。识别有遗漏时可强制翻译，按正常任务结算。提交前仍需具备报价所需积分。':
+    {
+      en: 'Text is checked first; images without text are returned unchanged at no charge. If text was missed, you can force translation, billed as a normal task. You still need enough credits for the quote to submit.',
+      ar: 'يُفحص النص أولًا؛ تُعاد الصور التي لا تحتوي على نص كما هي دون خصم. إذا فات اكتشاف نص يمكنك فرض الترجمة، وتُحتسب كمهمة عادية. لا يزال الإرسال يتطلب رصيدًا كافيًا لعرض السعر.',
+    },
   模型服务由平台统一提供: {
     en: 'Models are provided by the platform',
     ar: 'تُوفّر المنصة النماذج',
