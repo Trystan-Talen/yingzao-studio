@@ -10,7 +10,7 @@ test('does not attach a delayed image-mode upload to the video draft after switc
   await page.getByLabel('邮箱', { exact: true }).fill('upload-context@example.test');
   await page.getByLabel(/^密码/).fill('UploadContextReview2026!');
   await page.getByRole('button', { name: '创建并开始创作' }).click();
-  await page.getByRole('button', { name: '稍后设置', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '今天想映造什么？', exact: true })).toBeVisible();
   await page.goto(`${studio.origin}/workbench`);
   const composer = page.locator('.composer'),
     picker = composer.locator('.composer-materials .asset-picker-inline');
@@ -79,7 +79,7 @@ test('preserves same-kind prompt edits while an accepted upload response is dela
   await page.getByLabel('邮箱', { exact: true }).fill('same-mode-upload@example.test');
   await page.getByLabel(/^密码/).fill('SameModeUpload2026!');
   await page.getByRole('button', { name: '创建并开始创作' }).click();
-  await page.getByRole('button', { name: '稍后设置', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '今天想映造什么？', exact: true })).toBeVisible();
   await page.goto(`${studio.origin}/workbench`);
   const composer = page.locator('.composer'),
     picker = composer.locator('.composer-materials .asset-picker-inline'),

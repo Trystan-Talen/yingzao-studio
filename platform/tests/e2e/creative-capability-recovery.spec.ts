@@ -4,6 +4,7 @@ import type { Locator } from '@playwright/test';
 import type { JobInput } from '../../src/contracts/jobs';
 import type { ModelCapabilitiesDto } from '../../src/contracts/model-capabilities';
 import { test, expect } from './fixtures';
+import { choosePlatform } from './composer-context';
 
 test.use({ experienceProviders: true, recoveryEnabled: false, smsEnabled: false });
 
@@ -70,12 +71,12 @@ for (const { failureAt, confirmationDisabled } of [
     await page.goto(`${studio.origin}/workbench?kind=video`);
     const composer = page.locator('.composer');
     const prompt = composer.getByRole('textbox', { name: '创作需求', exact: true });
-    const platform = composer.getByRole('combobox', { name: '发布平台', exact: true });
+    const platform = composer.getByRole('button', { name: '发布平台', exact: true });
     const ratio = settingsPanel(composer).getByRole('combobox', { name: '比例', exact: true });
     const generate = composer.getByRole('button', { name: '生成视频', exact: true });
     const confirmation = page.getByRole('dialog', { name: '确认创作', exact: true });
     await expect(prompt).toBeVisible();
-    await platform.selectOption('TikTok');
+    await choosePlatform(platform, 'TikTok');
     await openSettings(composer);
     await ratio.selectOption('9:16');
     await closeSettings(composer);
@@ -96,7 +97,7 @@ for (const { failureAt, confirmationDisabled } of [
           workspaceId: null,
           scopes: [],
         },
-        { preferences: { confirmGeneration: false } },
+        { preferences: { confirmBeforeGenerate: false } },
       );
     await page.reload();
     await expect(prompt).toHaveValue('月球上的猫，五秒竖屏水彩动画，不加文字。');
@@ -142,7 +143,7 @@ for (const { failureAt, confirmationDisabled } of [
     expect(preparations).toHaveLength(2);
     await confirmation.getByRole('button', { name: '继续编辑', exact: true }).click();
     await expect(prompt).toHaveValue(original);
-    await expect(platform).toHaveValue('TikTok');
+    await expect(platform).toHaveAttribute('data-value', 'TikTok');
     await openSettings(composer);
     await expect(ratio).toHaveValue('9:16');
     await closeSettings(composer);
@@ -159,7 +160,7 @@ for (const { failureAt, confirmationDisabled } of [
     });
     await page.reload();
     await expect(prompt).toHaveValue(original);
-    await expect(platform).toHaveValue('TikTok');
+    await expect(platform).toHaveAttribute('data-value', 'TikTok');
     await openSettings(composer);
     await expect(ratio).toHaveValue('9:16');
     await closeSettings(composer);
@@ -185,7 +186,7 @@ for (const { failureAt, confirmationDisabled } of [
     await expect(page).toHaveURL(`${studio.origin}/workbench/${projectId}`);
     await expect(page.getByRole('region', { name: '项目作品与编辑', exact: true })).toBeVisible();
     await expect(prompt).toHaveValue(original);
-    await expect(platform).toHaveValue('TikTok');
+    await expect(platform).toHaveAttribute('data-value', 'TikTok');
     await openSettings(composer);
     await expect(ratio).toHaveValue('9:16');
     await closeSettings(composer);
@@ -236,7 +237,7 @@ test('a stale video tab cannot erase the newer draft when it only refreshes mode
     const original = '月球上的猫，五秒竖屏水彩动画，不加文字。整体干净清新。';
     const prompt = composer.getByRole('textbox', { name: '创作需求', exact: true });
     await prompt.fill(original);
-    await composer.getByRole('combobox', { name: '发布平台', exact: true }).selectOption('TikTok');
+    await choosePlatform(composer.getByRole('button', { name: '发布平台', exact: true }), 'TikTok');
     await openSettings(composer);
     await settings.getByRole('combobox', { name: '比例', exact: true }).selectOption('9:16');
     await closeSettings(composer);
@@ -276,7 +277,8 @@ test('a stale video tab cannot erase the newer draft when it only refreshes mode
     });
     await page.reload();
     await expect(prompt).toHaveValue(original);
-    await expect(composer.getByRole('combobox', { name: '发布平台', exact: true })).toHaveValue(
+    await expect(composer.getByRole('button', { name: '发布平台', exact: true })).toHaveAttribute(
+      'data-value',
       'TikTok',
     );
     await openSettings(composer);

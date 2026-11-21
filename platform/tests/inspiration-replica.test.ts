@@ -9,6 +9,12 @@ import { join } from 'node:path';
 import { createApp } from '../src/server/app';
 import type { AppConfig } from '../src/server/config';
 import type { Actor } from '../src/contracts/core';
+import { originalVideoInspirations } from '../src/contracts/inspirations';
+// Built-in motion samples are shared with every space and share the video filters.
+const builtInVideos = originalVideoInspirations.length;
+const builtInBrandVideos = originalVideoInspirations.filter(
+  (item) => item.videoCategory === 'brand',
+).length;
 let folder: string,
   instance: Awaited<ReturnType<typeof createApp>>,
   cookie: string,
@@ -139,7 +145,7 @@ it('persists video categories independently from industry, combines filters and 
         headers: headers(),
       })
     ).json().data;
-  expect((await list('')).total).toBe(5);
+  expect((await list('')).total).toBe(5 + builtInVideos);
   expect(
     (await list('')).items.find((item: { id: string }) => item.id === inspiration.id).videoCategory,
   ).toBeNull();
@@ -165,8 +171,8 @@ it('persists video categories independently from industry, combines filters and 
     headers: headers(),
     payload: { archived: true },
   });
-  expect((await list('&videoCategory=brand')).total).toBe(0);
-  expect((await list('&videoCategory=brand&archived=true')).total).toBe(1);
+  expect((await list('&videoCategory=brand')).total).toBe(builtInBrandVideos);
+  expect((await list('&videoCategory=brand&archived=true')).total).toBe(1 + builtInBrandVideos);
   expect(sql.prepare('SELECT data_json FROM inspirations WHERE id=?').get(inspiration.id)).toEqual(
     original,
   );
@@ -299,4 +305,66 @@ it('keeps old default-create journals compatible with an explicit create intent'
   expect(first.statusCode, first.body).toBe(201);
   expect(second.statusCode, second.body).toBe(201);
   expect(second.json().data).toEqual(first.json().data);
+});
+it('lists built-in motion samples with their clip and poster, and reuses them from the original still', async () => {
+  const listed = await instance.app.inject({
+    url: '/api/v1/inspirations?kind=video&pageSize=100',
+    headers: headers(),
+  });
+  expect(listed.statusCode, listed.body).toBe(200);
+  const samples = listed
+    .json()
+    .data.items.filter((item: { workspaceId: string | null }) => !item.workspaceId);
+  expect(samples).toHaveLength(builtInVideos);
+  const sample = samples.find((item: { id: string }) => item.id === 'video-amber-perfume');
+  expect(sample).toMatchObject({
+    kind: 'video',
+    videoCategory: 'brand',
+    ratio: '9:16',
+    mediaUrl: '/gallery/video/video-amber-perfume.mp4',
+    thumbnailUrl: '/gallery/video/video-amber-perfume.webp',
+    mediaUnavailable: false,
+  });
+  // Every listed clip and poster ships with the web build.
+  for (const item of originalVideoInspirations) {
+    await expect(readFile(join('public/gallery/video', `${item.id}.mp4`))).resolves.toBeTruthy();
+    await expect(readFile(join('public/gallery/video', `${item.id}.webp`))).resolves.toBeTruthy();
+  }
+  const reuse = await instance.app.inject({
+    method: 'POST',
+    url: '/api/v1/inspirations/video-amber-perfume/reuse',
+    headers: headers(),
+    payload: { requestId: randomUUID(), prompt: sample.prompt },
+  });
+  expect(reuse.statusCode, reuse.body).toBe(201);
+  const { draft } = reuse.json().data;
+  expect(draft).toMatchObject({ operation: 'video.generate', providerId: 'native' });
+  expect(draft.options).toMatchObject({ ratio: '9:16', platform: '抖音' });
+  expect(draft.assetIds).toHaveLength(1);
+  const asset = await instance.app.inject({
+    url: `/api/v1/assets/${draft.assetIds[0]}`,
+    headers: headers(),
+  });
+  expect(asset.json().data.kind).toBe('image');
+});
+it('scopes inspiration facets to the media tab and counts each tab', async () => {
+  const facets = async (query: string) =>
+    (
+      await instance.app.inject({ url: `/api/v1/inspirations/facets${query}`, headers: headers() })
+    ).json().data;
+  const all = await facets('');
+  expect(all.counts).toEqual({
+    all: all.counts.image + builtInVideos,
+    image: all.counts.image,
+    video: builtInVideos,
+  });
+  const video = await facets('?kind=video');
+  expect(video.categories).toEqual(
+    [...new Set(originalVideoInspirations.map((item) => item.category))].sort(),
+  );
+  expect(video.platforms).toContain('抖音');
+  expect(video.videoCategories).toEqual(['recommendation', 'brand', 'story']);
+  const image = await facets('?kind=image');
+  expect(image.platforms).not.toContain('抖音');
+  expect(image.counts).toEqual(all.counts);
 });

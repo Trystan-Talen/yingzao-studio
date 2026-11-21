@@ -5,7 +5,8 @@ import { readFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {
   inspirationInputSchema,
-  originalInspirations,
+  builtInInspirationMedia,
+  builtInInspirations,
   type InspirationDto,
   type InspirationInput,
   reuseInspirationSchema,
@@ -29,12 +30,15 @@ export async function registerInspirationRoutes(app: FastifyInstance, s: TaskSer
   const sql = s.db.sqlite,
     core = s.core;
   s.transaction(() => {
-    for (const item of originalInspirations)
+    for (const item of builtInInspirations) {
+      // Video samples were added later; their date lists them first in the shared catalog.
+      const date = item.kind === 'video' ? '2026-11-20T00:00:00.000Z' : '2026-10-13T00:00:00.000Z';
       sql
         .prepare(
           'INSERT OR IGNORE INTO inspirations(id,data_json,created_at,updated_at) VALUES(?,?,?,?)',
         )
-        .run(item.id, JSON.stringify(item), '2026-10-13T00:00:00.000Z', '2026-10-13T00:00:00.000Z');
+        .run(item.id, JSON.stringify(item), date, date);
+    }
   });
   async function access(req: FastifyRequest, permission: Permission = 'read') {
     const actor = await core.authenticate(req);
@@ -56,8 +60,9 @@ export async function registerInspirationRoutes(app: FastifyInstance, s: TaskSer
   }
   function dto(actor: Actor, wid: string, row: CatalogRow): InspirationDto {
     const data = JSON.parse(row.data_json) as InspirationInput;
-    let mediaUrl: string | null = row.workspace_id ? null : `/gallery/${row.id}.webp`,
-      thumbnailUrl = mediaUrl;
+    const builtIn = row.workspace_id ? null : builtInInspirationMedia(row.id);
+    let mediaUrl: string | null = builtIn?.mediaUrl ?? null,
+      thumbnailUrl: string | null = builtIn?.thumbnailUrl ?? null;
     if (row.asset_id) {
       try {
         const a = core.assets.get(actor, wid, row.asset_id);
@@ -152,21 +157,39 @@ export async function registerInspirationRoutes(app: FastifyInstance, s: TaskSer
       return { data: { items, total, page: q.page, pageSize: q.pageSize } };
     },
   );
-  app.get('/api/v1/inspirations/facets', async (req) => {
-    const { wid } = await access(req);
-    const rows = sql
-      .prepare(
-        'SELECT data_json FROM inspirations WHERE (workspace_id IS NULL OR workspace_id=?) AND archived_at IS NULL',
-      )
-      .all(wid) as { data_json: string }[];
-    const data = rows.map((r) => JSON.parse(r.data_json) as InspirationInput);
-    return {
-      data: {
-        categories: [...new Set(data.map((i) => i.category))].sort(),
-        platforms: [...new Set(data.map((i) => i.platform))].sort(),
-      },
-    };
-  });
+  app.get(
+    '/api/v1/inspirations/facets',
+    {
+      schema: { querystring: z.object({ kind: z.enum(['image', 'video']).optional() }) },
+    },
+    async (req) => {
+      const { wid } = await access(req),
+        { kind } = req.query as { kind?: 'image' | 'video' };
+      const rows = sql
+        .prepare(
+          'SELECT data_json FROM inspirations WHERE (workspace_id IS NULL OR workspace_id=?) AND archived_at IS NULL',
+        )
+        .all(wid) as { data_json: string }[];
+      const all = rows.map((r) => JSON.parse(r.data_json) as InspirationInput);
+      // Industry and platform choices follow the selected media tab; counts label the tabs.
+      const data = kind ? all.filter((i) => i.kind === kind) : all;
+      return {
+        data: {
+          categories: [...new Set(data.map((i) => i.category))].sort(),
+          platforms: [...new Set(data.map((i) => i.platform))].sort(),
+          // Content chips only offer video categories that have samples.
+          videoCategories: videoInspirationCategorySchema.options.filter((value) =>
+            all.some((i) => i.kind === 'video' && i.videoCategory === value),
+          ),
+          counts: {
+            all: all.length,
+            image: all.filter((i) => i.kind === 'image').length,
+            video: all.filter((i) => i.kind === 'video').length,
+          },
+        },
+      };
+    },
+  );
   app.post(
     '/api/v1/inspirations',
     { schema: { body: inspirationInputSchema } },
@@ -245,14 +268,16 @@ export async function registerInspirationRoutes(app: FastifyInstance, s: TaskSer
       try {
         if (row.asset_id) core.assets.get(actor, wid, row.asset_id);
         else {
-          if (row.workspace_id || !originalInspirations.some((entry) => entry.id === id))
+          const builtIn = row.workspace_id ? null : builtInInspirationMedia(id);
+          if (!builtIn)
             throw new AppError(404, 'INSPIRATION_MEDIA_MISSING', '原素材不可用，无法完整复用。');
+          // Video samples seed the draft with their original still (image-to-video).
           let buffer: Buffer;
           try {
-            buffer = await readFile(resolve('dist/web/gallery', `${id}.webp`));
+            buffer = await readFile(resolve('dist/web/gallery', `${builtIn.still}.webp`));
           } catch {
             try {
-              buffer = await readFile(resolve('public/gallery', `${id}.webp`));
+              buffer = await readFile(resolve('public/gallery', `${builtIn.still}.webp`));
             } catch {
               throw new AppError(
                 404,

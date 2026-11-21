@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { CreativeBrief } from '../src/web/components/CreativeBrief';
+import { CreativeBrief, CreativeSourceRefresh } from '../src/web/components/CreativeBrief';
 import { CREATIVE_BRIEF_TRANSLATIONS } from '../src/web/lib/creative-brief-translations';
 import { creativeInputFingerprint } from '../src/contracts/creative-fingerprint';
 import type { CreativePreparation } from '../src/contracts/creative-intent';
@@ -127,10 +127,13 @@ describe('creative brief UI boundaries', () => {
     expect(conflict).toContain('修改相关设置');
     expect(conflict).not.toContain('添加参考图');
   });
-  it('collapses ready details and preserves unknown-result recovery instead of offering a new request', () => {
-    const ready = renderBrief(preparation());
-    expect(ready).toContain('需求已整理，查看详情');
-    expect(ready).not.toContain('open=""');
+  it('keeps a ready plan out of the composer unless it needs review, and preserves unknown-result recovery', () => {
+    // Understanding the brief is quiet: nothing renders for an ordinary ready plan.
+    expect(renderBrief(preparation())).toBe('');
+    expect(renderBrief(preparation(), [], { busy: true })).toBe('');
+    const review = renderBrief(preparation(), [], { reviewExpanded: true });
+    expect(review).toContain('需求已整理，查看详情');
+    expect(review).toContain('open=""');
     const unknown = renderBrief(preparation('needs_clarification'), [], {
       locked: true,
       error: '请求结果未知，不能确认是否仍在运行。',
@@ -145,26 +148,27 @@ describe('creative brief UI boundaries', () => {
       imagePrompt: '首帧保持完整瓶身。',
       videoPrompt: '镜头缓慢推进，结尾停稳。',
     };
-    const html = renderBrief(result);
+    const html = renderBrief(result, [], { reviewExpanded: true });
     expect(html).toContain('首帧画面');
     expect(html).toContain('镜头与动作');
     expect(html).toContain('首帧保持完整瓶身。');
     expect(html).toContain('镜头缓慢推进，结尾停稳。');
-    expect(html).not.toContain('<details open');
   });
-  it('offers explicit source refresh only for ready plans and disables it while locked', () => {
-    const controls = { canRefreshSources: true, onRefreshSources: () => undefined };
-    const ready = renderBrief(preparation(), [], controls);
+  it('offers source refresh as a deliberate action with its consequences, disabled while locked', () => {
+    const render = (disabled: boolean, direct = false) =>
+      renderToStaticMarkup(
+        createElement(CreativeSourceRefresh, { direct, disabled, onRefresh: () => undefined }),
+      );
+    const ready = render(false);
     expect(ready).toContain('按最新资料重新整理');
     expect(ready).toContain('再次点击生成才会读取最新资料');
     expect(ready).toContain('旧方案的补充回答需要重新确认');
-    const locked = renderBrief(preparation(), [], { ...controls, locked: true });
-    expect(locked).toMatch(/<button[^>]*disabled=""[^>]*>按最新资料重新整理<\/button>/);
-    const unknown = renderBrief(preparation('needs_clarification'), [], {
-      ...controls,
-      locked: true,
-    });
-    expect(unknown).not.toContain('按最新资料重新整理');
+    expect(render(true)).toMatch(/<button[^>]*disabled=""[^>]*>按最新资料重新整理<\/button>/);
+    expect(render(false, true)).toContain('按最新资料更新');
+    // The composer itself no longer carries the refresh action.
+    expect(renderBrief(preparation(), [], { reviewExpanded: true })).not.toContain(
+      '按最新资料重新整理',
+    );
   });
   it('preserves and renders the exact source snapshot, version and expiry through client validation', () => {
     const result = preparation();
@@ -183,7 +187,7 @@ describe('creative brief UI boundaries', () => {
     const checked = checkCreativePreparation(result, input);
     expect(checked.contextSources).toEqual(result.contextSources);
     expect(checked.omittedMemoryCount).toBe(2);
-    const html = renderBrief(checked);
+    const html = renderBrief(checked, [], { reviewExpanded: true });
     expect(html).toContain('本次采用的资料');
     expect(html).toContain('确认容量为30毫升。');
     expect(html).toContain('版本 3');

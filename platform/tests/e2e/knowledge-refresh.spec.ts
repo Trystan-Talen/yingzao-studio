@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { Actor } from '../../src/contracts/core';
 import type { CreativePreparation } from '../../src/contracts/creative-intent';
 import { creativeInputFingerprint } from '../../src/contracts/creative-fingerprint';
@@ -9,6 +9,29 @@ import { creationRecords, waitForCreationResult } from './creation-redesign.help
 import { closeCreationContext, openCreationContext } from './composer-context';
 
 test.use({ experienceProviders: true, recoveryEnabled: false, smsEnabled: false });
+
+/** Re-planning with the latest brand/product data lives in the 关联配置 popover. */
+function sourceRefresh(composer: Locator) {
+  return composer
+    .page()
+    .getByRole('dialog', { name: '关联配置', exact: true })
+    .getByRole('button', { name: '按最新资料重新整理', exact: true });
+}
+async function refreshSources(composer: Locator) {
+  await openCreationContext(composer);
+  const refresh = sourceRefresh(composer);
+  await expect(refresh).toBeEnabled();
+  await refresh.click();
+  await expect(refresh).toHaveCount(0);
+  await closeCreationContext(composer);
+}
+async function expectSourceRefresh(composer: Locator, state: 'enabled' | 'disabled') {
+  await openCreationContext(composer);
+  const refresh = sourceRefresh(composer);
+  if (state === 'enabled') await expect(refresh).toBeEnabled();
+  else await expect(refresh).toBeDisabled();
+  await closeCreationContext(composer);
+}
 
 async function openProductCreation(page: Page, studio: Studio, validUntil?: string) {
   const flow = await openDarkFlow(page, studio);
@@ -39,11 +62,6 @@ async function openProductCreation(page: Page, studio: Studio, validUntil?: stri
     actor,
     product,
     generate: flow.composer.getByRole('button', { name: '生成图片', exact: true }),
-    refresh: flow.composer.getByRole('button', {
-      name: '按最新资料重新整理',
-      exact: true,
-      includeHidden: true,
-    }),
     confirmation: page.getByRole('dialog', { name: '确认创作', exact: true }),
   };
 }
@@ -84,7 +102,7 @@ test('rejects an expired failed-task retry and lets the preserved draft replan w
     flow.product.id,
     { facts: ['续期后容量50毫升'], validUntil: null, expectedVersion: 2 },
   );
-  await flow.refresh.click();
+  await refreshSources(flow.composer);
   await expect(flow.prompt).toHaveValue(original.prompt);
   expect(creationRecords(studio)).toEqual(records);
   await flow.prompt.fill('按所选资料绘制一只白杯，纯白背景，不添加文字。');
@@ -161,7 +179,7 @@ test('refreshes an expired product cached in a continuously visible page after a
   );
   expect(await page.evaluate(() => document.visibilityState)).toBe('visible');
   const original = await flow.prompt.inputValue();
-  await flow.refresh.click();
+  await refreshSources(flow.composer);
   await expect(flow.generate).toBeEnabled();
   await expect(flow.prompt).toHaveValue(original);
   expect(creationRecords(studio)).toMatchObject({ briefs: 1, quotes: 1, jobs: 0 });
@@ -252,11 +270,15 @@ test('explicitly refreshes updated library sources without changing the request 
     referenceAssetIds: [nextImage.id],
     expectedVersion: product.version,
   });
-  const refresh = composer.getByRole('button', { name: '按最新资料重新整理', exact: true });
+  const contextPopover = await openCreationContext(composer);
+  const refresh = sourceRefresh(composer);
   await expect(refresh).toBeVisible();
   await refresh.click();
-  await expect(prompt).toHaveValue(original);
+  // The plan is cleared, so the action disappears until the next plan is ready.
   await expect(refresh).toHaveCount(0);
+  await expect(contextPopover).toBeVisible();
+  await closeCreationContext(composer);
+  await expect(prompt).toHaveValue(original);
   expect(writes.filter((path) => path === '/api/v1/creative-briefs/prepare')).toHaveLength(1);
   expect(creationRecords(studio)).toMatchObject({ briefs: 1, quotes: 1, jobs: 0 });
   const refreshing = page.waitForResponse(
@@ -371,7 +393,7 @@ test('locks source refresh during a submitted job and keeps it locked across unk
   await flow.generate.click();
   await expect(flow.confirmation).toBeVisible();
   await flow.confirmation.getByRole('button', { name: '继续编辑', exact: true }).click();
-  await expect(flow.refresh).toBeEnabled();
+  await expectSourceRefresh(flow.composer, 'enabled');
   await flow.generate.click();
   await expect(flow.confirmation).toBeVisible();
   let release!: () => void;
@@ -400,15 +422,16 @@ test('locks source refresh during a submitted job and keeps it locked across unk
   try {
     await flow.confirmation.getByRole('button', { name: '确认并提交', exact: true }).click();
     await expect.poll(() => ready).toBe(true);
-    await expect(flow.refresh).toBeDisabled();
+    // The quote dialog is still open while the request is in flight; the refresh
+    // action is checked once it closes.
     release();
     await finished;
     await expect(flow.composer.getByText('上次提交结果待核对', { exact: true })).toBeVisible();
-    await expect(flow.refresh).toBeDisabled();
+    await expectSourceRefresh(flow.composer, 'disabled');
     expect(creationRecords(studio)).toMatchObject({ briefs: 1, quotes: 1, jobs: 1 });
     await page.reload();
     await expect(flow.composer.getByText('上次提交结果待核对', { exact: true })).toBeVisible();
-    await expect(flow.refresh).toBeDisabled();
+    await expectSourceRefresh(flow.composer, 'disabled');
     await flow.composer.getByRole('button', { name: '核对提交结果', exact: true }).click();
     await expect(page).toHaveURL(
       `${studio.origin}/workbench/${submittedJob!.projectId}?job=${submittedJob!.id}`,

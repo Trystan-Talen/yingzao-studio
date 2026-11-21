@@ -811,7 +811,7 @@ function ProjectWorkbench({ projectId }: { projectId: string }) {
               <Empty
                 title={t('第一件作品，从这里开始')}
                 description={t(
-                  '选择素材、写下需求并确认费用。任务提交后会在这里持续更新；离开或刷新仍可找回。',
+                  '选择素材、写下需求后点击生成。任务提交后会在这里持续更新；离开或刷新仍可找回。',
                 )}
                 action={
                   <Button variant="secondary" onClick={showCanvas}>

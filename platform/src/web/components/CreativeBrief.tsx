@@ -154,8 +154,6 @@ export function CreativeBrief({
   error,
   canRestart,
   onRestart,
-  canRefreshSources = false,
-  onRefreshSources,
   onAnswer,
   missingQuestionId,
   focusRequest = 0,
@@ -171,8 +169,6 @@ export function CreativeBrief({
   error?: string;
   canRestart: boolean;
   onRestart: () => void;
-  canRefreshSources?: boolean;
-  onRefreshSources?: () => void;
   onAnswer: (questionId: string, answer: string) => void;
   mediaType: 'image' | 'video';
   missingQuestionId?: string;
@@ -196,9 +192,14 @@ export function CreativeBrief({
     control?.focus();
     field?.scrollIntoView({ block: 'nearest' });
   }, [missingQuestionId, focusRequest, busy]);
-  if (!preparation && !busy && !error) return null;
   const clarifying = preparation?.status === 'needs_clarification';
   const direct = planningMode === 'direct';
+  // Understanding the brief happens quietly: the generate button already shows the
+  // progress. Only questions, failures and a plan the user must approve (replica
+  // review) take space in the composer.
+  const showReady = preparation?.status === 'ready' && reviewExpanded;
+  const showBusy = busy && reviewExpanded;
+  if (!error && !clarifying && !showReady && !showBusy) return null;
   return (
     <section
       ref={section}
@@ -206,7 +207,7 @@ export function CreativeBrief({
       aria-label={t('创作需求检查')}
       aria-busy={busy}
     >
-      {busy && (
+      {showBusy && (
         <p className="studio-brief-progress" role="status">
           <LoaderCircle size={17} aria-hidden="true" />
           {t(direct ? '正在准备直接生成…' : '正在整理你的想法…')}
@@ -235,34 +236,11 @@ export function CreativeBrief({
           )}
         </Notice>
       )}
-      {preparation && <CreativeContextSources preparation={preparation} />}
-      {preparation?.status === 'ready' && onRefreshSources && (
-        <div>
-          <Button
-            variant="secondary"
-            disabled={!canRefreshSources || busy || locked}
-            onClick={onRefreshSources}
-          >
-            {t(direct ? '按最新资料更新' : '按最新资料重新整理')}
-          </Button>
-          <p className="field-hint">
-            {t(
-              direct
-                ? '取消当前待确认报价。再次点击生成时读取最新资料，不调用文本规划模型。'
-                : '取消当前待确认报价，保留已保存的方案和已提交任务。再次点击生成才会读取最新资料并重新整理，可能产生策划费用。',
-            )}
-          </p>
-          <p className="field-hint">
-            {t(
-              direct
-                ? '原始需求与素材选择不变。'
-                : '原始需求与素材选择不变；旧方案的补充回答需要重新确认。',
-            )}
-          </p>
-        </div>
+      {preparation && preparation.status !== 'ready' && (
+        <CreativeContextSources preparation={preparation} />
       )}
-      {preparation?.status === 'ready' && (
-        <details className="creative-brief-ready" open={reviewExpanded || undefined}>
+      {showReady && (
+        <details className="creative-brief-ready" open>
           <summary>
             <CheckCircle2 size={17} aria-hidden="true" />
             {t(direct ? '直接生成已准备，查看内容' : '需求已整理，查看详情')}
@@ -283,6 +261,7 @@ export function CreativeBrief({
               <p>{preparation.result.generationPlan.videoPrompt}</p>
             </div>
           )}
+          <CreativeContextSources preparation={preparation} />
         </details>
       )}
       {clarifying && (
@@ -432,5 +411,42 @@ function CreativeQuestion({
         </details>
       )}
     </fieldset>
+  );
+}
+
+/**
+ * Re-plan with the latest brand, product and memory data. Lives with the linked
+ * data (关联配置) rather than in the composer: plans use a snapshot of those sources,
+ * and refreshing is an occasional, deliberate choice.
+ */
+export function CreativeSourceRefresh({
+  direct,
+  disabled,
+  onRefresh,
+}: {
+  direct: boolean;
+  disabled: boolean;
+  onRefresh: () => void;
+}) {
+  return (
+    <div className="creative-source-refresh">
+      <p className="field-hint">{t('方案按当时的资料整理；资料更新后可重新整理。')}</p>
+      <Button
+        variant="secondary"
+        disabled={disabled}
+        onClick={onRefresh}
+        title={`${t(
+          direct
+            ? '取消当前待确认报价。再次点击生成时读取最新资料，不调用文本规划模型。'
+            : '取消当前待确认报价，保留已保存的方案和已提交任务。再次点击生成才会读取最新资料并重新整理，可能产生策划费用。',
+        )} ${t(
+          direct
+            ? '原始需求与素材选择不变。'
+            : '原始需求与素材选择不变；旧方案的补充回答需要重新确认。',
+        )}`}
+      >
+        {t(direct ? '按最新资料更新' : '按最新资料重新整理')}
+      </Button>
+    </div>
   );
 }

@@ -3,6 +3,7 @@ import { IMAGE_KINDS } from '../../src/contracts/catalog';
 import { originalInspirations } from '../../src/contracts/inspirations';
 import type { CapabilitiesDto, QuoteDto } from '../../src/contracts/jobs';
 import { test, expect } from './fixtures';
+import { choosePlatform } from './composer-context';
 import {
   creationRecords,
   expectNoHorizontalOverflow,
@@ -23,8 +24,8 @@ test('shares one recoverable image and video draft across both entry URLs withou
   const imagePrompt = '保留这张真实参考图，清晨窗边，不增加文字。';
   const videoPrompt = '概念短片，暖白背景，固定镜头，不要声音。';
   await prompt.fill(imagePrompt);
-  const platform = composer.getByRole('combobox', { name: '发布平台', exact: true });
-  await platform.selectOption('小红书');
+  const platform = composer.getByRole('button', { name: '发布平台', exact: true });
+  await choosePlatform(platform, '小红书');
   await composer.getByRole('button', { name: '更多创作设置', exact: true }).click();
   const settings = page.getByRole('dialog', { name: '创作设置', exact: true });
   await settings.getByRole('combobox', { name: '比例', exact: true }).selectOption('3:4');
@@ -32,7 +33,7 @@ test('shares one recoverable image and video draft across both entry URLs withou
   await page.goto(`${studio.origin}/workbench`);
   await expect(page.locator('.composer')).toHaveCount(1);
   await expect(prompt).toHaveValue(imagePrompt);
-  await expect(platform).toHaveValue('小红书');
+  await expect(platform).toHaveAttribute('data-value', '小红书');
   await expect(composer.locator('.asset-chip')).toContainText(account.reference.name);
   await expect(composer.getByRole('button', { name: '更多创作设置', exact: true })).toContainText(
     '3:4',
@@ -44,16 +45,18 @@ test('shares one recoverable image and video draft across both entry URLs withou
   await page.goto(`${studio.origin}/`);
   await expect(prompt).toHaveValue(videoPrompt);
   await expect(page).toHaveURL(`${studio.origin}/?kind=video`);
+  // Video mode shows the motion samples instead of stills.
   await expect(
-    page.getByText('以下为静态画面灵感，可用于构思视频；不是视频成片。', { exact: true }),
+    page.getByText('原创运镜短片示例 · 点击预览，选择后再填入视频创意', { exact: true }),
   ).toBeVisible();
+  await expect(page.locator('.studio-idea-card.is-video video')).toHaveCount(8);
   await expect(composer.getByRole('button', { name: '视频创作', exact: true })).toHaveClass(
     /active/,
   );
   await page.goto(`${studio.origin}/workbench?kind=image`);
   await expect(prompt).toHaveValue(imagePrompt);
   await expect(composer.locator('.asset-chip')).toContainText(account.reference.name);
-  await expect(platform).toHaveValue('小红书');
+  await expect(platform).toHaveAttribute('data-value', '小红书');
   const stored = await page.evaluate(
     (prefix) => Object.keys(localStorage).filter((key) => key.startsWith(prefix)),
     `yingzao:creation:v1:${account.user.id}:${account.workspace.id}:`,
@@ -89,8 +92,8 @@ test('previews without changing a draft, applies only explicit text choices and 
   const first = originalInspirations[0]!;
   const second = originalInspirations[1]!;
   await prompt.fill(original);
-  const platform = composer.getByRole('combobox', { name: '发布平台', exact: true });
-  await platform.selectOption('TikTok');
+  const platform = composer.getByRole('button', { name: '发布平台', exact: true });
+  await choosePlatform(platform, 'TikTok');
   const assetsBefore = studio.services.db.sqlite.prepare('SELECT count(*) n FROM assets').get();
   const openIdea = async (idea: (typeof originalInspirations)[number]) => {
     await page.getByRole('button', { name: `预览灵感：${idea.title}`, exact: true }).click();
@@ -131,7 +134,7 @@ test('previews without changing a draft, applies only explicit text choices and 
   await page.reload();
   await expect(prompt).toHaveValue(manual);
   await expect(undo).toHaveCount(0);
-  await expect(platform).toHaveValue('TikTok');
+  await expect(platform).toHaveAttribute('data-value', 'TikTok');
   await expect(composer.locator('.asset-chip')).toHaveCount(0);
   expect(studio.services.db.sqlite.prepare('SELECT count(*) n FROM assets').get()).toEqual(
     assetsBefore,

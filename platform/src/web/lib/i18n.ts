@@ -6188,10 +6188,10 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
   可选比例: { en: 'Aspect ratios', ar: 'نسب الأبعاد المتاحة' },
   种: { en: 'options', ar: 'خيارات' },
   '演示空间 · 测试数据': { en: 'Demo workspace · Test data', ar: 'مساحة تجريبية · بيانات اختبار' },
-  '在首页的快速创作区选择图片、视频或商品详情页。填写需求、添加参考素材并确认费用后开始生成；也可以从灵感探索中选择画面继续创作。服务未连接时仍可保存草稿和整理素材。':
+  '在首页的快速创作区选择图片、视频或商品详情页。填写需求、添加参考素材后即可生成，预计积分显示在生成按钮旁；也可以从灵感探索中选择画面继续创作。服务未连接时仍可保存草稿和整理素材。':
     {
-      en: 'Choose image, video or product pages from Home. Describe your idea, add references and confirm the cost to generate. You can also start from an image in Explore. Save drafts and organize assets even when a service is not connected.',
-      ar: 'اختر الصور أو الفيديو أو صفحات المنتجات من الصفحة الرئيسية. اكتب فكرتك وأضف المراجع وأكّد التكلفة لبدء التوليد. يمكنك أيضاً البدء من صورة في الاستكشاف. احفظ المسودات ونظّم الملفات حتى دون اتصال الخدمة.',
+      en: 'Choose image, video or product pages from Home. Describe your idea and add references to generate; the estimated credits show next to the Generate button. You can also start from an image in Explore. Save drafts and organize assets even when a service is not connected.',
+      ar: 'اختر الصور أو الفيديو أو صفحات المنتجات من الصفحة الرئيسية. اكتب فكرتك وأضف المراجع لبدء التوليد؛ تظهر النقاط المقدّرة بجوار زر التوليد. يمكنك أيضاً البدء من صورة في الاستكشاف. احفظ المسودات ونظّم الملفات حتى دون اتصال الخدمة.',
     },
 };
 let activeLocale: Locale = 'zh-CN';

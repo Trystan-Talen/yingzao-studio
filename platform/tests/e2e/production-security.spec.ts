@@ -43,7 +43,7 @@ test('production security policy permits sign-in, real media and saved canvas ex
   await page.getByLabel('邮箱', { exact: true }).fill('production-policy@example.test');
   await page.getByLabel(/^密码/).fill('ProductionPolicyPassword2026!');
   await page.getByRole('button', { name: '创建并开始创作', exact: true }).click();
-  await page.getByRole('button', { name: '稍后设置', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '今天想映造什么？', exact: true })).toBeVisible();
   await expect(page.getByRole('dialog', { name: '欢迎来到映造', exact: true })).toBeHidden();
   const mobileMenu = page.getByRole('button', { name: '展开导航', exact: true });
   if (await mobileMenu.isVisible()) await mobileMenu.click();

@@ -48,7 +48,6 @@ async function localizedHomeCopy(page: Page, locale: Locale) {
     '.studio-launch-heading h1',
     '.studio-compose-shell',
     '.studio-discover',
-    '.yz-capabilities',
     '.yz-result-hint',
   ])
     expect.soft(await page.locator(region).innerText(), region).not.toMatch(/[\u4e00-\u9fff]/);
@@ -235,7 +234,7 @@ for (const variant of [
     await horizontalBounds(page, composer.locator('button, select, textarea'));
     await localizedHomeCopy(page, variant.locale);
 
-    const platform = composer.getByRole('combobox', {
+    const platform = composer.getByRole('button', {
       name: t('发布平台', variant.locale),
       exact: true,
     });

@@ -12,7 +12,9 @@ test.describe('local SMS protocol fixture', () => {
     await page.getByLabel('邮箱', { exact: true }).fill('phone-owner@example.test');
     await page.getByLabel(/^密码/).fill(password);
     await page.getByRole('button', { name: '创建并开始创作', exact: true }).click();
-    await page.getByRole('button', { name: '稍后设置', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: '今天想映造什么？', exact: true }),
+    ).toBeVisible();
     await page.goto(`${studio.origin}/settings`);
     await page.getByRole('button', { name: '绑定手机号', exact: true }).click();
     const binding = page.getByRole('dialog', { name: '绑定手机号', exact: true });

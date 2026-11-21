@@ -2,6 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { JobInput } from '../../src/contracts/jobs';
 import { test, expect } from './fixtures';
+import { choosePlatform } from './composer-context';
 
 test.use({ experienceProviders: true, recoveryEnabled: false, smsEnabled: false });
 
@@ -77,9 +78,10 @@ for (const resource of ['project', 'document', 'messages'] as const) {
       if (cached) {
         await expect(prompt).toBeVisible();
         await prompt.fill(original);
-        await composer
-          .getByRole('combobox', { name: '发布平台', exact: true })
-          .selectOption('TikTok');
+        await choosePlatform(
+          composer.getByRole('button', { name: '发布平台', exact: true }),
+          'TikTok',
+        );
         await composer.getByRole('button', { name: '更多创作设置', exact: true }).click();
         await settings.getByRole('combobox', { name: '比例', exact: true }).selectOption('9:16');
         await settings.getByRole('button', { name: '完成', exact: true }).click();
@@ -90,8 +92,8 @@ for (const resource of ['project', 'document', 'messages'] as const) {
         expect(readyId).toBeTruthy();
         expect(preparations).toHaveLength(1);
         await confirmation.getByRole('button', { name: '继续编辑', exact: true }).click();
-        await composer.getByText('需求已整理，查看详情', { exact: true }).click();
-        await expect(composer.getByText('创作理解', { exact: false })).toBeVisible();
+        // The prepared plan is kept quietly; the composer shows no plan panel.
+        await expect(composer.getByText('需求已整理，查看详情', { exact: true })).toHaveCount(0);
         originalPromptNode = await prompt.elementHandle();
         rejectAfterSave = true;
         // Saving this already prepared draft refreshes cached project queries in the background.
@@ -104,9 +106,9 @@ for (const resource of ['project', 'document', 'messages'] as const) {
         await expect(prompt).toBeVisible();
         expect(await originalPromptNode!.evaluate((node) => node.isConnected)).toBe(true);
         await expect(prompt).toHaveValue(original);
-        await expect(composer.getByRole('combobox', { name: '发布平台', exact: true })).toHaveValue(
-          'TikTok',
-        );
+        await expect(
+          composer.getByRole('button', { name: '发布平台', exact: true }),
+        ).toHaveAttribute('data-value', 'TikTok');
         await composer.getByRole('button', { name: '更多创作设置', exact: true }).click();
         await expect(settings.getByRole('combobox', { name: '比例', exact: true })).toHaveValue(
           '9:16',

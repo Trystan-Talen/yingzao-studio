@@ -7,6 +7,7 @@ import type { AssetDto } from '../../src/contracts/core';
 import type { JobInput } from '../../src/contracts/jobs';
 import { originalInspirations } from '../../src/contracts/inspirations';
 import { test, expect, type Studio } from './fixtures';
+import { choosePlatform } from './composer-context';
 
 test.use({ experienceProviders: true, recoveryEnabled: false, smsEnabled: false });
 
@@ -102,9 +103,11 @@ test('offers one immediately usable creation composer, real idea previews and ac
   await expect(page).toHaveURL(`${studio.origin}/?kind=video`);
   await expect(quick.getByRole('button', { name: '视频创作', exact: true })).toHaveClass(/active/);
   await expect(quick.getByRole('button', { name: '生成视频', exact: true })).toBeEnabled();
+  // Video mode shows the motion samples instead of stills.
   await expect(
-    page.getByText('以下为静态画面灵感，可用于构思视频；不是视频成片。', { exact: true }),
+    page.getByText('原创运镜短片示例 · 点击预览，选择后再填入视频创意', { exact: true }),
   ).toBeVisible();
+  await expect(page.locator('.studio-idea-card.is-video video')).toHaveCount(8);
   expect(studio.services.db.sqlite.prepare('SELECT count(*) n FROM jobs').get()).toEqual({ n: 0 });
 });
 
@@ -118,7 +121,7 @@ test('keeps the brief and generation in the first screen with keyboard-accessibl
   const save = composer.getByRole('button', { name: '保存草稿', exact: true });
   const generate = composer.getByRole('button', { name: '生成图片', exact: true });
   const advanced = composer.getByRole('button', { name: '更多创作设置', exact: true });
-  const platform = composer.getByRole('combobox', { name: '发布平台', exact: true });
+  const platform = composer.getByRole('button', { name: '发布平台', exact: true });
   const bounds = await firstScreenBounds(page, {
     brief,
     image: composer.getByRole('button', { name: '图片创作', exact: true }),
@@ -190,10 +193,10 @@ test('keeps the brief and generation in the first screen with keyboard-accessibl
   for (const name of ['生成模型', '比例', '清晰度'])
     await expect(settings.getByRole('combobox', { name, exact: true })).toBeVisible();
   await settings.getByRole('button', { name: '完成', exact: true }).click();
-  await platform.selectOption('Amazon');
+  await choosePlatform(platform, 'Amazon');
   await advanced.click();
   await settings.getByRole('button', { name: '完成', exact: true }).click();
-  await expect(platform).toHaveValue('Amazon');
+  await expect(platform).toHaveAttribute('data-value', 'Amazon');
   expect(studio.services.db.sqlite.prepare('SELECT count(*) n FROM jobs').get()).toEqual({ n: 0 });
 });
 

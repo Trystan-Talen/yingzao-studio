@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test';
 import type { CapabilitiesDto, JobDto, QuoteDto } from '../../src/contracts/jobs';
 import { PLATFORMS } from '../../src/contracts/catalog';
 import { test, expect, type Studio } from './fixtures';
+import { choosePlatform, platformOptions } from './composer-context';
 import {
   creationRecords,
   expectInsideViewport,
@@ -57,13 +58,9 @@ for (const path of ['/', '/workbench?kind=image']) {
       page,
     );
     await expect(page.getByRole('dialog', { name: '创作设置', exact: true })).toHaveCount(0);
-    const platform = composer.getByRole('combobox', { name: '发布平台', exact: true });
-    expect(
-      await platform
-        .locator('option')
-        .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value)),
-    ).toEqual(PLATFORMS);
-    await platform.selectOption('TikTok');
+    const platform = composer.getByRole('button', { name: '发布平台', exact: true });
+    expect(await platformOptions(platform)).toEqual(PLATFORMS);
+    await choosePlatform(platform, 'TikTok');
     await prompt.fill('窗边青绿色香氛瓶，保留我的原话。');
     await composer.getByRole('button', { name: '更多创作设置', exact: true }).click();
     const settings = page.getByRole('dialog', { name: '创作设置', exact: true });
@@ -72,7 +69,7 @@ for (const path of ['/', '/workbench?kind=image']) {
     await expectNoHorizontalOverflow(page);
     await settings.getByRole('button', { name: '完成', exact: true }).click();
     await expect(settings).toHaveCount(0);
-    await expect(platform).toHaveValue('TikTok');
+    await expect(platform).toHaveAttribute('data-value', 'TikTok');
     await expect(prompt).toHaveValue('窗边青绿色香氛瓶，保留我的原话。');
     await expect(composer.getByRole('button', { name: '更多创作设置', exact: true })).toContainText(
       '3:4',
@@ -181,7 +178,8 @@ test('keeps the real local clarification chain free of quotes and tasks until th
   expect(creationRecords(studio)).toMatchObject({ briefs: 2, quotes: 1, jobs: 0, reserved: 0 });
   await page.getByRole('button', { name: '继续编辑', exact: true }).click();
   await expect(prompt).toHaveValue(original);
-  await expect(brief.getByText('需求已整理，查看详情', { exact: true })).toBeVisible();
+  // The ready plan stays out of the composer; generating again reuses it.
+  await expect(brief.getByText('需求已整理，查看详情', { exact: true })).toHaveCount(0);
   await composer.getByRole('button', { name: '生成图片', exact: true }).click();
   await expect(page.getByRole('dialog', { name: '确认创作', exact: true })).toBeVisible();
   expect(writes.filter((path) => path === '/api/v1/creative-briefs/prepare')).toHaveLength(2);

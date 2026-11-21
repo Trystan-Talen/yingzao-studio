@@ -9,7 +9,7 @@ test('blocks tool draft writes until project messages recover and offers a safe 
   await page.getByLabel('邮箱', { exact: true }).fill('tool-draft-loading@example.test');
   await page.getByLabel(/^密码/).fill('ToolDraftLoading2026!');
   await page.getByRole('button', { name: '创建并开始创作' }).click();
-  await page.getByRole('button', { name: '稍后设置', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '今天想映造什么？', exact: true })).toBeVisible();
   const session = (await (await page.request.get(`${studio.origin}/api/v1/auth/me`)).json()).data,
     headers = { origin: studio.origin, 'x-workspace-id': session.activeWorkspaceId as string };
   const project = (

@@ -8,6 +8,7 @@ import type { JobInput } from '../../src/contracts/jobs';
 import { creativeInputFingerprint } from '../../src/contracts/creative-fingerprint';
 import { creativeBriefStorageKey } from '../../src/web/lib/creative-brief';
 import { test, expect, type Studio } from './fixtures';
+import { choosePlatform, platformOptions } from './composer-context';
 
 test.use({ experienceProviders: true, recoveryEnabled: false, smsEnabled: false });
 
@@ -89,7 +90,7 @@ async function open(
       },
       {
         preferences: {
-          confirmGeneration: options.confirm ?? true,
+          confirmBeforeGenerate: options.confirm ?? true,
           ...(options.platform ? { defaultPlatform: options.platform } : {}),
         },
       },
@@ -315,10 +316,10 @@ test('continues a complete general idea to the existing quote, and refresh only 
 }) => {
   const harness = await open(page, studio);
   const original = '  一只在月球看海的猫，水彩画。  ';
-  const platform = harness.composer.getByRole('combobox', { name: '发布平台', exact: true });
+  const platform = harness.composer.getByRole('button', { name: '发布平台', exact: true });
   await expect(platform).toBeVisible();
   // The composer offers the same platform list as the default-platform setting.
-  await expect(platform.locator('option')).toHaveText([
+  expect(await platformOptions(platform)).toEqual([
     '通用电商',
     'Amazon',
     'Shopify',
@@ -331,7 +332,7 @@ test('continues a complete general idea to the existing quote, and refresh only 
     '抖音',
     '拼多多',
   ]);
-  await platform.selectOption('Amazon');
+  await choosePlatform(platform, 'Amazon');
   await harness.prompt.fill(original);
   await expect(harness.generate).toBeEnabled();
   await harness.generate.click();
@@ -366,7 +367,7 @@ test('continues a complete general idea to the existing quote, and refresh only 
   expect(harness.counts().jobs).toBe(0);
   await page.screenshot({ path: join(studio.folder, 'creative-ready-quote.png'), fullPage: true });
   await quote.getByRole('button', { name: '继续编辑', exact: true }).click();
-  await platform.selectOption('TikTok');
+  await choosePlatform(platform, 'TikTok');
   await expect(page.getByRole('region', { name: '创作需求检查', exact: true })).toHaveCount(0);
   await harness.generate.click();
   await expect(quote).toBeVisible();
@@ -501,9 +502,10 @@ test('drops late understanding after the prompt, platform and material change', 
   await harness.generate.click();
   await expect.poll(() => harness.requests.length).toBe(1);
   await harness.prompt.fill('新的森林水彩猫，保留参考颜色。');
-  await harness.composer
-    .getByRole('combobox', { name: '发布平台', exact: true })
-    .selectOption('小红书');
+  await choosePlatform(
+    harness.composer.getByRole('button', { name: '发布平台', exact: true }),
+    '小红书',
+  );
   await harness.composer
     .locator('input[type=file]')
     .first()
@@ -665,9 +667,9 @@ test('stops before a paid check if its request record cannot be saved, while ret
   studio,
 }) => {
   const harness = await open(page, studio, { platform: 'Etsy' });
-  const platform = harness.composer.getByRole('combobox', { name: '发布平台', exact: true });
-  await expect(platform).toHaveValue('Etsy');
-  await expect(platform.locator('option')).toHaveCount(11);
+  const platform = harness.composer.getByRole('button', { name: '发布平台', exact: true });
+  await expect(platform).toHaveAttribute('data-value', 'Etsy');
+  expect(await platformOptions(platform)).toHaveLength(11);
   await harness.prompt.fill('保留原话的水彩猫。');
   await page.evaluate(() => {
     const original = Storage.prototype.setItem;

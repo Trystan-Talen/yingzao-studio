@@ -712,7 +712,7 @@ function DetailPageWorkspace({ routeProjectId }: { routeProjectId?: string }) {
           <strong>{t('商品信息已修改，现有方案尚未更新')}</strong>
           <p>
             {t(
-              '新的简报、屏数或比例不会自动改写已有方案。重新策划会单独确认费用；也可以继续使用当前方案。',
+              '新的简报、屏数或比例不会自动改写已有方案。重新策划会再次消耗少量积分；也可以继续使用当前方案。',
             )}
           </p>
           <div className="inline-actions">
@@ -905,7 +905,6 @@ function DetailPageWorkspace({ routeProjectId }: { routeProjectId?: string }) {
               <JobSubmit
                 input={planningInput}
                 operation={planningOperation}
-                forceConfirmation
                 recoveryScope={`detail-page:plan:${draft.projectId ?? 'new'}`}
                 valid={
                   planningCapability.canGenerate &&

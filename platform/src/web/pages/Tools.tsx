@@ -36,7 +36,6 @@ import { MaskEditor } from '../components/MaskEditor';
 import {
   Badge,
   Button,
-  Confirm,
   Empty,
   ErrorState,
   Field,
@@ -223,7 +222,6 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
   const [restoreError, setRestoreError] = useState('');
   const [restoringAssets, setRestoringAssets] = useState(false);
   const [missingAssets, setMissingAssets] = useState<MissingToolAsset[]>([]);
-  const [missingToRemove, setMissingToRemove] = useState<MissingToolAsset | null>(null);
   const [assets, setAssets] = useState<AssetDto[]>([]);
   const [references, setReferences] = useState<AssetDto[]>([]);
   const [mask, setMask] = useState<AssetDto | null>(null);
@@ -328,6 +326,18 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
       .catch((e) => setRestoreError(e instanceof Error ? e.message : '草稿素材读取失败'))
       .finally(() => setRestoringAssets(false));
   }, [savedDraft.data, restored]);
+  function removeMissingAsset(missing: MissingToolAsset) {
+    setMissingAssets((current) =>
+      current.filter((f) => !(f.id === missing.id && f.slot === missing.slot)),
+    );
+    setPrompt((text) =>
+      extractAssetMentions(text).reduce(
+        (value, mention) =>
+          mention.assetId === missing.id ? value.replaceAll(mention.token, '') : value,
+        text,
+      ),
+    );
+  }
   async function retryMissingAssets() {
     setRestoringAssets(true);
     const missing = [...missingAssets];
@@ -533,7 +543,7 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
               <Button
                 variant="ghost"
                 disabled={restoringAssets}
-                onClick={() => setMissingToRemove(f)}
+                onClick={() => removeMissingAsset(f)}
               >
                 {t('移除失效引用')}
               </Button>
@@ -550,30 +560,6 @@ function ToolForm({ id, tool }: { id: string; tool: (typeof TOOLS)[number] | und
           )}
         </Notice>
       )}
-      <Confirm
-        open={!!missingToRemove}
-        onClose={() => setMissingToRemove(null)}
-        title={t('移除失效素材及引用？')}
-        description={t('将从当前草稿及物料模块移除此素材的引用，其他素材和文案保持不变。')}
-        onConfirm={() => {
-          if (!missingToRemove) return;
-          setMissingAssets((current) =>
-            current.filter(
-              (f) => !(f.id === missingToRemove.id && f.slot === missingToRemove.slot),
-            ),
-          );
-          setPrompt((text) =>
-            extractAssetMentions(text).reduce(
-              (value, mention) =>
-                mention.assetId === missingToRemove.id
-                  ? value.replaceAll(mention.token, '')
-                  : value,
-              text,
-            ),
-          );
-          setMissingToRemove(null);
-        }}
-      />
       <Link className="back-link" to="/tools">
         <ArrowLeft size={16} />
         {t('全部工具')}

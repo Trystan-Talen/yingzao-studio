@@ -51,7 +51,7 @@ function ProfileSettings() {
   const [defaultCreationLanguage, setDefaultCreationLanguage] = useState(
     session?.user.preferences.defaultCreationLanguage ?? 'zh-CN',
   );
-  const [confirm, setConfirm] = useState(session?.user.preferences.confirmGeneration ?? true);
+  const [confirm, setConfirm] = useState(session?.user.preferences.confirmBeforeGenerate ?? false);
   const action = useAction();
   return (
     <div className="settings-columns">
@@ -67,7 +67,7 @@ function ProfileSettings() {
                 preferences: {
                   theme,
                   locale,
-                  confirmGeneration: confirm,
+                  confirmBeforeGenerate: confirm,
                   defaultPlatform,
                   defaultCreationLanguage,
                 },

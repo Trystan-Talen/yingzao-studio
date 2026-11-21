@@ -167,7 +167,7 @@ async function harness(
         scopes: [],
       };
       application.services.core.auth.update(actor, {
-        preferences: { onboardingCompleted: true, theme: 'light', confirmGeneration: true },
+        preferences: { onboardingCompleted: true, theme: 'light', confirmBeforeGenerate: true },
       });
       const reference = await application.services.core.assets.ingest(actor, result.workspace.id, {
         buffer: await readFile(resolve('public/gallery/botanical-serum.webp')),
@@ -223,7 +223,12 @@ async function harness(
       application.services.db.sqlite
         .prepare('UPDATE users SET local_password_enabled=0,preferences_json=? WHERE id=?')
         .run(
-          JSON.stringify({ ...result.user.preferences, onboardingCompleted: true }),
+          // Fixture accounts keep the pre-generation dialog their specs assert.
+          JSON.stringify({
+            ...result.user.preferences,
+            onboardingCompleted: true,
+            confirmBeforeGenerate: true,
+          }),
           result.user.id,
         );
       application.services.db.sqlite
@@ -252,12 +257,15 @@ async function harness(
         phone = '+8613800138000',
         digest = crypto.digest('phone', phone),
         date = new Date().toISOString();
-      sql
-        .prepare('UPDATE users SET preferences_json=? WHERE id=?')
-        .run(
-          JSON.stringify({ ...result.user.preferences, onboardingCompleted: true }),
-          result.user.id,
-        );
+      sql.prepare('UPDATE users SET preferences_json=? WHERE id=?').run(
+        // Fixture accounts keep the pre-generation dialog their specs assert.
+        JSON.stringify({
+          ...result.user.preferences,
+          onboardingCompleted: true,
+          confirmBeforeGenerate: true,
+        }),
+        result.user.id,
+      );
       sql
         .prepare('INSERT INTO phone_identities VALUES(?,?,?,?,?,?)')
         .run(

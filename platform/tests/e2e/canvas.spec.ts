@@ -26,7 +26,7 @@ test('creates an editable canvas, uploads real pixels, edits layers, undoes, exp
   await page.getByLabel('邮箱', { exact: true }).fill('canvas@example.test');
   await page.getByLabel(/^密码/).fill('CanvasBrowserPassword2026!');
   await page.getByRole('button', { name: '创建并开始创作' }).click();
-  await page.getByRole('button', { name: '稍后设置', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '今天想映造什么？', exact: true })).toBeVisible();
   await page.goto(`${studio.origin}/projects`);
   await page.getByRole('button', { name: '新建项目', exact: true }).first().click();
   const projectDialog = page.getByRole('dialog', { name: '新建项目', exact: true });

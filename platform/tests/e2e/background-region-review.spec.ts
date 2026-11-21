@@ -23,7 +23,7 @@ async function candidate(page: Page, studio: Studio) {
   };
   const wid = account.workspace.id;
   studio.services.core.auth.update(actor, {
-    preferences: { onboardingCompleted: true, confirmGeneration: true, theme: 'light' },
+    preferences: { onboardingCompleted: true, confirmBeforeGenerate: true, theme: 'light' },
   });
   // Unresolvable, explicitly synthetic endpoints: success cannot depend on a paid model.
   for (const kind of ['text', 'image'] as const)

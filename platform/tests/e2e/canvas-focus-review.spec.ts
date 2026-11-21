@@ -12,7 +12,7 @@ test('switches narrow-screen editor tabs with arrow keys without moving the sele
   await page.getByLabel('邮箱', { exact: true }).fill('canvas-focus@example.test');
   await page.getByLabel(/^密码/).fill('CanvasFocusReview2026!');
   await page.getByRole('button', { name: '创建并开始创作' }).click();
-  await page.getByRole('button', { name: '稍后设置', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '今天想映造什么？', exact: true })).toBeVisible();
   const me = await page.request.get(`${studio.origin}/api/v1/auth/me`),
     wid = (await me.json()).data.activeWorkspaceId;
   const created = await page.request.post(`${studio.origin}/api/v1/projects`, {

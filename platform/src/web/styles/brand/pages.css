@@ -133,6 +133,17 @@
 :root .page.inspiration-studio .inspiration-studio-image:hover img {
   transform: scale(1.045);
 }
+:root .page.inspiration-studio .inspiration-studio-image video {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  background: var(--yz-ink-1);
+  transition: transform 0.8s var(--yz-ease);
+}
+:root .page.inspiration-studio .inspiration-studio-image:hover video {
+  transform: scale(1.03);
+}
 :root .page.inspiration-studio .inspiration-studio-overlay {
   padding: 16px;
   background: linear-gradient(to top, rgb(5 5 7 / 0.82), transparent 55%);
@@ -392,4 +403,54 @@
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Inspiration: media tabs first (全部 / 图片 / 视频), then content and industry chips. */
+:root .page.inspiration-studio .inspiration-studio-filters {
+  flex-direction: column;
+  /* A wrapping column would size its line to the widest row and overflow phones. */
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 12px;
+}
+.inspiration-studio-filter-top {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--yz-line, var(--border));
+}
+.inspiration-studio-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.inspiration-studio-filter-label {
+  flex: none;
+  min-width: 2.6em;
+  color: var(--yz-muted, var(--muted));
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+@media (max-width: 767px) {
+  .inspiration-studio-filter-top {
+    padding-bottom: 10px;
+  }
+  .inspiration-studio-filter-top > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .inspiration-studio-filter-top .inspiration-studio-selects {
+    width: 100%;
+  }
+  .inspiration-studio-filter-label {
+    display: none;
+  }
+  .inspiration-studio-filter-row {
+    display: block;
+  }
 }

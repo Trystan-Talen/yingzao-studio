@@ -146,9 +146,10 @@
   width: auto;
   min-width: 0;
 }
-.workflow-studio .composer-studio .composer-platform-field select {
+.workflow-studio .composer-studio .composer-platform-field .select-menu-trigger {
   width: 100%;
   max-width: none;
+  justify-content: space-between;
 }
 .workflow-studio .composer-studio .composer-footer-tools > .composer-bottom {
   margin-inline-start: auto;

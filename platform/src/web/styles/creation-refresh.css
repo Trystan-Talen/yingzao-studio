@@ -182,14 +182,14 @@
 .composer-v2 .composer-toolbar .field-label {
   display: none;
 }
-.composer-v2 .composer-platform-field select {
+.composer-v2 .composer-platform-field .select-menu-trigger {
   width: auto;
   max-width: 215px;
   min-height: 38px;
   border: 0;
   border-radius: 9px;
   background-color: var(--field);
-  padding: 8px 30px 8px 12px;
+  padding: 8px 11px 8px 12px;
   font-size: 12px;
 }
 .composer-v2 .composer-settings-toggle {
@@ -443,7 +443,7 @@
   gap: 4px;
   align-items: start;
 }
-.creation-sidebar .composer-v2 .composer-platform-field select {
+.creation-sidebar .composer-v2 .composer-platform-field .select-menu-trigger {
   max-width: 150px;
 }
 .creation-sidebar .composer-v2 .composer-settings-toggle {
@@ -582,7 +582,7 @@
   .composer-v2 .composer-toolbar {
     gap: 6px;
   }
-  .composer-v2 .composer-platform-field select {
+  .composer-v2 .composer-platform-field .select-menu-trigger {
     max-width: 140px;
     font-size: 11px;
   }

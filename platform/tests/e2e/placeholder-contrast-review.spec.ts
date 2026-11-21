@@ -53,7 +53,6 @@ for (const theme of ['dark', 'light'] as const) {
         ['.yz-result-hint', ''],
         ['.credit-estimate-note', ''],
         ['.composer-note', ''],
-        ['.yz-capability-text small', ''],
         ['.yz-note', ''],
       ];
       return selectors.flatMap(([selector, pseudo]) =>

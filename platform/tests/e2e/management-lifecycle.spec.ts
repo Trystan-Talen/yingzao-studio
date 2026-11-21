@@ -466,7 +466,9 @@ test('invites a viewer, changes the actual member role and revokes team access w
     await member.getByLabel('邮箱', { exact: true }).fill('viewer-lifecycle@example.test');
     await member.getByLabel(/^密码/).fill('ViewerLifecyclePassword2026!');
     await member.getByRole('button', { name: '创建并开始创作', exact: true }).click();
-    await member.getByRole('button', { name: '稍后设置', exact: true }).click();
+    await expect(
+      member.getByRole('heading', { name: '今天想映造什么？', exact: true }),
+    ).toBeVisible();
     await selectWorkspace(member, team.name);
     await member.goto(`${studio.origin}/projects`);
     await expect(member.getByRole('button', { name: '新建项目', exact: true })).toHaveCount(0);

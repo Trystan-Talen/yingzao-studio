@@ -11,7 +11,7 @@ test('handles browser file drop and paste, recovers a lost upload response witho
   await page.getByLabel('邮箱', { exact: true }).fill('upload-recovery@example.test');
   await page.getByLabel(/^密码/).fill('UploadBrowserPassword2026!');
   await page.getByRole('button', { name: '创建并开始创作' }).click();
-  await page.getByRole('button', { name: '稍后设置', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '今天想映造什么？', exact: true })).toBeVisible();
   await page.goto(`${studio.origin}/workbench`);
   const picker = page.locator('.composer-materials .asset-picker-inline');
   const zone = picker.locator('.upload-drop-zone');

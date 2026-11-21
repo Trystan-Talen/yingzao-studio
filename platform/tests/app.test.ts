@@ -374,7 +374,7 @@ describe('assembled HTTP application', () => {
           onboardingCompleted: true,
           defaultPlatform: 'Shopify',
           defaultCreationLanguage: 'ja',
-          confirmGeneration: false,
+          confirmBeforeGenerate: false,
         },
       },
     });
@@ -389,7 +389,7 @@ describe('assembled HTTP application', () => {
       onboardingCompleted: true,
       defaultPlatform: 'Shopify',
       defaultCreationLanguage: 'ja',
-      confirmGeneration: false,
+      confirmBeforeGenerate: false,
       locale: 'en',
       theme: 'dark',
     });

@@ -27,7 +27,7 @@ async function open(page: Page, studio: Studio, video = false, path = '/') {
     scopes: [],
   };
   studio.services.core.auth.update(actor, {
-    preferences: { onboardingCompleted: true, confirmGeneration: false },
+    preferences: { onboardingCompleted: true, confirmBeforeGenerate: false },
   });
   for (const kind of ['text', 'image', 'video'] as const)
     studio.services.settings.connections.update(account.workspace.id, {
@@ -403,7 +403,7 @@ for (const mode of ['replica', 'referenced-original'] as const) {
     await page.clock.install();
     const f = await open(page, studio, false, mode === 'replica' ? '/replica' : '/');
     if (mode === 'referenced-original') {
-      studio.services.core.auth.update(f.actor, { preferences: { confirmGeneration: true } });
+      studio.services.core.auth.update(f.actor, { preferences: { confirmBeforeGenerate: true } });
       await page.reload();
     }
     await f.composer

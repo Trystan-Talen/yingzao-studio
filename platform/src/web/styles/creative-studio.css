@@ -267,11 +267,11 @@
 .composer-studio .composer-platform-field .field-label {
   display: none;
 }
-.composer-studio .composer-platform-field select {
+.composer-studio .composer-platform-field .select-menu-trigger {
   width: auto;
   max-width: 180px;
   min-height: 36px;
-  padding: 8px 30px 8px 12px;
+  padding: 8px 11px 8px 13px;
   font-size: 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -410,28 +410,6 @@
   overflow: auto;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-}
-.studio-shortcuts {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  max-width: 1080px;
-  margin: 16px auto 38px;
-}
-.studio-shortcuts > a {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 11px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--muted);
-  font-size: 12px;
-  text-decoration: none;
-}
-.studio-shortcuts > a:hover {
-  color: var(--text);
-  background: var(--field);
 }
 .studio-discover-toolbar {
   display: flex;
@@ -700,7 +678,7 @@ body:has(.creation-studio) .app-footer {
   .composer-studio .composer-toolbar {
     gap: 6px;
   }
-  .composer-studio .composer-platform-field select {
+  .composer-studio .composer-platform-field .select-menu-trigger {
     max-width: 145px;
     font-size: 11px;
     padding-inline-start: 9px;
@@ -740,12 +718,6 @@ body:has(.creation-studio) .app-footer {
   .composer-studio .composer-advanced .composer-specs,
   .composer-studio .composer-advanced .form-grid {
     grid-column: 1 / -1;
-  }
-  .studio-shortcuts {
-    margin: 14px 0 30px;
-  }
-  .studio-shortcuts > a {
-    font-size: 11px;
   }
   .studio-view-tabs {
     gap: 20px;

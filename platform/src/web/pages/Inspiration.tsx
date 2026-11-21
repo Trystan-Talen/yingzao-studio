@@ -1,6 +1,15 @@
 import { t } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Bookmark, Play, Search, Sparkles } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Bookmark,
+  Clapperboard,
+  Image as ImageIcon,
+  LayoutGrid,
+  Play,
+  Search,
+  Sparkles,
+} from 'lucide-react';
 import { useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import {
   Badge,
@@ -36,7 +45,15 @@ import {
 } from '../../contracts/inspirations';
 import { useStudio } from '../context';
 import { AssetPicker } from '../components/AssetPicker';
+import { LoopingVideo } from '../components/LoopingVideo';
+import { KindTabs } from '../components/KindTabs';
 import '../styles/inspiration-studio.css';
+/** Media first, like the image/video tabs of mainstream AI creation galleries. */
+const MEDIA_TABS = [
+  { value: '', label: '全部', icon: LayoutGrid },
+  { value: 'image', label: '图片', icon: ImageIcon },
+  { value: 'video', label: '视频', icon: Clapperboard },
+] as const;
 export function Inspiration() {
   const { isAdmin, session, workspace } = useStudio();
   const reuseKey = `yingzao:inspiration-reuse:v1:${session?.user.id}:${workspace?.id}`;
@@ -156,7 +173,15 @@ export function Inspiration() {
   const catalog = useApi<Page<InspirationDto>>(
     `/inspirations${qs({ page, pageSize: 20, q, category, kind, videoCategory, platform, favorite: onlyFavorites || undefined, archived: showArchived || undefined })}`,
   );
-  const facets = useApi<{ categories: string[]; platforms: string[] }>('/inspirations/facets');
+  const facets = useApi<{
+    categories: string[];
+    platforms: string[];
+    videoCategories?: string[];
+    counts?: { all: number; image: number; video: number };
+  }>(`/inspirations/facets${qs({ kind: kind || undefined })}`);
+  // Switching between images and videos starts that tab's own content filter afresh.
+  const chooseKind = (value: '' | 'image' | 'video') =>
+    updateFilters({ kind: value, videoCategory: '' });
   const favoriteSet = new Set(catalog.data?.items.filter((i) => i.isFavorite).map((i) => i.id));
   const action = useAction();
   const refresh = useRefresh();
@@ -302,71 +327,107 @@ export function Inspiration() {
           </div>
         </div>
         <div className="inspiration-studio-filters" role="group" aria-label={t('灵感筛选')}>
-          <div className="inspiration-studio-categories">
-            {['', ...(facets.data?.categories ?? [])].map((item) => (
-              <button
-                key={item}
-                className={category === item ? 'active' : ''}
-                aria-pressed={category === item}
-                onClick={() => updateFilters({ category: item })}
-              >
-                {t(item || '全部')}
-              </button>
-            ))}
-          </div>
-          <div className="inspiration-studio-selects">
-            <select
-              aria-label={t('灵感类型')}
-              value={kind}
-              onChange={(event) => updateFilters({ kind: event.target.value, videoCategory: '' })}
-            >
-              <option value="">{t('所有类型')}</option>
-              <option value="image">{t('图片')}</option>
-              <option value="video">{t('视频')}</option>
-            </select>
-            {kind === 'video' && (
+          <div className="inspiration-studio-filter-top">
+            <KindTabs
+              className="inspiration-studio-tabs"
+              label={t('灵感类型')}
+              value={kind as (typeof MEDIA_TABS)[number]['value']}
+              controls="inspiration-gallery"
+              onChange={chooseKind}
+              tabs={MEDIA_TABS.map((tab) => ({
+                ...tab,
+                label: t(tab.label),
+                count: facets.data?.counts?.[tab.value || 'all'],
+              }))}
+            />
+            <div className="inspiration-studio-selects">
               <select
-                aria-label={t('视频内容分类')}
-                value={videoCategory}
-                onChange={(event) => updateFilters({ videoCategory: event.target.value })}
+                aria-label={t('发布平台')}
+                value={platform}
+                onChange={(event) => updateFilters({ platform: event.target.value })}
               >
-                <option value="">{t('全部视频内容')}</option>
-                {videoInspirationCategorySchema.options.map((value) => (
+                <option value="">{t('所有平台')}</option>
+                {[
+                  ...new Set([...(facets.data?.platforms ?? []), ...(platform ? [platform] : [])]),
+                ].map((value) => (
                   <option key={value} value={value}>
-                    {t(VIDEO_INSPIRATION_LABELS[value])}
+                    {t(value)}
                   </option>
                 ))}
               </select>
-            )}
-            <select
-              aria-label={t('发布平台')}
-              value={platform}
-              onChange={(event) => updateFilters({ platform: event.target.value })}
-            >
-              <option value="">{t('所有平台')}</option>
-              {facets.data?.platforms.map((value) => (
-                <option key={value} value={value}>
-                  {t(value)}
-                </option>
+              {isAdmin && (
+                <label className="checkbox-label">
+                  <input
+                    type="checkbox"
+                    checked={showArchived}
+                    onChange={(event) =>
+                      updateFilters({ archived: event.target.checked ? 'true' : '' })
+                    }
+                  />
+                  {t('包含已下架')}
+                </label>
+              )}
+            </div>
+          </div>
+          {kind === 'video' && (
+            <div className="inspiration-studio-filter-row">
+              <span className="inspiration-studio-filter-label" aria-hidden="true">
+                {t('内容')}
+              </span>
+              <div
+                className="inspiration-studio-categories"
+                role="group"
+                aria-label={t('视频内容分类')}
+              >
+                {(
+                  [
+                    '',
+                    ...videoInspirationCategorySchema.options.filter(
+                      (value) =>
+                        !facets.data?.videoCategories ||
+                        facets.data.videoCategories.includes(value) ||
+                        videoCategory === value,
+                    ),
+                  ] as const
+                ).map((value) => (
+                  <button
+                    key={value || 'all'}
+                    type="button"
+                    className={videoCategory === value ? 'active' : ''}
+                    aria-pressed={videoCategory === value}
+                    onClick={() => updateFilters({ videoCategory: value })}
+                  >
+                    {t(value ? VIDEO_INSPIRATION_LABELS[value] : '全部内容')}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div className="inspiration-studio-filter-row">
+            <span className="inspiration-studio-filter-label" aria-hidden="true">
+              {t('行业')}
+            </span>
+            <div className="inspiration-studio-categories" role="group" aria-label={t('行业分类')}>
+              {[
+                '',
+                ...new Set([...(facets.data?.categories ?? []), ...(category ? [category] : [])]),
+              ].map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className={category === item ? 'active' : ''}
+                  aria-pressed={category === item}
+                  onClick={() => updateFilters({ category: item })}
+                >
+                  {t(item || '全部')}
+                </button>
               ))}
-            </select>
-            {isAdmin && (
-              <label className="checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={showArchived}
-                  onChange={(event) =>
-                    updateFilters({ archived: event.target.checked ? 'true' : '' })
-                  }
-                />
-                {t('包含已下架')}
-              </label>
-            )}
+            </div>
           </div>
         </div>
         {catalog.isLoading && <Loading />}
         {catalog.error && <ErrorState error={catalog.error} retry={() => void catalog.refetch()} />}
-        <div className="inspiration-studio-grid">
+        <div className="inspiration-studio-grid" id="inspiration-gallery">
           {filtered.map((item) => (
             <article className="inspiration-studio-card" key={item.id}>
               <button
@@ -377,7 +438,10 @@ export function Inspiration() {
                   setPrompt(item.prompt);
                 }}
               >
-                {item.thumbnailUrl ? (
+                {item.kind === 'video' && !item.workspaceId && item.mediaUrl ? (
+                  // Built-in clips are small; space uploads keep their still thumbnail.
+                  <LoopingVideo src={item.mediaUrl} poster={item.thumbnailUrl} ratio={item.ratio} />
+                ) : item.thumbnailUrl ? (
                   <img src={item.thumbnailUrl} alt={item.title} loading="lazy" />
                 ) : (
                   <div className="inspiration-studio-placeholder">
@@ -446,9 +510,13 @@ export function Inspiration() {
                   <video
                     key={selected.id}
                     src={selected.mediaUrl}
+                    poster={selected.thumbnailUrl ?? undefined}
+                    aria-label={selected.title}
                     controls
                     playsInline
-                    preload="metadata"
+                    {...(selected.workspaceId
+                      ? { preload: 'metadata' }
+                      : { autoPlay: true, muted: true, loop: true, preload: 'auto' })}
                   />
                 ) : (
                   <img src={selected.mediaUrl} alt={selected.title} />
@@ -484,9 +552,7 @@ export function Inspiration() {
                 {t('使用此灵感')}
                 <ArrowUpRight size={16} />
               </Button>
-              <p className="inspiration-studio-draft-note">
-                {t('先保存为草稿，生成前再确认费用。')}
-              </p>
+              <p className="inspiration-studio-draft-note">{t('先保存为草稿，可修改后再生成。')}</p>
               <details className="inspiration-studio-prompt">
                 <summary>{t('查看或调整提示词')}</summary>
                 <Field label={t('创作提示词')}>

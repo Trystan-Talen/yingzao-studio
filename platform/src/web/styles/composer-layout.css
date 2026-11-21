@@ -30,7 +30,7 @@
   min-height: 38px;
   font-size: 13px;
 }
-.composer-v2 .composer-footer-tools .composer-platform-field select {
+.composer-v2 .composer-footer-tools .composer-platform-field .select-menu-trigger {
   max-width: 190px;
   min-height: 38px;
   font-size: 13px;
@@ -57,7 +57,7 @@
   .composer-v2 .composer-footer-tools .composer-toolbar {
     gap: 6px;
   }
-  .composer-v2 .composer-footer-tools .composer-platform-field select {
+  .composer-v2 .composer-footer-tools .composer-platform-field .select-menu-trigger {
     max-width: 158px;
     font-size: 12px;
   }

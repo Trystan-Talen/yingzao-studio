@@ -5,7 +5,8 @@ import { test, expect } from './fixtures';
 test.use({ recoveryEnabled: false });
 
 async function checkDefaults(composer: Locator, platform: string, language: string) {
-  await expect(composer.getByRole('combobox', { name: '发布平台', exact: true })).toHaveValue(
+  await expect(composer.getByRole('button', { name: '发布平台', exact: true })).toHaveAttribute(
+    'data-value',
     platform,
   );
   await composer.getByRole('button', { name: '更多创作设置', exact: true }).click();
@@ -17,7 +18,7 @@ async function checkDefaults(composer: Locator, platform: string, language: stri
   await settings.getByRole('button', { name: '完成', exact: true }).click();
 }
 
-test('completes onboarding, applies persisted defaults to new drafts and preserves an existing project after defaults change', async ({
+test('lands new accounts straight in creation, applies guide defaults to new drafts and preserves an existing project after defaults change', async ({
   page,
   studio,
 }) => {
@@ -26,17 +27,22 @@ test('completes onboarding, applies persisted defaults to new drafts and preserv
   await page.getByLabel('邮箱', { exact: true }).fill('onboarding-defaults@example.test');
   await page.getByLabel(/^密码/).fill('OnboardingDefaults2026!');
   await page.getByRole('button', { name: '创建并开始创作', exact: true }).click();
+  // No welcome dialog stands between a new account and the composer.
+  await expect(page.getByRole('heading', { name: '今天想映造什么？', exact: true })).toBeVisible();
   const onboarding = page.getByRole('dialog', { name: '欢迎来到映造', exact: true });
+  await expect(onboarding).toHaveCount(0);
+  await expect(
+    page.locator('.composer').getByRole('button', { name: '发布平台', exact: true }),
+  ).toHaveAttribute('data-value', '通用电商');
+  // The guide stays available from Settings for anyone who wants to set defaults.
+  await page.goto(`${studio.origin}/settings`);
+  await page.getByRole('button', { name: '重新打开入门引导', exact: true }).click();
   await expect(onboarding).toBeVisible();
-  expect(
-    await page.evaluate(() =>
-      Object.keys(localStorage).filter((key) => key.startsWith('yingzao:creation:v1:')),
-    ),
-  ).toEqual([]);
   await onboarding.getByRole('combobox', { name: /^默认发布平台/ }).selectOption('Shopify');
   await onboarding.getByRole('combobox', { name: /^默认创作语言/ }).selectOption('ja');
   await onboarding.getByRole('button', { name: '开始我的创作', exact: true }).click();
   await expect(onboarding).toHaveCount(0);
+  await page.goto(`${studio.origin}/workbench`);
   await checkDefaults(page.locator('.composer'), 'Shopify', 'ja');
   await page.reload();
   await expect(onboarding).toHaveCount(0);

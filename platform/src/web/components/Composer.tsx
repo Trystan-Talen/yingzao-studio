@@ -6,6 +6,7 @@ import { AIWriter } from './AIWriter';
 import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  ArrowUpRight,
   ChevronDown,
   ChevronUp,
   Link2,
@@ -23,16 +24,17 @@ import '../styles/knowledge.css';
 import { IMAGE_KINDS, VIDEO_KINDS, LANGUAGES, PLATFORMS } from '../../contracts/catalog';
 import { api, CONFIRMATION_TIMEOUT_MS, useApi, useRefresh, type Page } from '../lib/api';
 import { jobDestination } from '../lib/job-navigation';
+import { SelectMenu } from './SelectMenu';
 import { jobInput, modelName, type Capabilities, type Job, type JobInput } from '../lib/tasks';
 import { AssetPicker } from './AssetPicker';
 import { JobSubmit } from './JobSubmit';
-import { CreativeBrief } from './CreativeBrief';
+import { CreativeBrief, CreativeSourceRefresh } from './CreativeBrief';
 import { ComposerSettingsPopover } from './ComposerSettingsPopover';
 import { useCreativeBrief } from '../lib/use-creative-brief';
 import { ModelCapabilityStatus } from './ModelCapabilityStatus';
 import { useModelCapability } from '../lib/use-model-capability';
 import { newModelDefaults, resolveModelSelection } from '../lib/model-selection';
-import { Button, Confirm, Field, Modal, Notice, Segments, useAction } from './ui';
+import { Button, Field, Modal, Notice, Segments, useAction } from './ui';
 import { useStudio } from '../context';
 import {
   draftStorageKey,
@@ -204,12 +206,6 @@ export function Composer({
   const [mention, setMention] = useState<{ start: number; end: number; query: string } | null>(
     null,
   );
-  const [pendingAssets, setPendingAssets] = useState<{
-    kind: 'main' | 'extra';
-    assets: AssetDto[];
-    removed: string[];
-  } | null>(null);
-  const [missingToRemove, setMissingToRemove] = useState<string | null>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [kind, setKind] = useState<'image' | 'video'>(draftKind);
   const kindChangeListener = useRef(onKindChange);
@@ -810,8 +806,6 @@ export function Composer({
     setReplicaAspects(modeDraft?.aspects ?? draft?.replica?.aspects ?? defaultReplicaAspects(next));
     setReplicaTrimStart(modeDraft?.trimStart ?? draft?.replica?.trimStart ?? 0);
     setReplicaTrimDuration(modeDraft?.trimDuration ?? draft?.replica?.trimDuration);
-    setPendingAssets(null);
-    setMissingToRemove(null);
     setIdeaUndo(null);
     setKind(next);
     setPrompt(draft?.prompt ?? '');
@@ -888,11 +882,35 @@ export function Composer({
   function changeAssets(next: AssetDto[], kind: 'main' | 'extra') {
     const previous = kind === 'main' ? references : extraReferences;
     const removed = previous.filter((a) => !next.some((b) => a.id === b.id)).map((a) => a.id);
+    // Removing a material also drops its @ mention; the rest of the brief is untouched.
     if (extractAssetMentions(prompt).some((item) => removed.includes(item.assetId))) {
-      setPendingAssets({ kind, assets: next, removed });
-      return;
+      let text = prompt;
+      for (const item of extractAssetMentions(prompt))
+        if (removed.includes(item.assetId)) text = text.replaceAll(item.token, '');
+      setPrompt(text);
     }
     applyAssets(next, kind);
+  }
+  function removeMissingReference(missingId: string) {
+    setReferenceIds((ids) => ids.filter((id) => id !== missingId));
+    setExtraReferenceIds((ids) => ids.filter((id) => id !== missingId));
+    if (backgroundAudioId === missingId) {
+      setBackgroundAudioId(undefined);
+      setBackgroundAudio(undefined);
+    }
+    setDesigns((items) =>
+      items.map((item) => ({
+        ...item,
+        assetIds: item.assetIds.filter((id) => id !== missingId),
+      })),
+    );
+    setPrompt((text) =>
+      extractAssetMentions(text).reduce(
+        (value, mention) =>
+          mention.assetId === missingId ? value.replaceAll(mention.token, '') : value,
+        text,
+      ),
+    );
   }
   function applyAssets(next: AssetDto[], target: 'main' | 'extra') {
     const previous = target === 'main' ? references : extraReferences;
@@ -1465,22 +1483,20 @@ export function Composer({
     </>
   );
   const platformControl = (
-    <Field label={t('发布平台')} className="composer-platform-field">
-      <select
-        aria-label={t('发布平台')}
+    <div className="field composer-platform-field">
+      <SelectMenu
+        label={t('发布平台')}
+        heading={t('发布平台')}
         value={platform}
-        onChange={(event) => setPlatform(event.target.value)}
-      >
-        {[
-          ...PLATFORMS.map((value) => [value, value]),
-          ...(!PLATFORMS.includes(platform) ? [[platform, `${platform}（原草稿平台）`]] : []),
-        ].map(([value, label]) => (
-          <option key={value} value={value}>
-            {t(label!)}
-          </option>
-        ))}
-      </select>
-    </Field>
+        onChange={setPlatform}
+        options={[
+          ...PLATFORMS.map((value) => ({ value, label: t(value) })),
+          ...(!PLATFORMS.includes(platform)
+            ? [{ value: platform, label: `${platform}${t('（原草稿平台）')}` }]
+            : []),
+        ]}
+      />
+    </div>
   );
   const composerToolbar = (
     <div className="composer-toolbar">
@@ -2084,11 +2100,12 @@ export function Composer({
         </p>
         {!projectId && boundProjectId && (
           <Link
-            className="text-button"
+            className="composer-resume-link"
             to={`${isReplica ? '/replica' : '/workbench'}/${boundProjectId}`}
             state={{ recoveryDraft: currentRecovery(boundProjectId) }}
           >
             {t('继续此项目草稿')}
+            <ArrowUpRight size={13} aria-hidden="true" />
           </Link>
         )}
         {draftError && (
@@ -2121,7 +2138,7 @@ export function Composer({
                 <p>
                   {failure.id.slice(-8)} · {failure.message}
                 </p>
-                <Button variant="ghost" onClick={() => setMissingToRemove(failure.id)}>
+                <Button variant="ghost" onClick={() => removeMissingReference(failure.id)}>
                   {t('移除失效引用')}
                 </Button>
               </div>
@@ -2269,6 +2286,25 @@ export function Composer({
           focusRequest={0}
         >
           {creationContext}
+          {creativeBrief.preparation?.status === 'ready' &&
+            (input.productId || input.brandId || input.useMemory) && (
+              <CreativeSourceRefresh
+                direct={planningMode === 'direct'}
+                disabled={
+                  !(creativeBrief.canRefreshSources && canEdit && !preparationSubmissionLocked) ||
+                  creativeBrief.busy ||
+                  creativeBrief.locked
+                }
+                onRefresh={() => {
+                  if (canEdit && !preparationSubmissionLocked && creativeBrief.canRefreshSources) {
+                    creativeBrief.refreshSources();
+                    // A visible tab does not receive updates made by another client.
+                    // Refresh read-only metadata so a renewed product cannot remain locally blocked.
+                    void refreshLibraryContext();
+                  }
+                }}
+              />
+            )}
         </ComposerSettingsPopover>
         {visualVariant === 'studio' ? (
           <ComposerSettingsPopover
@@ -2306,53 +2342,6 @@ export function Composer({
             onAcceptPlan={applyPlan}
           />
         )}
-        <Confirm
-          open={!!pendingAssets}
-          onClose={() => setPendingAssets(null)}
-          title={t('移除素材与引用？')}
-          description={t(
-            '创作需求正在引用这些素材。确认后将同时移除素材和对应的 @ 引用，其他文案保持不变。',
-          )}
-          onConfirm={() => {
-            if (!pendingAssets) return;
-            let next = prompt;
-            for (const item of extractAssetMentions(prompt))
-              if (pendingAssets.removed.includes(item.assetId))
-                next = next.replaceAll(item.token, '');
-            setPrompt(next);
-            applyAssets(pendingAssets.assets, pendingAssets.kind);
-            setPendingAssets(null);
-          }}
-        />
-        <Confirm
-          open={!!missingToRemove}
-          onClose={() => setMissingToRemove(null)}
-          title={t('移除失效素材及引用？')}
-          description={t('将从当前草稿及物料模块移除此素材的引用，其他素材和文案保持不变。')}
-          onConfirm={() => {
-            if (!missingToRemove) return;
-            setReferenceIds((ids) => ids.filter((id) => id !== missingToRemove));
-            setExtraReferenceIds((ids) => ids.filter((id) => id !== missingToRemove));
-            if (backgroundAudioId === missingToRemove) {
-              setBackgroundAudioId(undefined);
-              setBackgroundAudio(undefined);
-            }
-            setDesigns((items) =>
-              items.map((item) => ({
-                ...item,
-                assetIds: item.assetIds.filter((id) => id !== missingToRemove),
-              })),
-            );
-            setPrompt((text) =>
-              extractAssetMentions(text).reduce(
-                (value, mention) =>
-                  mention.assetId === missingToRemove ? value.replaceAll(mention.token, '') : value,
-                text,
-              ),
-            );
-            setMissingToRemove(null);
-          }}
-        />
         {remembering && (
           <MemoryEditor initialContent={prompt} onClose={() => setRemembering(false)} />
         )}
@@ -2371,21 +2360,6 @@ export function Composer({
               void refreshLibraryContext();
             }
           }}
-          canRefreshSources={
-            creativeBrief.canRefreshSources && canEdit && !preparationSubmissionLocked
-          }
-          onRefreshSources={
-            input.productId || input.brandId || input.useMemory
-              ? () => {
-                  if (canEdit && !preparationSubmissionLocked && creativeBrief.canRefreshSources) {
-                    creativeBrief.refreshSources();
-                    // A visible tab does not receive updates made by another client.
-                    // Refresh read-only metadata so a renewed product cannot remain locally blocked.
-                    void refreshLibraryContext();
-                  }
-                }
-              : undefined
-          }
           onAnswer={creativeBrief.answer}
           mediaType={kind}
           missingQuestionId={creativeBrief.missingQuestionId}

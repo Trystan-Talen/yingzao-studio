@@ -1,0 +1,63 @@
+/* Media-type tabs (全部 / 图片 / 视频 …), shared by the inspiration gallery and the asset library. */
+.kind-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--yz-line, var(--border));
+  border-radius: var(--yz-r-pill, 999px);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.kind-tabs [role='tab'] {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: var(--yz-r-pill, 999px);
+  background: transparent;
+  color: var(--yz-text-2, var(--muted));
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+}
+.kind-tabs [role='tab']:hover:not([aria-selected='true']) {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.kind-tabs [role='tab'][aria-selected='true'] {
+  background: var(--yz-text, var(--text));
+  color: var(--yz-ink-0, var(--page));
+}
+.kind-tabs-count {
+  font-family: var(--yz-font-mono, monospace);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.65;
+}
+@media (max-width: 767px) {
+  .kind-tabs {
+    display: flex;
+    width: 100%;
+  }
+  .kind-tabs [role='tab'] {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    min-height: 40px;
+    padding-inline: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kind-tabs [role='tab'] {
+    transition: none;
+  }
+}
+.library-kind-tabs {
+  margin: 0 0 14px;
+}

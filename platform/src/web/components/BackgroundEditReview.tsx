@@ -55,7 +55,6 @@ export function BackgroundEditReview({
             <div className="background-review-submit">
               <JobSubmit
                 key={mask?.id ?? 'unsaved'}
-                forceConfirmation
                 valid={!!mask}
                 input={{ ...job.input, maskAssetId: mask?.id }}
                 recoveryScope={`background:${job.id}:${itemId}:${mask?.id ?? 'unsaved'}`}

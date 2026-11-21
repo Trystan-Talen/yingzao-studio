@@ -134,7 +134,7 @@ export function JobSubmit({
     forceConfirmation ||
     !!input.replica ||
     needsReconfirmation ||
-    session?.user.preferences.confirmGeneration !== false;
+    session?.user.preferences.confirmBeforeGenerate === true;
   const capabilityRecovery = useRef(onCapabilityChanged);
   capabilityRecovery.current = onCapabilityChanged;
   const pendingRequest = useRef<{
@@ -523,11 +523,6 @@ export function JobSubmit({
         ) : (
           <Notice>{t(operation?.reason ?? '该功能暂未开放。素材与参数仍可编辑并保存。')}</Notice>
         ))}
-      {!confirmGeneration && operation?.available && (
-        <p className="field-hint">
-          {t('已关闭二次确认。点击创作后将按报价直接预留积分，预算限制仍然生效。')}
-        </p>
-      )}
       <div className="submit-row">
         {secondaryActions}
         {mediaGeneration && !quoteFactory ? (
@@ -539,7 +534,14 @@ export function JobSubmit({
               {operation?.available
                 ? confirmGeneration
                   ? t('提交前确认实际估价')
-                  : t('按报价直接提交并预留积分')
+                  : operation.unit === 'request' && operation.priceCredits === 0
+                    ? t('不消耗积分')
+                    : operation.unit === 'request' && !quoteFactory
+                      ? t('预计 {credits} 积分').replace(
+                          '{credits}',
+                          String(operation.priceCredits),
+                        )
+                      : t('按实际用量扣除积分')
                 : t('连接服务后估价')}
             </span>
           )

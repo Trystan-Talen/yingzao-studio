@@ -21,7 +21,7 @@ export async function openCreationRedesign(
         workspaceId: null,
         scopes: [],
       },
-      { preferences: { confirmGeneration: false } },
+      { preferences: { confirmBeforeGenerate: false } },
     );
   await page.context().addCookies([
     {

@@ -1,0 +1,132 @@
+/* Pill select used inside the composer toolbar; mirrors the context/settings pills. */
+.select-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 7px 11px 7px 13px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.16s,
+    color 0.16s,
+    background-color 0.16s;
+}
+.select-menu-trigger:hover {
+  border-color: color-mix(in srgb, var(--muted) 50%, var(--border));
+  color: var(--text);
+}
+.select-menu-trigger[data-state='open'] {
+  border-color: var(--primary);
+  color: var(--text);
+}
+.select-menu-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.select-menu-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.select-menu-chevron {
+  flex: none;
+  transition: transform 0.18s ease;
+}
+.select-menu-trigger[data-state='open'] .select-menu-chevron {
+  transform: rotate(180deg);
+}
+
+.select-menu {
+  z-index: 140;
+  min-width: max(var(--radix-dropdown-menu-trigger-width), 176px);
+  max-width: min(320px, calc(100vw - 24px));
+  max-height: min(360px, var(--radix-dropdown-menu-content-available-height, 360px));
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 12px 48px #0005;
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+  animation: select-menu-in 0.14s ease-out;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+:root[data-theme='dark'] .select-menu {
+  color-scheme: dark;
+}
+.select-menu:focus {
+  outline: none;
+}
+.select-menu:has(.select-menu-grid) {
+  min-width: max(var(--radix-dropdown-menu-trigger-width), 280px);
+}
+.select-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+.select-menu-label {
+  padding: 6px 10px 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.select-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+.select-menu-item[data-highlighted] {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.select-menu-item[data-state='checked'] {
+  font-weight: 600;
+}
+.select-menu-item[data-disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.select-menu-item-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.select-menu-item-check {
+  display: inline-flex;
+  margin-inline-start: auto;
+  color: var(--primary);
+}
+@keyframes select-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .select-menu,
+  .select-menu-chevron {
+    animation: none;
+    transition: none;
+  }
+}

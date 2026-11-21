@@ -1,8 +1,11 @@
 import { ProjectExport } from '../components/ProjectExport';
+import { KindTabs } from '../components/KindTabs';
 import { t } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  AudioLines,
+  Clapperboard,
   Download,
   ArrowUpRight,
   Edit3,
@@ -10,6 +13,7 @@ import {
   FolderOpen,
   Heart,
   Image,
+  LayoutGrid,
   Plus,
   RotateCcw,
   Search,
@@ -539,10 +543,16 @@ interface Collection {
   id: string;
   name: string;
 }
+const ASSET_KINDS = ['image', 'video', 'document', 'audio'] as const;
+type AssetKindFilter = '' | (typeof ASSET_KINDS)[number];
 export function Assets() {
   const { canEdit, workspace } = useStudio();
   const [q, setQ] = useState('');
-  const [kind, setKind] = useState('');
+  // `/assets?kind=video` opens straight on a media tab.
+  const [kind, setKind] = useState<AssetKindFilter>(() => {
+    const requested = new URLSearchParams(window.location.search).get('kind');
+    return ASSET_KINDS.find((value) => value === requested) ?? '';
+  });
   const [tag, setTag] = useState('');
   const [favorite, setFavorite] = useState(false);
   const [deleted, setDeleted] = useState(false);
@@ -573,6 +583,53 @@ export function Assets() {
   const query = useApi<Page<AssetDto>>(
     `/assets${qs({ q, kind, tag, collectionId: collection, favorite: favorite || undefined, deleted: deleted || undefined, page })}`,
   );
+  // One-row lookups give each media tab its count under the other active filters.
+  const countFilters = {
+    q,
+    tag,
+    collectionId: collection,
+    favorite: favorite || undefined,
+    deleted: deleted || undefined,
+    pageSize: 1,
+  };
+  const imageCount = useApi<Page<AssetDto>>(`/assets${qs({ ...countFilters, kind: 'image' })}`);
+  const videoCount = useApi<Page<AssetDto>>(`/assets${qs({ ...countFilters, kind: 'video' })}`);
+  const documentCount = useApi<Page<AssetDto>>(
+    `/assets${qs({ ...countFilters, kind: 'document' })}`,
+  );
+  const audioCount = useApi<Page<AssetDto>>(`/assets${qs({ ...countFilters, kind: 'audio' })}`);
+  const kindCounts = {
+    image: imageCount.data?.total,
+    video: videoCount.data?.total,
+    document: documentCount.data?.total,
+    audio: audioCount.data?.total,
+  };
+  const knownCounts = Object.values(kindCounts).every((value) => value !== undefined);
+  const assetTabs = [
+    {
+      value: '' as const,
+      label: t('全部'),
+      icon: LayoutGrid,
+      count: knownCounts
+        ? Object.values(kindCounts).reduce<number>((sum, value) => sum + (value ?? 0), 0)
+        : undefined,
+    },
+    { value: 'image' as const, label: t('图片'), icon: Image, count: kindCounts.image },
+    { value: 'video' as const, label: t('视频'), icon: Clapperboard, count: kindCounts.video },
+    { value: 'document' as const, label: t('文档'), icon: FileText, count: kindCounts.document },
+    // Audio is no longer a creation input; the tab appears only for spaces that kept some.
+    ...(kindCounts.audio || kind === 'audio'
+      ? [{ value: 'audio' as const, label: t('音频'), icon: AudioLines, count: kindCounts.audio }]
+      : []),
+  ];
+  function chooseKind(value: AssetKindFilter) {
+    setKind(value);
+    setPage(1);
+    const url = new URL(window.location.href);
+    if (value) url.searchParams.set('kind', value);
+    else url.searchParams.delete('kind');
+    window.history.replaceState(window.history.state, '', url);
+  }
   const collections = useApi<Page<Collection>>(`/collections?pageSize=100&page=${collectionPage}`);
   const text = useApi<AssetTextDto>(
     `/assets/${detail?.id ?? ''}/text`,
@@ -596,7 +653,7 @@ export function Assets() {
   }, [visibleCollection]);
   function clearFilters() {
     setQ('');
-    setKind('');
+    chooseKind('');
     setTag('');
     setFavorite(false);
     setCollection('');
@@ -755,6 +812,14 @@ export function Assets() {
         hidden
         onChange={(e) => void upload(e.target.files)}
       />
+      <KindTabs
+        className="library-kind-tabs"
+        label={t('素材类型')}
+        value={kind}
+        tabs={assetTabs}
+        onChange={chooseKind}
+        controls="asset-results"
+      />
       <div className="toolbar library-toolbar">
         <div className="filter-group">
           <label className="library-search">
@@ -769,20 +834,6 @@ export function Assets() {
               }}
             />
           </label>
-          <select
-            aria-label={t('素材类型')}
-            value={kind}
-            onChange={(e) => {
-              setKind(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">{t('全部类型')}</option>
-            <option value="image">{t('图片')}</option>
-            <option value="video">{t('视频')}</option>
-            <option value="audio">{t('音频')}</option>
-            <option value="document">{t('文档')}</option>
-          </select>
           <select
             aria-label={t('素材集合')}
             value={collection}
@@ -965,7 +1016,7 @@ export function Assets() {
           }
         />
       ) : (
-        <div className={view === 'grid' ? 'asset-grid' : 'asset-list'}>
+        <div id="asset-results" className={view === 'grid' ? 'asset-grid' : 'asset-list'}>
           {query.data.items.map((asset) => (
             <article
               className={`asset-card ${selected.includes(asset.id) ? 'is-selected' : ''}`}

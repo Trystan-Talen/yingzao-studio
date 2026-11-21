@@ -1,29 +1,27 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowRight, Clock3, Image, Play, Plus, Sparkles } from 'lucide-react';
 import {
-  ArrowRight,
-  ArrowUpRight,
-  Clock3,
-  FolderOpen,
-  Image,
-  LayoutTemplate,
-  Plus,
-  Sparkles,
-  Wand2,
-} from 'lucide-react';
-import { originalInspirations } from '../../contracts/inspirations';
+  builtInInspirationMedia,
+  originalInspirations,
+  originalVideoInspirations,
+  VIDEO_INSPIRATION_LABELS,
+  type OriginalVideoInspiration,
+} from '../../contracts/inspirations';
 import type { AssetDto } from '../../contracts/core';
 import { useApi, type Page } from '../lib/api';
 import type { Job } from '../lib/tasks';
 import { t } from '../lib/i18n';
 import { Composer, type ComposerController } from './Composer';
 import { Button, Empty, ErrorState, Loading, Modal } from './ui';
+import { LoopingVideo } from './LoopingVideo';
 import { JobCard } from './TaskCenter';
 import { useStudio } from '../context';
 import '../styles/creative-studio.css';
 import '../styles/brand/create.css';
 
-type Idea = (typeof originalInspirations)[number];
+type Idea = (typeof originalInspirations)[number] | OriginalVideoInspiration;
+const isVideoIdea = (idea: Idea): idea is OriginalVideoInspiration => idea.kind === 'video';
 
 const discoveryOrder = [
   'botanical-serum',
@@ -59,13 +57,6 @@ function useRotatingIndex(length: number, interval = 2600) {
   return index;
 }
 
-const capabilities = [
-  { to: '/detail-pages', label: '商品详情页', hint: '整套长图', icon: LayoutTemplate },
-  { to: '/tools', label: 'AI 工具', hint: '抠图 · 扩图 · 高清', icon: Wand2 },
-  { to: '/assets', label: '我的素材', hint: '上传与复用', icon: FolderOpen },
-  { to: '/inspiration', label: '灵感广场', hint: '海量案例', icon: Sparkles },
-];
-
 export function CreationLanding() {
   const [params, setParams] = useSearchParams();
   const requestedKind =
@@ -87,10 +78,15 @@ export function CreationLanding() {
   const [category, setCategory] = useState('all');
   const [selected, setSelected] = useState<Idea | null>(null);
   const recent = useApi<Page<Job>>('/jobs?archived=false&pageSize=6', view === 'recent', 5000);
-  const discoveryIdeas = discoveryOrder
-    .map((id) => originalInspirations.find((item) => item.id === id))
-    .filter((item): item is Idea => !!item);
-  const categories = [...new Set(originalInspirations.map((item) => item.category))];
+  // The samples follow the chosen medium: stills for images, motion clips for video.
+  const discoveryIdeas: Idea[] =
+    kind === 'video'
+      ? originalVideoInspirations
+      : discoveryOrder
+          .map((id) => originalInspirations.find((item) => item.id === id))
+          .filter((item): item is (typeof originalInspirations)[number] => !!item);
+  const categories = [...new Set(discoveryIdeas.map((item) => item.category))];
+  const activeCategory = categories.includes(category) ? category : 'all';
   const clearSource = () => {
     const next = new URLSearchParams(params);
     next.delete('asset');
@@ -104,8 +100,9 @@ export function CreationLanding() {
     setSelected(null);
   };
   const visibleIdeas = discoveryIdeas.filter(
-    (item) => category === 'all' || item.category === category,
+    (item) => activeCategory === 'all' || item.category === activeCategory,
   );
+  const selectedMedia = selected ? builtInInspirationMedia(selected.id) : null;
 
   return (
     <div className="creation-studio yz-create">
@@ -204,21 +201,6 @@ export function CreationLanding() {
         <Link to="/tasks">{t('任务')}</Link> {t('中查看')}
       </p>
 
-      <nav className="studio-shortcuts yz-capabilities" aria-label={t('更多创作入口')}>
-        {capabilities.map((item) => (
-          <Link key={item.to} to={item.to} className="yz-capability">
-            <span className="yz-capability-icon">
-              <item.icon size={17} strokeWidth={1.75} aria-hidden="true" />
-            </span>
-            <span className="yz-capability-text">
-              <strong>{t(item.label)}</strong>
-              <small>{t(item.hint)}</small>
-            </span>
-            <ArrowUpRight className="yz-capability-arrow" size={15} aria-hidden="true" />
-          </Link>
-        ))}
-      </nav>
-
       <section className="studio-discover yz-discover" aria-label={t('创作灵感')}>
         <header className="yz-section-head">
           <div className="yz-section-title">
@@ -265,28 +247,40 @@ export function CreationLanding() {
                 <button
                   key={value}
                   type="button"
-                  aria-pressed={category === value}
+                  aria-pressed={activeCategory === value}
                   onClick={() => setCategory(value)}
                 >
                   {t(value === 'all' ? '全部' : value)}
                 </button>
               ))}
             </div>
-            {kind === 'video' && (
-              <p className="yz-note">{t('以下为静态画面灵感，可用于构思视频；不是视频成片。')}</p>
-            )}
-            <div className="yz-masonry">
+            <div className={`yz-masonry${kind === 'video' ? ' is-video' : ''}`}>
               {visibleIdeas.map((idea, index) => (
                 <button
-                  className="studio-idea-card yz-idea"
+                  className={`studio-idea-card yz-idea${isVideoIdea(idea) ? ' is-video' : ''}`}
                   type="button"
                   key={idea.id}
                   style={{ '--i': index } as CSSProperties}
                   onClick={() => setSelected(idea)}
                   aria-label={`${t('预览灵感')}：${t(idea.title)}`}
                 >
-                  <img src={`/gallery/${idea.id}.webp`} alt={t(idea.title)} loading="lazy" />
-                  <span className="yz-idea-tag">{t(idea.category)}</span>
+                  {isVideoIdea(idea) ? (
+                    <LoopingVideo
+                      src={builtInInspirationMedia(idea.id)!.mediaUrl}
+                      poster={builtInInspirationMedia(idea.id)!.thumbnailUrl}
+                      ratio={idea.ratio}
+                    />
+                  ) : (
+                    <img src={`/gallery/${idea.id}.webp`} alt={t(idea.title)} loading="lazy" />
+                  )}
+                  <span className="yz-idea-tag">
+                    {isVideoIdea(idea) && <Play size={10} fill="currentColor" aria-hidden="true" />}
+                    {t(
+                      isVideoIdea(idea)
+                        ? VIDEO_INSPIRATION_LABELS[idea.videoCategory]
+                        : idea.category,
+                    )}
+                  </span>
                   <span className="yz-idea-caption">
                     <span>
                       <strong>{t(idea.title)}</strong>
@@ -299,7 +293,13 @@ export function CreationLanding() {
                 </button>
               ))}
             </div>
-            <p className="yz-note">{t('原创画面示例 · 点击预览，选择后再填入想法')}</p>
+            <p className="yz-note">
+              {t(
+                kind === 'video'
+                  ? '原创运镜短片示例 · 点击预览，选择后再填入视频创意'
+                  : '原创画面示例 · 点击预览，选择后再填入想法',
+              )}
+            </p>
           </>
         ) : recent.isLoading ? (
           <Loading />
@@ -339,14 +339,39 @@ export function CreationLanding() {
       >
         {selected && (
           <div className="studio-idea-preview yz-preview">
-            <div className="yz-preview-media">
-              <img src={`/gallery/${selected.id}.webp`} alt={t(selected.title)} />
+            <div className={`yz-preview-media${isVideoIdea(selected) ? ' is-video' : ''}`}>
+              {isVideoIdea(selected) && selectedMedia ? (
+                <video
+                  key={selected.id}
+                  src={selectedMedia.mediaUrl}
+                  poster={selectedMedia.thumbnailUrl}
+                  aria-label={t(selected.title)}
+                  controls
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="auto"
+                />
+              ) : (
+                <img src={`/gallery/${selected.id}.webp`} alt={t(selected.title)} />
+              )}
             </div>
             <div className="yz-preview-copy">
-              <span className="eyebrow">{t(selected.category)}</span>
-              <h3>{t('从这个画面开始')}</h3>
+              <span className="eyebrow">
+                {t(selected.category)}
+                {isVideoIdea(selected) &&
+                  ` · ${t(VIDEO_INSPIRATION_LABELS[selected.videoCategory])} · ${selected.ratio}`}
+              </span>
+              <h3>{t(isVideoIdea(selected) ? '从这段视频开始' : '从这个画面开始')}</h3>
               <p className="yz-preview-prompt">{t(selected.prompt)}</p>
-              <p className="muted small">{t('仅填入想法，不添加示例图片，也不会开始生成。')}</p>
+              <p className="muted small">
+                {t(
+                  isVideoIdea(selected)
+                    ? '仅填入视频创意，不添加示例视频，也不会开始生成。'
+                    : '仅填入想法，不添加示例图片，也不会开始生成。',
+                )}
+              </p>
               {controller.current?.getPrompt().trim() ? (
                 <>
                   <div className="yz-preview-existing">

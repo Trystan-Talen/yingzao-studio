@@ -65,8 +65,11 @@ test('desktop studio visual states keep normal-flow creation above unobstructed 
   const { account, composer, prompt, writes, headers } = await openCreationRedesign(page, studio);
   await expect(page.getByRole('heading', { name: '今天想映造什么？', exact: true })).toBeVisible();
   await expect(page.locator('.studio-idea-card')).toHaveCount(8);
+  // The detail-page entry lives in the composer's directions (the nav also links it).
   await expect(
-    page.locator('.studio-shortcuts').getByRole('link', { name: /^商品详情页/ }),
+    composer
+      .getByRole('group', { name: '创作方向', exact: true })
+      .getByRole('link', { name: /^商品详情页/ }),
   ).toHaveAttribute('href', '/detail-pages');
   await expect(composer.getByRole('group', { name: '创作方向', exact: true })).toBeVisible();
   await expect(composer.locator('.credit-estimate-value')).toHaveText(/预计 \d+ 积分/);

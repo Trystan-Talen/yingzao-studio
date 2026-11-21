@@ -84,6 +84,9 @@
 .studio-creative-brief summary {
   cursor: pointer;
 }
+.studio-creative-brief .creative-brief-ready .knowledge-sources {
+  margin-top: 10px;
+}
 .creative-summary {
   margin-block: 10px;
   overflow-wrap: anywhere;
@@ -265,4 +268,17 @@
   line-height: 1.8;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.creative-source-refresh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.creative-source-refresh .field-hint {
+  margin: 0;
 }

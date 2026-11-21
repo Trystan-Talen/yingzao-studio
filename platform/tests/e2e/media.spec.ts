@@ -10,8 +10,7 @@ async function register(page: Page, studio: Studio) {
   await page.getByLabel('邮箱', { exact: true }).fill('local-media@example.test');
   await page.getByLabel(/^密码/).fill('LocalBrowserPassword2026!');
   await page.getByRole('button', { name: '创建并开始创作' }).click();
-  await expect(page.getByRole('dialog', { name: '欢迎来到映造' })).toBeVisible();
-  await page.getByRole('button', { name: '稍后设置', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '今天想映造什么？', exact: true })).toBeVisible();
   await expect(page.getByRole('dialog', { name: '欢迎来到映造' })).toHaveCount(0);
   const session = await page.request.get(`${studio.origin}/api/v1/auth/me`);
   return { 'x-workspace-id': (await session.json()).data.activeWorkspaceId as string };
@@ -45,8 +44,8 @@ test('uploads a real image, confirms local resize, downloads actual pixels and r
   await page.getByLabel('输出宽度（像素）', { exact: true }).fill('48');
   await page.getByLabel('输出高度（像素）', { exact: true }).fill('32');
   await page.getByRole('button', { name: '开始处理', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: '确认创作' })).toBeVisible();
-  await page.getByRole('button', { name: '确认并提交', exact: true }).click();
+  // Free local tools submit directly; no confirmation dialog.
+  await expect(page.getByRole('dialog', { name: '确认创作' })).toHaveCount(0);
   const card = page.locator('.job-card');
   await expect(card).toHaveCount(1);
   await expect(card.getByText('已完成', { exact: true })).toBeVisible();

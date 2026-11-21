@@ -75,7 +75,7 @@ export function presentJob(job: Job): JobPresentation {
     return {
       ...base,
       title: '这次创作未完成',
-      description: '需求和参数仍然保留。检查原因后，可编辑需求或重新确认费用再试。',
+      description: '需求和参数仍然保留。检查原因后，可编辑需求再试。',
       tone: 'error',
     };
   if (job.status === 'partial')

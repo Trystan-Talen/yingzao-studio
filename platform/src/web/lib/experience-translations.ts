@@ -501,10 +501,11 @@ export const EXPERIENCE_TRANSLATIONS: Record<string, { en: string; ar: string }>
     en: 'Product information changed; the plan has not been updated',
     ar: 'تغيرت معلومات المنتج؛ لم تُحدّث الخطة بعد',
   },
-  '新的简报、屏数或比例不会自动改写已有方案。重新策划会单独确认费用；也可以继续使用当前方案。': {
-    en: 'Changes to the brief, panel count or aspect ratio do not rewrite the current plan. Replanning requires a separate cost confirmation, or you can keep the current plan.',
-    ar: 'تغيير الوصف أو عدد اللوحات أو نسبتها لا يعيد كتابة الخطة الحالية. تتطلب إعادة التخطيط تأكيد تكلفة منفصلًا، أو يمكنك الاحتفاظ بالخطة الحالية.',
-  },
+  '新的简报、屏数或比例不会自动改写已有方案。重新策划会再次消耗少量积分；也可以继续使用当前方案。':
+    {
+      en: 'Changes to the brief, panel count or aspect ratio do not rewrite the current plan. Replanning uses a few more credits, or you can keep the current plan.',
+      ar: 'تغيير الوصف أو عدد اللوحات أو نسبتها لا يعيد كتابة الخطة الحالية. تستهلك إعادة التخطيط بعض النقاط الإضافية، أو يمكنك الاحتفاظ بالخطة الحالية.',
+    },
   '返回准备商品，重新策划': {
     en: 'Return to product setup and replan',
     ar: 'العودة لإعداد المنتج وإعادة التخطيط',

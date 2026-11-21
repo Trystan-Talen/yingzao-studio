@@ -24,8 +24,13 @@ export interface WorkspaceAccess {
 export const PreferencesSchema = z.object({
   theme: z.enum(['light', 'dark', 'system']).default('dark'),
   locale: z.enum(['zh-CN', 'en', 'ar']).default('zh-CN'),
-  confirmGeneration: z.boolean().default(true),
-  onboardingCompleted: z.boolean().default(false),
+  /** Legacy switch whose old default was on; kept only so stored settings stay valid. */
+  confirmGeneration: z.boolean().default(false),
+  // The estimate sits beside the button; a second dialog only adds a step. A new key
+  // so accounts that merely inherited the old default stop seeing the dialog.
+  confirmBeforeGenerate: z.boolean().default(false),
+  // New accounts go straight to creation; the guide stays available from Settings.
+  onboardingCompleted: z.boolean().default(true),
   defaultPlatform: z.string().min(1).max(80).default('通用电商'),
   defaultCreationLanguage: z
     .enum([
@@ -192,6 +197,9 @@ export const UpdateMeInputSchema = z
         theme: PreferencesSchema.shape.theme.removeDefault().optional(),
         locale: PreferencesSchema.shape.locale.removeDefault().optional(),
         confirmGeneration: PreferencesSchema.shape.confirmGeneration.removeDefault().optional(),
+        confirmBeforeGenerate: PreferencesSchema.shape.confirmBeforeGenerate
+          .removeDefault()
+          .optional(),
         onboardingCompleted: PreferencesSchema.shape.onboardingCompleted.removeDefault().optional(),
         defaultPlatform: PreferencesSchema.shape.defaultPlatform.removeDefault().optional(),
         defaultCreationLanguage: PreferencesSchema.shape.defaultCreationLanguage

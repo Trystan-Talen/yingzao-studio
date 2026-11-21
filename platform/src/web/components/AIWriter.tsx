@@ -282,7 +282,6 @@ export function AIWriter({
       )}
       <ModelCapabilityStatus capability={capability} />
       <JobSubmit
-        forceConfirmation
         input={input}
         operation={operation}
         valid={

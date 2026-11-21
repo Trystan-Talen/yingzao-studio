@@ -330,7 +330,7 @@
   flex-wrap: wrap;
 }
 :root:root .composer-studio .composer-settings-toggle,
-:root:root .composer-studio .composer-platform-field select {
+:root:root .composer-studio .composer-platform-field .select-menu-trigger {
   border-radius: var(--yz-r-pill);
   white-space: nowrap;
 }
@@ -651,10 +651,8 @@
   outline: 2px solid var(--yz-vermilion);
   outline-offset: 2px;
 }
-
 /* -- motion: the composer is usable immediately; entrance motion is short -- */
-.yz-create .yz-launch,
-.yz-create .yz-capabilities {
+.yz-create .yz-launch {
   animation: none !important;
 }
 .yz-greeting,
@@ -853,4 +851,140 @@
 :root:root .creation-sidebar .composer .submit-block {
   background: var(--yz-ink-1);
   box-shadow: 0 -12px 16px var(--yz-ink-1);
+}
+
+/* -- native selects: one themed chevron with a real inset on every page --
+   The OS arrow sat flush against the border (worse on pill-shaped selects). Draw
+   our own chevron with a fixed 13px inset and reserve room for it; where the
+   browser supports customizable selects, the option list also gets the same
+   panel styling as the composer menus instead of the OS menu. */
+:root:root select:not([multiple]):not([size]) {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  padding-inline-end: 36px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23b8b4aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-size: 14px 14px !important;
+  background-position: right 13px center !important;
+  text-overflow: ellipsis;
+}
+:root:root[dir='rtl'] select:not([multiple]):not([size]) {
+  background-position: left 13px center !important;
+}
+:root:root[data-theme='light'] select:not([multiple]):not([size]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%234a4740' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+}
+:root:root select option {
+  background-color: var(--panel);
+  color: var(--text);
+}
+@supports (appearance: base-select) {
+  :root:root select:not([multiple]):not([size]),
+  :root:root select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select !important;
+  }
+  :root:root select:not([multiple]):not([size]) {
+    display: inline-flex;
+    align-items: center;
+  }
+  :root:root select::picker-icon {
+    display: none;
+  }
+  :root:root select::picker(select) {
+    min-width: anchor-size(self-inline);
+    max-width: min(360px, calc(100vw - 24px));
+    max-height: min(360px, 60dvh);
+    margin-block: 6px;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: 0 12px 48px #0005;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  :root:root select option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 34px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: transparent;
+    font-size: 13px;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  :root:root select option:hover,
+  :root:root select option:focus-visible {
+    background: color-mix(in srgb, var(--text) 8%, transparent);
+    outline: none;
+  }
+  :root:root select option:checked {
+    font-weight: 600;
+  }
+  :root:root select option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--primary);
+  }
+  :root:root select option:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+/* -- calm composer focus: the caret and the composer's own glow show where typing
+   goes; no extra coloured ring around the prompt -- */
+:root:root .composer textarea.prompt-input:focus,
+:root:root .composer textarea.prompt-input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+:root:root .creation-sidebar .composer-studio:focus-within {
+  border-color: color-mix(in srgb, var(--yz-text) 24%, transparent);
+}
+.composer .composer-resume-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-decoration: none;
+}
+.composer .composer-resume-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* -- the typing area reads as its own soft panel: a slightly lighter fill and a
+   faint edge (the same treatment as the composer's info panels), brightening a
+   little on focus instead of an orange ring -- */
+:root:root .composer-studio .creative-prompt-surface {
+  padding: 12px 14px;
+  border: 1px solid var(--yz-line-strong);
+  border-radius: 16px;
+  background: var(--yz-ink-2);
+  transition:
+    border-color 0.2s var(--yz-ease),
+    background-color 0.2s var(--yz-ease);
+}
+:root:root .composer-studio .creative-prompt-surface:focus-within {
+  border-color: color-mix(in srgb, var(--yz-text) 24%, transparent);
+  background: color-mix(in srgb, var(--yz-ink-2) 80%, var(--yz-ink-3));
+}
+:root:root[data-theme='light'] .composer-studio .creative-prompt-surface {
+  background: color-mix(in srgb, var(--yz-text) 3%, transparent);
+}
+:root:root[data-theme='light'] .composer-studio .creative-prompt-surface:focus-within {
+  background: color-mix(in srgb, var(--yz-text) 4.5%, transparent);
+}
+@media (max-width: 767px) {
+  :root:root .composer-studio .creative-prompt-surface {
+    padding: 10px;
+    border-radius: 14px;
+  }
 }

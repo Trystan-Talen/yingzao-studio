@@ -207,8 +207,9 @@
   input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):focus,
 :root textarea:focus,
 :root select:focus {
-  border-color: var(--yz-vermilion);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--yz-vermilion) 18%, transparent);
+  /* A calm, neutral focus: brighter edge and a faint halo instead of a vermilion ring. */
+  border-color: color-mix(in srgb, var(--yz-text) 42%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--yz-text) 7%, transparent);
   outline: none;
 }
 :root input::placeholder,

@@ -10,8 +10,7 @@ async function register(page: Page, studio: Studio) {
   await page.getByLabel('邮箱', { exact: true }).fill('creation-race@example.test');
   await page.getByLabel(/^密码/).fill('CreationRacePassword2026!');
   await page.getByRole('button', { name: '创建并开始创作' }).click();
-  await expect(page.getByRole('dialog', { name: '欢迎来到映造' })).toBeVisible();
-  await page.getByRole('button', { name: '稍后设置', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '今天想映造什么？', exact: true })).toBeVisible();
   await expect(page.getByRole('dialog', { name: '欢迎来到映造' })).toHaveCount(0);
   const response = await page.request.get(`${studio.origin}/api/v1/auth/me`);
   expect(response.status()).toBe(200);

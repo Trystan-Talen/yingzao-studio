@@ -1,7 +1,14 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFile } from 'node:fs/promises';
+import { originalVideoInspirations } from '../../src/contracts/inspirations';
 import { test, expect } from './fixtures';
+
+// Built-in motion samples share the video tab with the space's own videos.
+const builtInVideos = originalVideoInspirations.length;
+const builtInStories = originalVideoInspirations.filter(
+  (item) => item.videoCategory === 'story',
+).length;
 
 test('creates and reclassifies a real video inspiration, preserves filters on refresh and keeps legacy videos unclassified', async ({
   page,
@@ -71,13 +78,14 @@ test('creates and reclassifies a real video inspiration, preserves filters on re
     data: { ...legacy, title: '未分类旧视频', assetId: row.asset_id },
   });
   expect(old.status()).toBe(201);
-  await page.getByRole('combobox', { name: '灵感类型', exact: true }).selectOption('video');
-  const filter = page.getByRole('combobox', { name: '视频内容分类', exact: true });
-  await filter.selectOption('talking-head');
+  await page.getByRole('tab', { name: /^视频/ }).click();
+  const filter = page.getByRole('group', { name: '视频内容分类', exact: true });
+  const chip = (label: string) => filter.getByRole('button', { name: label, exact: true });
+  await chip('口播').click();
   await expect(page.locator('.inspiration-studio-card')).toHaveCount(1);
   await expect(page).toHaveURL(/kind=video&videoCategory=talking-head$/);
   await page.reload();
-  await expect(filter).toHaveValue('talking-head');
+  await expect(chip('口播')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.inspiration-studio-card')).toHaveCount(1);
   await page.getByRole('button', { name: '口播分类本机样本 · 预览灵感', exact: true }).click();
   const detail = page.getByRole('dialog', { name: '口播分类本机样本', exact: true });
@@ -90,8 +98,8 @@ test('creates and reclassifies a real video inspiration, preserves filters on re
   );
   await detail.getByRole('button', { name: '关闭', exact: true }).click();
   await expect(page.locator('.inspiration-studio-card')).toHaveCount(0);
-  await filter.selectOption('story');
-  await expect(page.locator('.inspiration-studio-card')).toHaveCount(1);
+  await chip('剧情').click();
+  await expect(page.locator('.inspiration-studio-card')).toHaveCount(1 + builtInStories);
   await page.getByRole('button', { name: '收藏 口播分类本机样本', exact: true }).click();
   await page.getByRole('button', { name: '仅显示已收藏', exact: true }).click();
   await page.getByRole('textbox', { name: '搜索灵感', exact: true }).fill('口播分类');
@@ -104,8 +112,8 @@ test('creates and reclassifies a real video inspiration, preserves filters on re
   await expect(page.getByRole('button', { name: '显示全部灵感', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '显示全部灵感', exact: true }).click();
   await page.getByRole('textbox', { name: '搜索灵感', exact: true }).clear();
-  await filter.selectOption('');
-  await expect(page.locator('.inspiration-studio-card')).toHaveCount(2);
+  await chip('全部内容').click();
+  await expect(page.locator('.inspiration-studio-card')).toHaveCount(2 + builtInVideos);
   const persisted = JSON.parse(
     (
       studio.services.db.sqlite
@@ -130,7 +138,7 @@ test('creates and reclassifies a real video inspiration, preserves filters on re
       { preferences: { locale: language.locale } },
     );
     await page.reload();
-    await expect(page.getByRole('combobox', { name: language.label, exact: true })).toBeVisible();
+    await expect(page.getByRole('group', { name: language.label, exact: true })).toBeVisible();
     for (const select of await page.locator('.inspiration-studio-filters select').all())
       expect((await select.boundingBox())!.width).toBeGreaterThan(120);
     expect(await page.locator('.inspiration-studio-toolbar').innerText()).not.toMatch(

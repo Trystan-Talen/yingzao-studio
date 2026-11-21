@@ -38,6 +38,16 @@ async function openStudio(page: Page, studio: Studio, path = '/inspiration') {
   };
 }
 
+/** 全部 / 图片 / 视频: the tab's accessible name also carries its count. */
+function mediaTab(page: Page, label: string) {
+  return page.getByRole('tab', { name: new RegExp(`^${label}`) });
+}
+function contentChip(page: Page, label: string) {
+  return page
+    .getByRole('group', { name: '视频内容分类', exact: true })
+    .getByRole('button', { name: label, exact: true });
+}
+
 function expectNoGeneration(studio: Studio, writes: string[], projects = 0) {
   expect(creationRecords(studio)).toEqual({
     briefs: 0,
@@ -64,19 +74,20 @@ test('keeps rapid favorite search and media changes together before navigation r
     ).status(),
   ).toBe(200);
   await page.goto(`${studio.origin}/inspiration?kind=video&videoCategory=story&page=2`);
-  await expect(page.getByRole('combobox', { name: '视频内容分类', exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: '视频内容分类', exact: true })).toBeVisible();
   // Native events deliberately share a turn: awaiting a URL between controls hides this race.
   await page.evaluate(() => {
     const favorite = document.querySelector<HTMLButtonElement>(
       'button[aria-label="仅显示已收藏"]',
     )!;
     const search = document.querySelector<HTMLInputElement>('input[aria-label="搜索灵感"]')!;
-    const kind = document.querySelector<HTMLSelectElement>('select[aria-label="灵感类型"]')!;
+    const imageTab = document.querySelectorAll<HTMLButtonElement>(
+      '[role="tablist"][aria-label="灵感类型"] [role="tab"]',
+    )[1]!;
     favorite.click();
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(search, '精华');
     search.dispatchEvent(new Event('input', { bubbles: true }));
-    kind.value = 'image';
-    kind.dispatchEvent(new Event('change', { bubbles: true }));
+    imageTab.click();
   });
   await expect
     .poll(() => Object.fromEntries(new URL(page.url()).searchParams))
@@ -89,7 +100,7 @@ test('keeps rapid favorite search and media changes together before navigation r
   await page.reload();
   await expect(page.getByRole('button', { name: '显示全部灵感', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: '搜索灵感', exact: true })).toHaveValue('精华');
-  await expect(page.getByRole('combobox', { name: '灵感类型', exact: true })).toHaveValue('image');
+  await expect(mediaTab(page, '图片')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('.inspiration-studio-card')).toHaveCount(1);
   if (page.viewportSize()!.width < 768)
     await page.getByRole('button', { name: '展开导航', exact: true }).click();
@@ -125,7 +136,8 @@ test('shows complete artwork before optional prompt editing and persists favorit
   page,
   studio,
 }) => {
-  const { writes } = await openStudio(page, studio);
+  // The image tab holds the eight original stills; motion samples live under 视频.
+  const { writes } = await openStudio(page, studio, '/inspiration?kind=image');
   const cards = page.locator('.inspiration-studio-card');
   await expect(cards).toHaveCount(8);
   await expect(page.locator('main h1')).toHaveCount(1);
@@ -375,7 +387,7 @@ test('recovers the same edited image draft after a lost response, retains its or
     'aria-pressed',
     'true',
   );
-  await expect(page.getByRole('combobox', { name: '灵感类型', exact: true })).toHaveValue('image');
+  await expect(mediaTab(page, '图片')).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('combobox', { name: '发布平台', exact: true })).toHaveValue(
     '通用电商',
   );
@@ -467,12 +479,8 @@ test('restores every video filter and page from the URL and resets only paginati
       'aria-pressed',
       'true',
     );
-    await expect(page.getByRole('combobox', { name: '灵感类型', exact: true })).toHaveValue(
-      'video',
-    );
-    await expect(page.getByRole('combobox', { name: '视频内容分类', exact: true })).toHaveValue(
-      'story',
-    );
+    await expect(mediaTab(page, '视频')).toHaveAttribute('aria-selected', 'true');
+    await expect(contentChip(page, '剧情')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('combobox', { name: '发布平台', exact: true })).toHaveValue(
       'TikTok',
     );
@@ -490,16 +498,16 @@ test('restores every video filter and page from the URL and resets only paginati
   );
   await page.getByRole('button', { name: '下一页', exact: true }).click();
   await assertSecondPage();
-  await page.getByRole('combobox', { name: '视频内容分类', exact: true }).selectOption('');
+  await contentChip(page, '全部内容').click();
   await expect(page.locator('.inspiration-studio-card')).toHaveCount(20);
   expect(new URL(page.url()).searchParams.has('page')).toBe(false);
   expect(new URL(page.url()).searchParams.has('videoCategory')).toBe(false);
   for (const key of ['q', 'category', 'kind', 'platform', 'favorite', 'archived'] as const)
     expect(new URL(page.url()).searchParams.get(key)).toBe(filters[key]);
-  await page.getByRole('combobox', { name: '视频内容分类', exact: true }).selectOption('story');
-  await page.getByRole('combobox', { name: '灵感类型', exact: true }).selectOption('image');
+  await contentChip(page, '剧情').click();
+  await mediaTab(page, '图片').click();
   await expect(page.locator('.inspiration-studio-card')).toHaveCount(0);
   expect(new URL(page.url()).searchParams.has('videoCategory')).toBe(false);
-  await expect(page.getByRole('combobox', { name: '视频内容分类', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: '视频内容分类', exact: true })).toHaveCount(0);
   expectNoGeneration(studio, writes);
 });
