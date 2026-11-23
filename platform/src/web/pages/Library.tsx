@@ -550,6 +550,8 @@ export function Assets() {
   const [q, setQ] = useState('');
   // `/assets?kind=video` opens straight on a media tab.
   const [kind, setKind] = useState<AssetKindFilter>(() => {
+    // Rendered headlessly in tests (node, no window); the browser always has it.
+    if (typeof window === 'undefined') return '';
     const requested = new URLSearchParams(window.location.search).get('kind');
     return ASSET_KINDS.find((value) => value === requested) ?? '';
   });
