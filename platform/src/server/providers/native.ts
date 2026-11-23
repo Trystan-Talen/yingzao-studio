@@ -26,7 +26,8 @@ import { nativeReplicaImages } from './native-replica';
 import { executeNativeBackground } from './native-background';
 import { renderExactPan } from './native-exact-pan';
 import { renderNativeVideoTailHold } from './native-video-tail-hold';
-import { expectedNativeVideoSize, NATIVE_VIDEO_720P_DIMENSIONS } from './native-video-spec';
+import { expectedNativeVideoSize } from './native-video-spec';
+import { videoModelProfile } from './native-video-models';
 import { SEEDREAM_SIZE_PRESETS } from './documented-models';
 import {
   nativeImageSpecification,
@@ -38,7 +39,22 @@ export interface NativeResources {
   image?: RuntimeModelConnection;
   video?: RuntimeModelConnection;
 }
-const videoRatios = Object.keys(NATIVE_VIDEO_720P_DIMENSIONS);
+/**
+ * Resolution tiers come from the verified Seedance output tables for the configured
+ * model, so the composer offers exactly what that model can deliver. An alias outside
+ * the verified families keeps the conservative single 720p tier.
+ */
+export function nativeVideoModel(model: string): ModelCapability {
+  const profile = videoModelProfile(model);
+  return {
+    id: model,
+    name: model,
+    ratios: profile.ratios,
+    resolutions: profile.resolutions,
+    durations: profile.durations,
+    textOverlay: { mode: 'unsupported', note: '首帧引导视频，暂不叠加字幕。' },
+  };
+}
 
 /** Adapter presets are a supported subset, never inferred from a model-list response.
  * https://developers.openai.com/api/reference/resources/images/methods/generate
@@ -56,16 +72,6 @@ export function nativeImageModel(model: string, protocol = 'openai-images'): Mod
         : NATIVE_OPENAI_IMAGE_RATIOS,
     resolutions: protocol === 'seedream-images' ? ['2K', '3K'] : ['1K', '2K'],
     durations: [],
-  };
-}
-export function nativeVideoModel(model: string): ModelCapability {
-  return {
-    id: model,
-    name: model,
-    ratios: [...videoRatios],
-    resolutions: ['720p'],
-    durations: [5, 10],
-    textOverlay: { mode: 'unsupported', note: '首帧引导视频，暂不叠加字幕。' },
   };
 }
 
@@ -181,7 +187,9 @@ export function validateNativeInput(input: JobInput, resources: NativeResources)
       !video.resolutions.includes(input.options.resolution) ||
       !video.durations.includes(input.options.duration)
     )
-      throw new ProviderError('当前视频流程支持五秒或十秒、720p（高清）及已列出的画幅。');
+      throw new ProviderError(
+        `当前视频模型 ${video.id} 支持${video.durations.join('秒或')}秒、${video.resolutions.join('/')} 及已列出的画幅。`,
+      );
     if (input.options.needText) throw new ProviderError('当前视频流程不叠加字幕，请关闭画面文字。');
     if (/--(?:rs|rt|dur|fps|frames|resolution|ratio|duration)\b/i.test(input.prompt))
       throw new ProviderError('视频参数请使用界面选项，提示词不能包含模型参数命令。');

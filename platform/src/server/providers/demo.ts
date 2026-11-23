@@ -12,6 +12,7 @@ import { originalInspirations } from '../../contracts/inspirations';
 import { designPlanSchema, formatDesignPlan } from '../../contracts/design-plan';
 import { detailPagePlanSchema, formatDetailPagePlan } from '../../contracts/detail-page';
 import type { ExecutionContext, ProviderAdapter, ProviderResult } from '../tasks/types';
+import { expectedNativeVideoSize } from './native-video-spec';
 
 export async function createDemoProvider({
   folder,
@@ -62,7 +63,10 @@ export async function createDemoProvider({
   const videos = new Map<string, Buffer>();
   async function renderVideo(context: ExecutionContext) {
     const key = JSON.stringify({
+      // Resolution and model change the delivered pixels, so they must not share a clip.
+      model: context.input.options.model,
       ratio: context.input.options.ratio,
+      resolution: context.input.options.resolution,
       duration: context.input.options.duration,
       sample: sampleFor(context.input.prompt),
       references: context.input.referenceAssetIds,
@@ -74,8 +78,11 @@ export async function createDemoProvider({
     const picture = join(folder, `${fileId}-video-source.png`);
     const output = join(folder, `${fileId}-video.mp4`);
     const [rw, rh] = context.input.options.ratio.split(':').map(Number);
-    const width = 720;
-    const height = Math.round((width * ((rh || 1) / (rw || 1))) / 2) * 2;
+    // Demo clips must land on the same verified pixels as a real delivery, otherwise the
+    // artifact check rejects the sample and a local run cannot prove the real chain.
+    const verified = expectedNativeVideoSize(context.input);
+    const width = verified?.[0] ?? 720;
+    const height = verified?.[1] ?? (rw && rh ? Math.round((720 * (rh / rw)) / 2) * 2 : 720);
     await writeFile(picture, await renderImage(context));
     await new Promise<void>((done, reject) => {
       const child = spawn(

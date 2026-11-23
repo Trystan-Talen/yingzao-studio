@@ -97,8 +97,8 @@ describe('native video measured dimensions', () => {
   });
   it.each([
     ['2:1', '720p'],
-    ['1:1', '1080p'],
     ['constructor', '720p'],
+    ['1:1', '4k'],
   ])('rejects an unverified requested configuration %s / %s', (ratio, resolution) => {
     expect(() =>
       validateNativeVideoArtifact(input(ratio, resolution), {
@@ -107,5 +107,95 @@ describe('native video measured dimensions', () => {
         durationMs: 5000,
       }),
     ).toThrow('缺少已核实的像素规格');
+  });
+
+  // Transcribed from the official Seedance 2.0 1080p output table.
+  const documented1080p = [
+    ['16:9', 1920, 1080],
+    ['9:16', 1080, 1920],
+    ['1:1', 1440, 1440],
+    ['4:3', 1664, 1248],
+    ['3:4', 1248, 1664],
+    ['21:9', 2206, 946],
+  ] as const;
+  it.each(documented1080p)('accepts documented 1080p %s as %s by %s', (ratio, width, height) => {
+    expect(() =>
+      validateNativeVideoArtifact(input(ratio, '1080p'), { width, height, durationMs: 5042 }),
+    ).not.toThrow();
+  });
+  it('does not accept 720p pixels for a confirmed 1080p request', () => {
+    expect(() =>
+      validateNativeVideoArtifact(input('16:9', '1080p'), {
+        width: 1280,
+        height: 720,
+        durationMs: 5000,
+      }),
+    ).toThrow('应为1920×1080');
+  });
+  it('offers every tier the configured model can actually deliver', () => {
+    expect(nativeVideoModel('doubao-seedance-2.0').resolutions).toEqual(['480p', '720p', '1080p']);
+    expect(nativeVideoModel('doubao-seedance-2-0-260128').resolutions).toEqual([
+      '480p',
+      '720p',
+      '1080p',
+    ]);
+    expect(nativeVideoModel('doubao-seedance-2.0-fast').resolutions).toEqual(['480p', '720p']);
+    expect(nativeVideoModel('doubao-seedance-2.0-mini').resolutions).toEqual(['480p', '720p']);
+  });
+  it('treats Seedance 2.5 as a verified family with 1080p', () => {
+    expect(nativeVideoModel('doubao-seedance-2.5').resolutions).toEqual(['480p', '720p', '1080p']);
+    expect(nativeVideoModel('doubao-seedance-2-5-260628').resolutions).toEqual([
+      '480p',
+      '720p',
+      '1080p',
+    ]);
+    expect(nativeVideoModel('doubao-seedance-2-5-flash-261115').resolutions).toEqual([
+      '480p',
+      '720p',
+    ]);
+    const value = input('16:9', '1080p');
+    value.options.model = 'doubao-seedance-2.5';
+    expect(() =>
+      validateNativeVideoArtifact(value, { width: 1920, height: 1080, durationMs: 5042 }),
+    ).not.toThrow();
+  });
+  // The official table prints a different 480p column per family: 2.0 uses 864x496 for
+  // 16:9, 2.5 uses 854x480. A single shared table would block one of them.
+  it('uses the 2.0 480p column for the 2.0 family', () => {
+    expect(() =>
+      validateNativeVideoArtifact(input('16:9', '480p'), {
+        width: 864,
+        height: 496,
+        durationMs: 5042,
+      }),
+    ).not.toThrow();
+    expect(() =>
+      validateNativeVideoArtifact(input('16:9', '480p'), {
+        width: 854,
+        height: 480,
+        durationMs: 5042,
+      }),
+    ).toThrow('应为864×496');
+  });
+  it('uses the 2.5 480p column for the 2.5 family', () => {
+    const value = input('9:16', '480p');
+    value.options.model = 'doubao-seedance-2.5';
+    expect(() =>
+      validateNativeVideoArtifact(value, { width: 480, height: 854, durationMs: 5042 }),
+    ).not.toThrow();
+    expect(() =>
+      validateNativeVideoArtifact(value, { width: 496, height: 864, durationMs: 5042 }),
+    ).toThrow('应为480×854');
+  });
+  it('does not offer 1080p on the flash variants that cap at 720p', () => {
+    const value = input('16:9', '1080p');
+    value.options.model = 'doubao-seedance-2-5-flash-261115';
+    expect(() =>
+      validateNativeVideoArtifact(value, { width: 1920, height: 1080, durationMs: 5042 }),
+    ).toThrow('缺少已核实的像素规格');
+  });
+  it('keeps the conservative single tier for an unrecognized alias', () => {
+    expect(nativeVideoModel('custom-relay-model').resolutions).toEqual(['720p']);
+    expect(nativeVideoModel('custom-relay-model').durations).toEqual([5, 10]);
   });
 });
