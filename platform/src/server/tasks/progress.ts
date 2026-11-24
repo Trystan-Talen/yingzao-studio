@@ -1,5 +1,23 @@
 import type { ItemRow } from './types';
 
+/** Automatic recovery only repeats safe steps: querying the same remote task or saving an
+ * already received result. Neither can generate or charge again, so they keep trying for
+ * about two hours before asking a person. Local processing keeps the shorter limit. */
+export const AUTO_RECOVERY_LIMITS = { polling: 30, downloading: 30, processing: 10 } as const;
+export function autoRecoveryLimit(phase: string): number {
+  return phase === 'polling' || phase === 'downloading'
+    ? AUTO_RECOVERY_LIMITS[phase]
+    : AUTO_RECOVERY_LIMITS.processing;
+}
+/** Backoff: 5s, 10s … 30s, then every five minutes. */
+export function autoRecoveryDelayMs(failures: number): number {
+  return failures < 6 ? 5000 * (failures + 1) : 300_000;
+}
+/** A remote task still reported as running is polled for this long before it needs a person. */
+export const REMOTE_PROCESSING_LIMIT_MS = 3 * 60 * 60_000;
+/** After this, a still-running remote task is polled less often. */
+export const SLOW_POLL_AFTER_MS = 30 * 60_000;
+
 /** A recovery target must already exist; this never authorizes another generation. */
 export function recoverablePhase(item: ItemRow): 'downloading' | 'polling' | 'processing' | null {
   if (item.result_json) {
@@ -55,7 +73,7 @@ export function taskStage(item: ItemRow): string {
       phase === 'downloading' ? '保存结果' : phase === 'processing' ? '本机处理' : '查询远程任务';
     return item.lease_owner
       ? `正在恢复${action}（第 ${item.recovery_failures} 次），不会重新生成`
-      : `${action}暂时中断，等待自动恢复（${item.recovery_failures}/10），不会重新生成`;
+      : `${action}暂时中断，等待自动恢复（${item.recovery_failures}/${autoRecoveryLimit(phase || '')}），不会重新生成`;
   }
   if (phase === 'downloading') return '结果已生成，正在下载并保存';
   if (phase === 'polling') return '任务已受理，正在查询进度';

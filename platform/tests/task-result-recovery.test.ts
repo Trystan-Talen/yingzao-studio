@@ -138,7 +138,7 @@ it('exposes interrupted download recovery and preserves the stage when the retry
   expect(get(job.id).errorMessage).toContain('公共域名解析失败');
   expect(JSON.stringify(get(job.id))).not.toContain('private-fixture');
   instance.services.db.sqlite
-    .prepare('UPDATE job_items SET recovery_failures=10 WHERE job_id=?')
+    .prepare('UPDATE job_items SET recovery_failures=30 WHERE job_id=?')
     .run(job.id);
   due(job.id);
   const claimed = run.claim()!;
@@ -210,7 +210,7 @@ it('resumes only the existing remote ID across a worker restart and clears stale
   });
   await first.runItem(first.claim()!);
   instance.services.db.sqlite
-    .prepare('UPDATE job_items SET recovery_failures=10 WHERE job_id=?')
+    .prepare('UPDATE job_items SET recovery_failures=30 WHERE job_id=?')
     .run(job.id);
   due(job.id);
   await first.runItem(first.claim()!);
@@ -265,7 +265,7 @@ it('recovers a retry item without mistaking itself for another submitted retry',
   download.mockRejectedValue(new ProviderError('公共 DNS 解析失败。'));
   await run.runItem(run.claim()!);
   instance.services.db.sqlite
-    .prepare('UPDATE job_items SET recovery_failures=10 WHERE job_id=?')
+    .prepare('UPDATE job_items SET recovery_failures=30 WHERE job_id=?')
     .run(retried.id);
   due(retried.id);
   await run.runItem(run.claim()!);
@@ -304,7 +304,7 @@ it('keeps mixed failed and recoverable items idempotent without reviving or char
   await run.runItem(run.claim()!);
   await run.runItem(run.claim()!);
   instance.services.db.sqlite
-    .prepare("UPDATE job_items SET recovery_failures=10 WHERE job_id=? AND status='running'")
+    .prepare("UPDATE job_items SET recovery_failures=30 WHERE job_id=? AND status='running'")
     .run(job.id);
   due(job.id);
   await run.runItem(run.claim()!);
@@ -473,7 +473,7 @@ it.each(['polling', 'downloading'])(
     const execute = vi.fn<ProviderAdapter['execute']>();
     const run = worker({ id: 'studio', execute });
     instance.services.db.sqlite
-      .prepare("UPDATE job_items SET status='running',phase=?,recovery_failures=10 WHERE job_id=?")
+      .prepare("UPDATE job_items SET status='running',phase=?,recovery_failures=30 WHERE job_id=?")
       .run(phase, job.id);
     await run.runItem(run.claim()!);
     expect(execute).not.toHaveBeenCalled();
@@ -484,7 +484,7 @@ it.each(['polling', 'downloading'])(
   },
 );
 
-it('pauses excessive remote processing while retaining a safe query target and never refunds uncertain consumption', async () => {
+it('keeps querying a slow remote task after thirty minutes, less often, without a person', async () => {
   const job = submit();
   const execute = vi.fn<ProviderAdapter['execute']>();
   const poll = vi.fn<NonNullable<ProviderAdapter['poll']>>(async () => ({
@@ -501,9 +501,38 @@ it('pauses excessive remote processing while retaining a safe query target and n
       job.id,
     );
   await run.runItem(run.claim()!);
+  const item = instance.services.db.sqlite
+    .prepare('SELECT status,phase,next_attempt_at FROM job_items WHERE job_id=?')
+    .get(job.id) as { status: string; phase: string; next_attempt_at: string };
+  expect(item).toMatchObject({ status: 'running', phase: 'polling' });
+  expect(Date.parse(item.next_attempt_at) - Date.now()).toBeGreaterThan(20_000);
+  expect(execute).not.toHaveBeenCalled();
+  expect(ledger(job.id)).toEqual([{ kind: 'reserve', n: 1 }]);
+});
+
+it('pauses remote processing after three hours while retaining a safe query target and never refunds uncertain consumption', async () => {
+  const job = submit();
+  const execute = vi.fn<ProviderAdapter['execute']>();
+  const poll = vi.fn<NonNullable<ProviderAdapter['poll']>>(async () => ({
+    state: 'running',
+    stage: '生成中',
+  }));
+  const run = worker({ id: 'studio', execute, poll });
+  instance.services.db.sqlite
+    .prepare(
+      "UPDATE job_items SET status='running',phase='polling',remote_id='known',remote_json=? WHERE job_id=?",
+    )
+    .run(
+      JSON.stringify({
+        id: 'known',
+        submittedAt: new Date(Date.now() - 181 * 60000).toISOString(),
+      }),
+      job.id,
+    );
+  await run.runItem(run.claim()!);
   expect(get(job.id)).toMatchObject({
     status: 'reconciliation_required',
-    errorMessage: expect.stringContaining('30分钟'),
+    errorMessage: expect.stringContaining('3小时'),
     items: [{ phase: 'polling', canResume: true }],
   });
   expect(execute).not.toHaveBeenCalled();

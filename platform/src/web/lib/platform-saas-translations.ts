@@ -498,4 +498,169 @@ export const PLATFORM_SAAS_TRANSLATIONS: Readonly<
     en: 'The platform text model is not available yet. Turn off thinking mode to generate directly.',
     ar: 'نموذج النص الخاص بالمنصة غير متاح بعد. أوقف وضع التفكير للتوليد مباشرة.',
   },
+  '填写服务地址与密钥即可自动获取模型列表；可为每种用途添加备用资源，首选不可用时自动切换。': {
+    en: 'Enter the service address and key to load the model list automatically. Add fallback resources for each purpose; they take over when the primary is unavailable.',
+    ar: 'أدخل عنوان الخدمة والمفتاح لتحميل قائمة النماذج تلقائيًا. أضف موارد احتياطية لكل غرض؛ تتولى العمل عند تعذّر المورد الأساسي.',
+  },
+  已启用: {
+    en: 'Enabled',
+    ar: 'مفعّل',
+  },
+  设为首选: {
+    en: 'Make primary',
+    ar: 'تعيين كأساسي',
+  },
+  '先保存此备用资源的地址、密钥和模型，再设为首选。': {
+    en: 'Save this fallback’s address, key and model first, then make it primary.',
+    ar: 'احفظ عنوان هذا المورد الاحتياطي ومفتاحه ونموذجه أولًا، ثم عيّنه كأساسي.',
+  },
+  '已将「{name}」设为首选资源，原首选资源已转为备用。': {
+    en: '“{name}” is now the primary resource; the previous primary became a fallback.',
+    ar: 'أصبح «{name}» المورد الأساسي، وتحوّل المورد الأساسي السابق إلى احتياطي.',
+  },
+  选择模型: {
+    en: 'Choose a model',
+    ar: 'اختيار نموذج',
+  },
+  启用并保存: {
+    en: 'Enable and save',
+    ar: 'التفعيل والحفظ',
+  },
+  '已保存 {hint}，留空则保留': {
+    en: 'Saved {hint}; leave empty to keep it',
+    ar: 'محفوظ {hint}؛ اتركه فارغًا للإبقاء عليه',
+  },
+  '已获取 {count} 个模型，在下方下拉框中选择。': {
+    en: 'Loaded {count} models. Choose one from the dropdown below.',
+    ar: 'تم تحميل {count} نموذجًا. اختر واحدًا من القائمة أدناه.',
+  },
+  刷新模型列表: {
+    en: 'Refresh model list',
+    ar: 'تحديث قائمة النماذج',
+  },
+  '从下拉列表选择，也可以直接输入服务商提供的准确标识。': {
+    en: 'Choose from the dropdown, or type the exact ID from your provider.',
+    ar: 'اختر من القائمة، أو اكتب المعرّف الدقيق من مزوّد الخدمة.',
+  },
+  '选择模型后自动识别，一般无需修改。': {
+    en: 'Detected from the model; usually no change is needed.',
+    ar: 'يُكتشف تلقائيًا من النموذج؛ لا حاجة عادةً لتغييره.',
+  },
+  '参考复刻需要能读取图片的视觉模型，可从同一列表选择。': {
+    en: 'Reference recreation needs a model that can read images; choose it from the same list.',
+    ar: 'تتطلب إعادة الإنشاء المرجعية نموذجًا يقرأ الصور؛ اختره من القائمة نفسها.',
+  },
+  '高级：模型目录地址': {
+    en: 'Advanced: model directory address',
+    ar: 'متقدم: عنوان دليل النماذج',
+  },
+  '留空时自动尝试同站点的 /v1/models；需与服务地址同一站点。': {
+    en: 'When empty, /v1/models on the same site is tried. Must be on the same site as the service address.',
+    ar: 'عند تركه فارغًا تُجرَّب /v1/models على الموقع نفسه. يجب أن يكون على موقع عنوان الخدمة نفسه.',
+  },
+  保存配置: {
+    en: 'Save settings',
+    ar: 'حفظ الإعدادات',
+  },
+  '保存与刷新模型列表不会提交生成任务。实际模型费用由服务商收取。': {
+    en: 'Saving and refreshing the model list never submit a generation. Model fees are charged by the provider.',
+    ar: 'لا يؤدي الحفظ وتحديث قائمة النماذج إلى إرسال أي توليد. يفرض مزوّد الخدمة رسوم النماذج.',
+  },
+  失败根因: {
+    en: 'Root cause',
+    ar: 'السبب الجذري',
+  },
+  上游原话: {
+    en: 'Upstream message',
+    ar: 'رسالة المزوّد',
+  },
+  需求规划: {
+    en: 'Planning',
+    ar: 'التخطيط',
+  },
+  任务执行: {
+    en: 'Execution',
+    ar: 'التنفيذ',
+  },
+  备用: {
+    en: 'Fallback',
+    ar: 'احتياطي',
+  },
+  尚未获取模型列表: { en: 'Model list not loaded yet', ar: 'لم تُحمَّل قائمة النماذج بعد' },
+  '在下方下拉框中选择。': {
+    en: 'Choose one from the dropdown below.',
+    ar: 'اختر واحدًا من القائمة أدناه.',
+  },
+  '完成，正在展示作品': {
+    en: 'Done, showing your work',
+    ar: 'اكتمل، جارٍ عرض العمل',
+  },
+  预计进度: {
+    en: 'Estimated progress',
+    ar: 'التقدم المتوقع',
+  },
+  已用时: {
+    en: 'Elapsed',
+    ar: 'المدة المنقضية',
+  },
+  '比预计稍慢，仍在继续': {
+    en: 'A little slower than expected, still working',
+    ar: 'أبطأ قليلًا من المتوقع، ما زال العمل جاريًا',
+  },
+  '预计约 {minutes} 分钟': {
+    en: 'About {minutes} min expected',
+    ar: 'حوالي {minutes} دقيقة متوقعة',
+  },
+  '排队中，即将开始': {
+    en: 'Queued, starting soon',
+    ar: 'في قائمة الانتظار، سيبدأ قريبًا',
+  },
+  '作品已生成，正在保存': {
+    en: 'Generated, saving your work',
+    ar: 'تم التوليد، جارٍ حفظ العمل',
+  },
+  正在生成视频: {
+    en: 'Generating the video',
+    ar: 'جارٍ توليد الفيديو',
+  },
+  正在准备画面: {
+    en: 'Preparing the scene',
+    ar: 'جارٍ تجهيز المشهد',
+  },
+  正在生成图片: {
+    en: 'Generating the image',
+    ar: 'جارٍ توليد الصورة',
+  },
+  '备选方案：改为直接文生视频': {
+    en: 'Alternative: generate the video directly from text',
+    ar: 'بديل: توليد الفيديو مباشرة من النص',
+  },
+  '这次在生成首帧时就停止了，视频还没提交。改为文生视频后不需要图片模型，也不收首帧费用；画面与动作沿用已确认的方案。':
+    {
+      en: 'This run stopped while making the first frame, before any video was submitted. Text-to-video needs no image model and no first-frame charge; the confirmed scene and motion are kept.',
+      ar: 'توقف هذا التشغيل أثناء إنشاء الإطار الأول وقبل إرسال أي فيديو. لا يحتاج تحويل النص إلى فيديو إلى نموذج صور ولا رسوم إطار أول؛ ويُحتفظ بالمشهد والحركة المعتمدين.',
+    },
+  改用文生视频重试: {
+    en: 'Retry as text-to-video',
+    ar: 'إعادة المحاولة كنص إلى فيديو',
+  },
+  思考模式的规划模型暂时连接不上: {
+    en: 'The planning model for thinking mode is unreachable right now',
+    ar: 'نموذج التخطيط لوضع التفكير غير متاح حاليًا',
+  },
+  '内容已保留，尚未提交生成、未扣积分。可以先关闭思考模式，用你的原话直接生成（视频会直接文生视频）；也可以稍后再点生成重试。':
+    {
+      en: 'Your content is kept; nothing was generated or charged. Turn off thinking mode to generate directly from your words (videos go straight to text-to-video), or press generate again later.',
+      ar: 'تم الاحتفاظ بالمحتوى؛ لم يُولَّد شيء ولم تُخصم نقاط. أوقف وضع التفكير للتوليد مباشرة من كلماتك (يتحول الفيديو مباشرة من النص)، أو اضغط توليد لاحقًا.',
+    },
+  '内容已保留，尚未提交生成、未扣积分。参考复刻与分组物料需要规划模型，请稍后再点生成重试。': {
+    en: 'Your content is kept; nothing was generated or charged. Reference recreation and grouped sets need the planning model, so press generate again later.',
+    ar: 'تم الاحتفاظ بالمحتوى؛ لم يُولَّد شيء ولم تُخصم نقاط. تحتاج إعادة الإنشاء المرجعية والمجموعات إلى نموذج التخطيط، فاضغط توليد لاحقًا.',
+  },
+  改为直接生成: {
+    en: 'Generate directly',
+    ar: 'توليد مباشر',
+  },
+  按作品类型查看任务: { en: 'Filter tasks by media type', ar: 'تصفية المهام حسب نوع الوسائط' },
+  正在读取任务: { en: 'Loading tasks', ar: 'جارٍ تحميل المهام' },
 };

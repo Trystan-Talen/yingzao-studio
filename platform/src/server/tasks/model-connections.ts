@@ -148,6 +148,15 @@ function connectionUrl(input: Pick<ModelDiscoveryInput, 'kind' | 'baseUrl' | 'mo
     );
   return url;
 }
+/** Video task endpoints have no sibling `/models`; gateways usually serve `/v1/models` on the
+ * same site, so try that before asking for a directory address. Same origin only. */
+function directoryUrl(kind: ModelConnectionKind, baseUrl: string, modelsUrl: string): string {
+  if (modelsUrl) return modelsUrl;
+  if (kind === 'video') return `${new URL(baseUrl).origin}/v1/models`;
+  return `${baseUrl.replace(/\/$/, '')}/models`;
+}
+const guessedVideoDirectoryMessage =
+  '该视频协议没有统一模型目录；已尝试同站点 /v1/models 未成功，请填写目录地址或手动指定模型。';
 class DiscoveryError extends Error {
   constructor(readonly status: Exclude<ModelDiscoveryStatus, 'never' | 'connected'>) {
     super(status);
@@ -309,7 +318,7 @@ export function createModelConnectionsService(
       discoveryStatus: status,
       discoveryMessage:
         kind === 'video' && saved && !saved.models_url && status === 'unavailable'
-          ? '该视频协议没有统一模型目录，请填写目录地址或手动指定模型。'
+          ? guessedVideoDirectoryMessage
           : messages[status],
     };
   }
@@ -402,11 +411,12 @@ export function createModelConnectionsService(
         );
       return { resource, priority, baseUrl: resourceUrl.href.replace(/\/$/, ''), old };
     });
+    // The model directory belongs to the site and key; it survives a save that changes neither.
     sql.transaction(() => {
       sql
         .prepare(
           `INSERT INTO model_connections(workspace_id,kind,protocol,base_url,models_url,model,vision_model,encrypted_secret,key_hint,enabled,revision,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
-      ON CONFLICT(workspace_id,kind) DO UPDATE SET protocol=excluded.protocol,base_url=excluded.base_url,models_url=excluded.models_url,model=excluded.model,vision_model=excluded.vision_model,encrypted_secret=excluded.encrypted_secret,key_hint=excluded.key_hint,enabled=excluded.enabled,revision=excluded.revision,updated_at=excluded.updated_at,models_json='[]',models_checked_at=NULL,discovery_status='never'`,
+      ON CONFLICT(workspace_id,kind) DO UPDATE SET protocol=excluded.protocol,base_url=excluded.base_url,models_url=excluded.models_url,model=excluded.model,vision_model=excluded.vision_model,encrypted_secret=excluded.encrypted_secret,key_hint=excluded.key_hint,enabled=excluded.enabled,revision=excluded.revision,updated_at=excluded.updated_at,models_json=CASE WHEN model_connections.base_url=excluded.base_url AND model_connections.models_url=excluded.models_url AND model_connections.encrypted_secret IS excluded.encrypted_secret THEN model_connections.models_json ELSE '[]' END,models_checked_at=CASE WHEN model_connections.base_url=excluded.base_url AND model_connections.models_url=excluded.models_url AND model_connections.encrypted_secret IS excluded.encrypted_secret THEN model_connections.models_checked_at ELSE NULL END,discovery_status=CASE WHEN model_connections.base_url=excluded.base_url AND model_connections.models_url=excluded.models_url AND model_connections.encrypted_secret IS excluded.encrypted_secret THEN model_connections.discovery_status ELSE 'never' END`,
         )
         .run(
           wid,
@@ -440,7 +450,7 @@ export function createModelConnectionsService(
             .prepare(
               `INSERT INTO model_connection_resources(workspace_id,kind,id,name,priority,protocol,base_url,models_url,model,vision_model,encrypted_secret,key_hint,enabled,revision,updated_at)
           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-          ON CONFLICT(workspace_id,kind,id) DO UPDATE SET name=excluded.name,priority=excluded.priority,protocol=excluded.protocol,base_url=excluded.base_url,models_url=excluded.models_url,model=excluded.model,vision_model=excluded.vision_model,encrypted_secret=excluded.encrypted_secret,key_hint=excluded.key_hint,enabled=excluded.enabled,revision=excluded.revision,updated_at=excluded.updated_at,models_json='[]',models_checked_at=NULL,discovery_status='never'`,
+          ON CONFLICT(workspace_id,kind,id) DO UPDATE SET name=excluded.name,priority=excluded.priority,protocol=excluded.protocol,base_url=excluded.base_url,models_url=excluded.models_url,model=excluded.model,vision_model=excluded.vision_model,encrypted_secret=excluded.encrypted_secret,key_hint=excluded.key_hint,enabled=excluded.enabled,revision=excluded.revision,updated_at=excluded.updated_at,models_json=CASE WHEN model_connection_resources.base_url=excluded.base_url AND model_connection_resources.models_url=excluded.models_url AND model_connection_resources.encrypted_secret IS excluded.encrypted_secret THEN model_connection_resources.models_json ELSE '[]' END,models_checked_at=CASE WHEN model_connection_resources.base_url=excluded.base_url AND model_connection_resources.models_url=excluded.models_url AND model_connection_resources.encrypted_secret IS excluded.encrypted_secret THEN model_connection_resources.models_checked_at ELSE NULL END,discovery_status=CASE WHEN model_connection_resources.base_url=excluded.base_url AND model_connection_resources.models_url=excluded.models_url AND model_connection_resources.encrypted_secret IS excluded.encrypted_secret THEN model_connection_resources.discovery_status ELSE 'never' END`,
             )
             .run(
               wid,
@@ -484,26 +494,22 @@ export function createModelConnectionsService(
     if (!secret) throw new AppError(400, 'MODEL_CONNECTION_MISSING', '请先填写服务地址与密钥。');
     let status: ModelDiscoveryStatus = 'connected';
     let models: string[] = [];
-    const missingVideoDirectory = input.kind === 'video' && !input.modelsUrl;
-    if (missingVideoDirectory) status = 'unavailable';
-    else {
-      const url = validateModelServiceUrl(
-        input.modelsUrl || `${baseUrl.href.replace(/\/$/, '')}/models`,
-      );
-      try {
-        models = await discover(url, secret);
-      } catch (error) {
-        status = error instanceof DiscoveryError ? error.status : 'unavailable';
-      }
+    const guessedVideoDirectory = input.kind === 'video' && !input.modelsUrl;
+    const url = validateModelServiceUrl(directoryUrl(input.kind, baseUrl.href, input.modelsUrl));
+    try {
+      models = await discover(url, secret);
+    } catch (error) {
+      status = error instanceof DiscoveryError ? error.status : 'unavailable';
     }
     // A draft lookup never saves credentials, changes the active model or mutates its revision.
     return {
       models,
       modelsCheckedAt: new Date().toISOString(),
       discoveryStatus: status,
-      discoveryMessage: missingVideoDirectory
-        ? '该视频协议没有统一模型目录，请填写目录地址或手动指定模型。'
-        : messages[status],
+      discoveryMessage:
+        guessedVideoDirectory && status !== 'connected'
+          ? guessedVideoDirectoryMessage
+          : messages[status],
     };
   }
   async function refreshModels(tenant: string, kind: ModelConnectionKind, resourceId?: string) {
@@ -516,15 +522,7 @@ export function createModelConnectionsService(
     const identity = resourceId
       ? [wid, kind, saved.revision, resourceId]
       : [wid, kind, saved.revision];
-    if (kind === 'video' && !saved.models_url) {
-      sql
-        .prepare(
-          `UPDATE ${table} SET models_json='[]',models_checked_at=?,discovery_status='unavailable' WHERE workspace_id=? AND kind=? AND revision=?${condition}`,
-        )
-        .run(new Date().toISOString(), ...identity);
-      return get(wid, kind);
-    }
-    const url = validateModelServiceUrl(saved.models_url || `${saved.base_url}/models`);
+    const url = validateModelServiceUrl(directoryUrl(kind, saved.base_url, saved.models_url));
     let status: ModelDiscoveryStatus = 'connected';
     let models: string[] = [];
     try {
@@ -545,8 +543,53 @@ export function createModelConnectionsService(
       );
     return get(wid, kind);
   }
+  /** Swap a backup with the primary inside the server, so keys never travel to the browser.
+   * Both rows get new revisions: briefs prepared against the old primary must re-plan. */
+  function promote(tenant: string, kind: ModelConnectionKind, resourceId: string) {
+    const wid = scope(tenant);
+    sql.transaction(() => {
+      const primary = row(wid, kind);
+      const backup = resourceRow(wid, kind, resourceId);
+      if (!primary || !backup)
+        throw new AppError(404, 'MODEL_RESOURCE_NOT_FOUND', '备用资源不存在，请刷新后重试。');
+      if (!backup.encrypted_secret || !backup.model)
+        throw new AppError(
+          400,
+          'MODEL_RESOURCE_INCOMPLETE',
+          '该备用资源还没有保存密钥或模型，请先补全并保存。',
+        );
+      const at = new Date().toISOString();
+      const fields =
+        'protocol=?,base_url=?,models_url=?,model=?,vision_model=?,encrypted_secret=?,key_hint=?,enabled=?,revision=?,updated_at=?,models_json=?,models_checked_at=?,discovery_status=?';
+      const values = (from: ConnectionRow, enabled: number) => [
+        from.protocol,
+        from.base_url,
+        from.models_url,
+        from.model,
+        kind === 'text' ? from.vision_model : '',
+        from.encrypted_secret,
+        from.key_hint,
+        enabled,
+        randomUUID(),
+        at,
+        from.models_json,
+        from.models_checked_at,
+        from.discovery_status,
+      ];
+      sql
+        .prepare(`UPDATE model_connections SET ${fields} WHERE workspace_id=? AND kind=?`)
+        .run(...values(backup, 1), wid, kind);
+      sql
+        .prepare(
+          `UPDATE model_connection_resources SET ${fields},name=? WHERE workspace_id=? AND kind=? AND id=?`,
+        )
+        .run(...values(primary, primary.enabled), '原首选资源', wid, kind, resourceId);
+    })();
+    return get(wid, kind);
+  }
   return {
     get,
+    promote,
     list: (wid: string) => kinds.map((kind) => get(wid, kind)),
     runtime,
     revision,

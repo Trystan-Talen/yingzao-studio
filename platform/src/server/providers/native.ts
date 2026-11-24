@@ -31,6 +31,7 @@ import { videoModelProfile } from './native-video-models';
 import { SEEDREAM_SIZE_PRESETS } from './documented-models';
 import {
   nativeImageSpecification,
+  sameImageRatio,
   validateNativeImageArtifact,
   NATIVE_OPENAI_IMAGE_RATIOS,
 } from './native-image-spec';
@@ -52,6 +53,10 @@ export function nativeVideoModel(model: string): ModelCapability {
     ratios: profile.ratios,
     resolutions: profile.resolutions,
     durations: profile.durations,
+    // Verified Seedance 2.x families generate a synchronized audio track on request.
+    ...(profile.verified
+      ? { audio: { mode: 'generated' as const, note: '由视频模型同步生成环境音、音效或配乐。' } }
+      : {}),
     textOverlay: { mode: 'unsupported', note: '首帧引导视频，暂不叠加字幕。' },
   };
 }
@@ -163,7 +168,7 @@ export function validateNativeInput(input: JobInput, resources: NativeResources)
     input.backgroundAssetId ||
     input.backgroundAudioAssetId ||
     input.options.referenceMode === 'first-last' ||
-    input.options.generateAudio === true ||
+    (input.options.generateAudio === true && input.operation !== 'video.generate') ||
     input.options.width !== undefined ||
     input.options.height !== undefined
   )
@@ -190,6 +195,8 @@ export function validateNativeInput(input: JobInput, resources: NativeResources)
       throw new ProviderError(
         `当前视频模型 ${video.id} 支持${video.durations.join('秒或')}秒、${video.resolutions.join('/')} 及已列出的画幅。`,
       );
+    if (input.options.generateAudio === true && video.audio?.mode !== 'generated')
+      throw new ProviderError(`当前视频模型 ${video.id} 未核实支持生成音轨，请关闭“生成音频”。`);
     if (input.options.needText) throw new ProviderError('当前视频流程不叠加字幕，请关闭画面文字。');
     if (/--(?:rs|rt|dur|fps|frames|resolution|ratio|duration)\b/i.test(input.prompt))
       throw new ProviderError('视频参数请使用界面选项，提示词不能包含模型参数命令。');
@@ -226,6 +233,32 @@ async function generateImage(
   forVideo: boolean,
 ): Promise<ProviderOutput> {
   const confirmed = nativeImageSpecification(context.input, connection.protocol, forVideo);
+  // Image models answer in one long request. Show the elapsed wait instead of a frozen stage.
+  const startedAt = Date.now();
+  const label = forVideo ? '正在生成视频首帧' : '正在生成图片';
+  const ticker = context.onStage
+    ? setInterval(() => {
+        const seconds = Math.round((Date.now() - startedAt) / 1000);
+        const waited =
+          seconds < 60 ? `${seconds} 秒` : `${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒`;
+        context.onStage?.(`${label}，已等待 ${waited}；图片模型通常需要 1 至 3 分钟`);
+      }, 15_000)
+    : undefined;
+  ticker?.unref();
+  try {
+    return await generateImageWithFallback(context, connection, prompt, forVideo, confirmed);
+  } finally {
+    if (ticker) clearInterval(ticker);
+  }
+}
+
+function generateImageWithFallback(
+  context: ExecutionContext,
+  connection: RuntimeModelConnection,
+  prompt: string,
+  forVideo: boolean,
+  confirmed: { width: number; height: number },
+): Promise<ProviderOutput> {
   return withModelFallback(
     connection,
     (resource) => generateImageOnce(context, resource, prompt, forVideo),
@@ -239,11 +272,20 @@ async function generateImage(
           )
             return false;
           const spec = nativeImageSpecification(context.input, resource.protocol, forVideo);
+          // Local background edits composite pixel-for-pixel, so they need the exact size.
+          if (context.input.imageEdit)
+            return (
+              spec.width === confirmed.width &&
+              spec.height === confirmed.height &&
+              resource.protocol === 'seedream-images' &&
+              isKnownSeedreamModel(resource.model)
+            );
+          // A video first frame only has to keep the confirmed aspect ratio; the frame is
+          // re-checked against the producing resource's own size after it is saved.
+          // Images must keep the ratio and must not deliver fewer pixels than confirmed.
           return (
-            spec.width === confirmed.width &&
-            spec.height === confirmed.height &&
-            (!context.input.imageEdit ||
-              (resource.protocol === 'seedream-images' && isKnownSeedreamModel(resource.model)))
+            sameImageRatio(spec, confirmed) &&
+            (forVideo || spec.width * spec.height >= confirmed.width * confirmed.height)
           );
         } catch {
           return false;
@@ -310,7 +352,9 @@ async function generateImageOnce(
         headers: { Authorization: `Bearer ${connection.secret}` },
         body,
         submission: true,
-        timeoutMs: 900000,
+        // Ten minutes is several times the slowest observed answer; a longer wait only
+        // delays the same uncertain outcome.
+        timeoutMs: 600000,
       },
     ),
   );
@@ -506,6 +550,60 @@ export function createNativeProvider(resources: NativeResources): ProviderAdapte
         )
       )
         throw new ProviderError('首帧不属于本次已确认参考素材，请重新整理需求。');
+      const submitVideo = async (frames: { first?: string; last?: string }) => {
+        const remote = await withModelFallback(
+          resources.video!,
+          async (video) => {
+            const endpoint = nativeEndpoint(video.baseUrl);
+            const submission = nativeVideoSubmission(endpoint, {
+              model: video.model,
+              prompt: plan.videoPrompt,
+              ...(frames.first ? { frameUrl: frames.first } : {}),
+              ...(frames.last ? { lastFrameUrl: frames.last } : {}),
+              resolution: context.input.options.resolution,
+              ratio: context.input.options.ratio,
+              duration: context.input.options.duration,
+              generateAudio: context.input.options.generateAudio === true,
+            });
+            const response = submissionSchema.safeParse(
+              await nativeProviderJson(submission.url, {
+                headers: { Authorization: `Bearer ${video.secret}` },
+                body: submission.body,
+                submission: true,
+                timeoutMs: 120000,
+              }),
+            );
+            if (!response.success)
+              throw new ProviderError(
+                frames.first
+                  ? '视频模型没有返回任务编号，请核对提交；首帧已保存。'
+                  : '视频模型没有返回任务编号，请核对提交。',
+                true,
+              );
+            return {
+              id: response.data.id,
+              endpoint,
+              nativeModel: video.model,
+              nativeResourceId: video.id,
+              nativeResourceRevision: video.executionRevision ?? video.revision,
+            };
+          },
+          {
+            beforeFallback: context.beforeAdditionalSubmission,
+            compatible: (video) =>
+              video.protocol === 'seedance-native' &&
+              (!plan.cameraControl || supportsNativeMotionEndpoints(video.model)),
+          },
+        );
+        await context.onRemoteAccepted?.(remote);
+        return { state: 'submitted' as const, remote };
+      };
+      // Text-to-video: the planner judged that the video model should compose the scene
+      // itself, which is faster, cheaper and gives freer motion than animating a still.
+      if (firstFrame?.mode === 'none') {
+        context.onStage?.('正在提交视频（直接文生视频，无需首帧）');
+        return submitVideo({});
+      }
       if (!context.nativeFrame) throw new ProviderError('视频生成缺少首帧持久化能力。');
       let frame = await context.nativeFrame.load();
       if (!frame) {
@@ -556,10 +654,23 @@ export function createNativeProvider(resources: NativeResources): ProviderAdapte
       } else {
         // Check the actual requested preset, including its documented encoder rounding.
         // Recheck saved frames on retry so a low-resolution result cannot reach the video API.
-        validateNativeImageArtifact(
-          nativeImageSpecification(context.input, resources.image!.protocol, true),
-          normalized,
-        );
+        // The frame may come from a fallback image resource, whose documented size differs
+        // from the primary's. Accept the exact size of any configured candidate only.
+        const candidates = [resources.image!, ...(resources.image!.fallbackResources ?? [])];
+        let mismatch: unknown;
+        const matched = candidates.some((candidate) => {
+          try {
+            validateNativeImageArtifact(
+              nativeImageSpecification(context.input, candidate.protocol, true),
+              normalized,
+            );
+            return true;
+          } catch (error) {
+            mismatch ??= error;
+            return false;
+          }
+        });
+        if (!matched) throw mismatch;
       }
       // Force a complete decode without allocating a full raw-pixel Buffer.
       await sharp(normalized.buffer, { limitInputPixels: NATIVE_FRAME_LIMITS.maxPixels }).stats();
@@ -570,48 +681,10 @@ export function createNativeProvider(resources: NativeResources): ProviderAdapte
         throw new ProviderError('运镜尾帧超过30MB（兆字节）；已保留首帧，未提交视频。');
       context.beforeAdditionalSubmission?.();
       context.onStage?.('首帧已保存，正在提交视频');
-      const remote = await withModelFallback(
-        resources.video!,
-        async (video) => {
-          const endpoint = nativeEndpoint(video.baseUrl);
-          const submission = nativeVideoSubmission(endpoint, {
-            model: video.model,
-            prompt: plan.videoPrompt,
-            frameUrl: `data:${normalized.mimeType};base64,${normalized.buffer.toString('base64')}`,
-            ...(endFrame
-              ? { lastFrameUrl: `data:image/png;base64,${endFrame.toString('base64')}` }
-              : {}),
-            resolution: context.input.options.resolution,
-            ratio: context.input.options.ratio,
-            duration: context.input.options.duration,
-          });
-          const response = submissionSchema.safeParse(
-            await nativeProviderJson(submission.url, {
-              headers: { Authorization: `Bearer ${video.secret}` },
-              body: submission.body,
-              submission: true,
-              timeoutMs: 120000,
-            }),
-          );
-          if (!response.success)
-            throw new ProviderError('视频模型没有返回任务编号，请核对提交；首帧已保存。', true);
-          return {
-            id: response.data.id,
-            endpoint,
-            nativeModel: video.model,
-            nativeResourceId: video.id,
-            nativeResourceRevision: video.executionRevision ?? video.revision,
-          };
-        },
-        {
-          beforeFallback: context.beforeAdditionalSubmission,
-          compatible: (video) =>
-            video.protocol === 'seedance-native' &&
-            (!plan.cameraControl || supportsNativeMotionEndpoints(video.model)),
-        },
-      );
-      await context.onRemoteAccepted?.(remote);
-      return { state: 'submitted', remote };
+      return submitVideo({
+        first: `data:${normalized.mimeType};base64,${normalized.buffer.toString('base64')}`,
+        ...(endFrame ? { last: `data:image/png;base64,${endFrame.toString('base64')}` } : {}),
+      });
     },
     async poll(remote) {
       const video = [resources.video, ...(resources.video?.fallbackResources ?? [])].find(

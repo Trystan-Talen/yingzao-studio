@@ -38,7 +38,19 @@ import { AppError } from '../server/errors';
 import { runWithExecutionAudit, emitExecutionAttempt } from '../server/providers/execution-audit';
 import { createExecutionLogSink } from '../server/tasks/execution-logs';
 import { cleanupSucceededResults } from './result-cleanup';
-import { currentJobStage, taskStage } from '../server/tasks/progress';
+import {
+  autoRecoveryDelayMs,
+  autoRecoveryLimit,
+  currentJobStage,
+  REMOTE_PROCESSING_LIMIT_MS,
+  SLOW_POLL_AFTER_MS,
+  taskStage,
+} from '../server/tasks/progress';
+import {
+  classifyLocalFailure,
+  isTransientLocalFailure,
+  localFailureDetail,
+} from '../server/tasks/failure-reasons';
 import {
   createNativeArtifacts,
   hasNativeProcessingCheckpoint,
@@ -51,15 +63,28 @@ function recoveryError(phase: string, error: unknown): string {
     return '已有素材已保留，本机处理暂时中断。恢复只会处理已有素材，不会重新请求模型。';
   const saving = phase === 'downloading';
   const prefix = saving ? '结果已生成，但本机保存中断。' : '远程任务已保留，但查询暂时中断。';
-  let reason = '连接或处理异常。';
+  return `${prefix}${recoveryReason(error)}恢复只会${saving ? '保存已有结果' : '查询同一任务'}，不会重新生成。`;
+}
+/** Fixed text per known cause; never echoes upstream or filesystem detail to the task. */
+function recoveryReason(error: unknown): string {
   if (error instanceof ProviderError) {
-    if (error.message.includes('DNS')) reason = '公共域名解析失败。';
-    else if (error.message.includes('受保护网络')) reason = '下载地址未通过公网安全校验。';
-    else if (error.message.includes('超时')) reason = '连接或传输超时。';
-    else if (['PROVIDER_HTTP_401', 'PROVIDER_HTTP_403'].includes(error.code))
-      reason = '服务凭据或权限需要检查。';
+    if (error.message.includes('DNS')) return '公共域名解析失败。';
+    if (error.message.includes('受保护网络')) return '下载地址未通过公网安全校验。';
+    if (error.message.includes('超时')) return '连接或传输超时。';
+    if (['PROVIDER_HTTP_401', 'PROVIDER_HTTP_403'].includes(error.code))
+      return '服务凭据或权限需要检查。';
+    if (error.code === 'PROVIDER_HTTP_404')
+      return '服务商找不到该任务或结果文件（404），可能已过期。';
+    if (error.code === 'PROVIDER_HTTP_429') return '服务商限流（429）。';
+    const status = /^PROVIDER_HTTP_(5\d\d)$/.exec(error.code)?.[1];
+    if (status) return `服务商暂时异常（${status}）。`;
+    if (error.code === 'PROVIDER_CONNECTION') return '与服务商的连接中断。';
+    if (error.message.includes('大小限制')) return '结果文件超过大小限制。';
+    return '连接或处理异常。';
   }
-  return `${prefix}${reason}恢复只会${saving ? '保存已有结果' : '查询同一任务'}，不会重新生成。`;
+  if (error instanceof AppError) return '本机保存校验未通过。';
+  const local = classifyLocalFailure(error);
+  return `${local.reason}（${local.code}）。`;
 }
 interface StoredResult {
   outputKind: 'single' | 'layers';
@@ -919,6 +944,57 @@ export function createWorker(
           .run(localProcessing ? 'processing' : 'submitting', now(), i.id, owner, i.fence, now());
         if (lease.changes !== 1) return;
         stage(i, input.providerId === 'local' || localProcessing ? '本机正在处理' : '请求模型服务');
+        // Bounded in-place retry for a first frame that was already paid for. Ownership and
+        // validity failures are final; busy databases and short I/O hiccups are not.
+        const retryTransient = async <T>(task: () => Promise<T>, download: boolean) => {
+          for (let attempt = 1; ; attempt++) {
+            try {
+              return await task();
+            } catch (error) {
+              const transient = download
+                ? !(error instanceof ProviderError) ||
+                  error.code === 'PROVIDER_CONNECTION' ||
+                  error.message.includes('超时')
+                : !(error instanceof ProviderError) &&
+                  !(error instanceof AppError) &&
+                  isTransientLocalFailure(error);
+              if (attempt >= 3 || !transient || !owns(i)) throw error;
+              emitExecutionAttempt({
+                action: 'submit',
+                status: 'running',
+                stage: 'frame-save',
+                message: `首帧保存遇到暂时性问题，第 ${attempt} 次重试（不会重新生成首帧）。`,
+                metadata: { error: localFailureDetail(error) },
+              });
+              await new Promise((resolve) => setTimeout(resolve, 1000 * attempt * attempt));
+            }
+          }
+        };
+        const saveFrame = async (buffer: Buffer) => {
+          const prepared = await core.assets.prepare({
+            buffer,
+            name: '视频首帧.png',
+            mimeType: 'image/png',
+            projectId: input.projectId,
+            source: 'generation',
+            sourceJobId: i.job_id,
+          });
+          let committed = false;
+          try {
+            committed = services.transaction(() => {
+              if (!owns(i)) throw new ProviderError('任务执行权已转移，首帧已停止保存。', true);
+              if (prepared.kind !== 'image')
+                throw new ProviderError('首帧产物不是有效图片。', true);
+              const asset = core.assets.commitPreparedForJob(jobContext, prepared);
+              sql
+                .prepare('INSERT INTO native_generation_frames VALUES(?,?,?,?)')
+                .run(i.id, asset.id, inputHash({ ...input, capabilityRevision: undefined }), now());
+              return true;
+            });
+          } finally {
+            if (!committed) await core.assets.discardPrepared(prepared);
+          }
+        };
         result = await adapter.execute(
           {
             actor: actorForJob(i),
@@ -1004,36 +1080,10 @@ export function createWorker(
                         : undefined;
                     },
                     save: async (output: ProviderOutput) => {
-                      const buffer = await readNativeFrame(output);
-                      const prepared = await core.assets.prepare({
-                        buffer,
-                        name: '视频首帧.png',
-                        mimeType: 'image/png',
-                        projectId: input.projectId,
-                        source: 'generation',
-                        sourceJobId: i.job_id,
-                      });
-                      let committed = false;
-                      try {
-                        committed = services.transaction(() => {
-                          if (!owns(i))
-                            throw new ProviderError('任务执行权已转移，首帧已停止保存。', true);
-                          if (prepared.kind !== 'image')
-                            throw new ProviderError('首帧产物不是有效图片。', true);
-                          const asset = core.assets.commitPreparedForJob(jobContext, prepared);
-                          sql
-                            .prepare('INSERT INTO native_generation_frames VALUES(?,?,?,?)')
-                            .run(
-                              i.id,
-                              asset.id,
-                              inputHash({ ...input, capabilityRevision: undefined }),
-                              now(),
-                            );
-                          return true;
-                        });
-                      } finally {
-                        if (!committed) await core.assets.discardPrepared(prepared);
-                      }
+                      // The paid frame is in memory (or at a short-lived URL). Repeat transient
+                      // download and storage failures here instead of losing it.
+                      const buffer = await retryTransient(() => readNativeFrame(output), true);
+                      await retryTransient(() => saveFrame(buffer), false);
                     },
                   },
                 }
@@ -1143,15 +1193,19 @@ export function createWorker(
       if (result.state === 'running') {
         const remote = i.remote_json ? (JSON.parse(i.remote_json) as RemoteTask) : null;
         const acceptedAt = Date.parse(remote?.submittedAt || i.created_at);
-        if (Number.isFinite(acceptedAt) && Date.now() - acceptedAt >= 30 * 60_000) {
-          fail(i, '远程处理超过30分钟，自动查询已暂停；可恢复查询同一任务，不会重新生成。', true);
+        const elapsed = Number.isFinite(acceptedAt) ? Date.now() - acceptedAt : 0;
+        if (elapsed >= REMOTE_PROCESSING_LIMIT_MS) {
+          fail(i, '远程处理超过3小时，自动查询已暂停；可恢复查询同一任务，不会重新生成。', true);
           return;
         }
+        // Querying the same task is free and cannot generate again; long queues are polled
+        // less often instead of being handed to a person.
+        const interval = elapsed >= SLOW_POLL_AFTER_MS ? 30_000 : 5000;
         sql
           .prepare(
             "UPDATE job_items SET phase='polling',recovery_failures=0,error_message=NULL,next_attempt_at=?,lease_owner=NULL,lease_until=NULL,updated_at=? WHERE id=? AND fence=?",
           )
-          .run(new Date(Date.now() + 5000).toISOString(), now(), i.id, i.fence);
+          .run(new Date(Date.now() + interval).toISOString(), now(), i.id, i.fence);
         sql
           .prepare('UPDATE jobs SET stage=?,updated_at=? WHERE id=?')
           .run(result.stage, now(), i.job_id);
@@ -1192,6 +1246,22 @@ export function createWorker(
       const live = sql.prepare('SELECT * FROM job_items WHERE id=?').get(i.id) as
         ItemRow | undefined;
       if (!live || !owns(i)) return;
+      if (!(error instanceof ProviderError) && !(error instanceof AppError)) {
+        // Unclassified failures (filesystem, decoder, database) carry only fixed text to the
+        // task; keep the raw detail on the platform-admin execution log.
+        try {
+          emitExecutionAttempt({
+            action: live.phase === 'polling' ? 'poll' : 'submit',
+            status: 'failed',
+            stage: live.phase,
+            message: `执行阶段出现本机异常：${classifyLocalFailure(error).reason}`,
+            errorCode: classifyLocalFailure(error).code,
+            metadata: { error: localFailureDetail(error) },
+          });
+        } catch {
+          // Logging must never replace the failure being reported.
+        }
+      }
       if (error instanceof ProviderError && error.code.startsWith('LOCAL_MATTING_')) {
         // Resource/configuration/algorithm failures require an explicit local resume.
         // Retrying a 10 GiB process ten times cannot repair a missing installation.
@@ -1217,16 +1287,14 @@ export function createWorker(
       }
       if (
         ['polling', 'downloading', 'processing'].includes(live.phase) &&
-        live.recovery_failures < 10
+        live.recovery_failures < autoRecoveryLimit(live.phase)
       ) {
         sql
           .prepare(
             'UPDATE job_items SET next_attempt_at=?,recovery_failures=recovery_failures+1,lease_owner=NULL,lease_until=NULL,error_message=?,updated_at=? WHERE id=? AND fence=?',
           )
           .run(
-            new Date(
-              Date.now() + Math.min(60000, 5000 * (live.recovery_failures + 1)),
-            ).toISOString(),
+            new Date(Date.now() + autoRecoveryDelayMs(live.recovery_failures)).toISOString(),
             recoveryError(live.phase, error),
             now(),
             i.id,
@@ -1245,7 +1313,10 @@ export function createWorker(
           ? recoveryError(live.phase, error)
           : error instanceof ProviderError || error instanceof AppError
             ? error.message
-            : '处理失败，请检查素材或服务配置。',
+            : (() => {
+                const local = classifyLocalFailure(error);
+                return `处理失败：${local.reason}（${local.code}）。请稍后重试；反复出现请联系平台管理员。`;
+              })(),
         uncertain ||
           (input?.providerId !== 'local' &&
             ['polling', 'downloading', 'processing'].includes(live.phase)),

@@ -20,6 +20,8 @@ export function usesModelVideoTailHold(
   result: CreativeIntentResult,
   request: CreativeIntentRequest,
 ): boolean {
+  // The tail hold retimes the picture locally and drops audio; never use it with a sound track.
+  if (request.context.supportsAudio) return false;
   if (
     result.generationPlan?.cameraControl?.type !== 'zoom' ||
     result.generationPlan.firstFrame?.mode !== 'reference' ||
@@ -132,6 +134,15 @@ export function validateNativeFirstFrame(
   request: CreativeIntentRequest,
 ): { path: string; code: string } | undefined {
   const frame = result.generationPlan?.firstFrame;
+  if (frame?.mode === 'none') {
+    // Text-to-video cannot carry the user's images or a reference analysis; those keep a frame.
+    const images = request.materials.some(
+      (item) => item.kind === 'image' && (item.role === 'input' || item.role === 'reference'),
+    );
+    if (images || request.replica || result.generationPlan?.cameraControl)
+      return { path: 'generationPlan.firstFrame', code: 'TEXT_TO_VIDEO_UNSUITABLE' };
+    return;
+  }
   if (frame?.mode !== 'reference') return;
   const material = request.materials.find(
     (item) =>
@@ -353,11 +364,14 @@ export function compileNativeVideoPlan(
       : reference
         ? '以参考图中主体既有外观及物件相对位置为依据，只修改明确要求的部分，不凭文字补造未见细节。'
         : '';
+  const textToVideo = plan.firstFrame?.mode === 'none';
   const imagePrompt = exactPan
     ? '原参考图作为本机静态图运镜的源图；不调用图片模型，不将裁切后的取景画面声称为未改动的原图首帧。'
-    : [plan.imagePrompt, preserve, '只生成单张初始定格画面，不生成分镜拼图，不添加文字或水印。']
-        .filter(Boolean)
-        .join('\n\n');
+    : textToVideo
+      ? '文生视频：不生成首帧，由视频模型直接构图。'
+      : [plan.imagePrompt, preserve, '只生成单张初始定格画面，不生成分镜拼图，不添加文字或水印。']
+          .filter(Boolean)
+          .join('\n\n');
   const controlledMotion =
     plan.cameraControl?.type === 'translate'
       ? `将提供的静态首帧视为一张完整平面画布，仅做二维水平滑动：整幅画面向${plan.cameraControl.direction === 'right' ? '左' : '右'}平移约画面宽度的${plan.cameraControl.displacementPercent}%到提供的尾帧。背景、台面、全部物件及阴影以同一位移同步移动；各处轮廓、比例、倾角、遮挡和背景分界形状保持不变，不生成视差、三维新视角或绕拍，不旋转、不缩放、不让物件或部件自行移动。单向平滑滑动，无反向或过冲；结束前约0.5秒停稳在尾帧。`
@@ -373,7 +387,9 @@ export function compileNativeVideoPlan(
         controlledMotion,
         plan.cameraControl
           ? `只执行上述整幅${plan.cameraControl.type === 'zoom' ? '等比放大' : '平移'}，保持首帧中的主体、数量、结构、相对位置和场景；不重设计主体或增加物件，不添加字幕或水印。`
-          : '提供的首帧确定初始主体、数量、结构、相对位置和场景。只执行上述明确的动作与镜头变化，其余保持连续；不擅自重设计主体或增加物件，不添加字幕或水印。',
+          : textToVideo
+            ? '单个连贯镜头，主体外观全程一致，不添加字幕、文字或水印。'
+            : '提供的首帧确定初始主体、数量、结构、相对位置和场景。只执行上述明确的动作与镜头变化，光影、反射与景深随镜头视角自然变化，其余保持连续；不擅自重设计主体或增加物件，不添加字幕或水印。',
       ]
         .filter(Boolean)
         .join('\n\n');
@@ -386,5 +402,45 @@ export function compileNativeVideoPlan(
     ...(usesModelVideoTailHold(result, request)
       ? { videoPostprocess: 'model-video-tail-hold-v1' as const }
       : {}),
+  };
+}
+
+/**
+ * Alternative for a video whose first frame could not be produced (for example the image
+ * model is unreachable): rebuild the frozen plan as text-to-video. The still's description
+ * becomes the opening of the video prompt; nothing new is invented. Plans that depend on
+ * the user's images, a reference analysis or controlled motion cannot be converted.
+ */
+export function textToVideoAlternative(input: JobInput): JobInput | undefined {
+  const plan = input.nativePlan;
+  if (
+    input.providerId !== 'native' ||
+    input.operation !== 'video.generate' ||
+    !plan ||
+    (plan.firstFrame && plan.firstFrame.mode !== 'generate') ||
+    plan.cameraControl ||
+    plan.motionRenderer ||
+    plan.videoPostprocess ||
+    input.replica ||
+    input.nativeReplica ||
+    input.assetIds.length ||
+    input.referenceAssetIds.length
+  )
+    return undefined;
+  const scene = plan.imagePrompt.split('\n\n只生成单张初始定格画面')[0]!.trim();
+  const motion = plan.videoPrompt.split('\n\n提供的首帧确定初始主体')[0]!.trim();
+  const videoPrompt = [
+    `画面：${scene}`,
+    `动作与镜头：${motion}`,
+    '单个连贯镜头，主体外观全程一致，不添加字幕、文字或水印。',
+  ].join('\n\n');
+  if (videoPrompt.length > 11000) return undefined;
+  return {
+    ...input,
+    nativePlan: {
+      imagePrompt: '文生视频：不生成首帧，由视频模型直接构图。',
+      videoPrompt,
+      firstFrame: { mode: 'none' },
+    },
   };
 }

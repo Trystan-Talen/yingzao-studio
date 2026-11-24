@@ -10,21 +10,20 @@ export function nativeVideoSubmission(
   input: {
     model: string;
     prompt: string;
-    frameUrl: string;
+    /** Omitted for text-to-video. */
+    frameUrl?: string;
     lastFrameUrl?: string;
     resolution: string;
     ratio: string;
     duration: number;
+    generateAudio?: boolean;
   },
 ): { url: string; body: Record<string, unknown> } {
-  const frame = {
-    type: 'image_url',
-    image_url: { url: input.frameUrl },
-    role: 'first_frame',
-  };
   const frames = [
-    frame,
-    ...(input.lastFrameUrl
+    ...(input.frameUrl
+      ? [{ type: 'image_url', image_url: { url: input.frameUrl }, role: 'first_frame' }]
+      : []),
+    ...(input.frameUrl && input.lastFrameUrl
       ? [
           {
             type: 'image_url',
@@ -37,7 +36,7 @@ export function nativeVideoSubmission(
   const options = {
     resolution: input.resolution.toLowerCase(),
     ratio: input.ratio,
-    generate_audio: false,
+    generate_audio: input.generateAudio === true,
     watermark: false,
   };
   if (endpoint === xingyunTaskCollection) {
@@ -47,7 +46,7 @@ export function nativeVideoSubmission(
         model: input.model,
         prompt: input.prompt,
         seconds: input.duration,
-        metadata: { ...options, content: frames },
+        metadata: { ...options, ...(frames.length ? { content: frames } : {}) },
       },
     };
   }

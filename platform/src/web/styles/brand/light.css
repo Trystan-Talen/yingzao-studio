@@ -1,0 +1,173 @@
+/* ==========================================================================
+   映造 · Light theme polish
+   Every rule is scoped to [data-theme='light'] and uses a doubled :root so it out-ranks the
+   lazily loaded page sheets (create.css loads after fixes.css). The dark theme is untouched.
+   Goal: clean paper surfaces, neutral hairline shadows, no muddy haze or grain.
+   ========================================================================== */
+
+:root:root[data-theme='light'] {
+  /* A cleaner, less yellow paper; cards stay pure white. */
+  --yz-ink-0: #f6f5f1;
+  --yz-ink-1: #fbfbf9;
+  --yz-ink-3: #f0eee9;
+  --yz-ink-4: #e6e3dc;
+  /* Film grain reads as dirt on a light page. */
+  --yz-grain-opacity: 0;
+  --shadow: 0 1px 2px rgb(24 22 18 / 0.04), 0 16px 40px -20px rgb(24 22 18 / 0.14);
+}
+
+/* ---- Creation home: faint aurora instead of a pink-violet haze ---- */
+:root:root[data-theme='light'] .yz-aurora span {
+  opacity: 0.1;
+  filter: blur(120px) saturate(0.7);
+}
+:root:root[data-theme='light'] .yz-aurora .yz-aurora-c {
+  opacity: 0.06 !important;
+}
+:root:root[data-theme='light'] .yz-aurora .yz-gridlines {
+  opacity: 0.6 !important;
+}
+
+/* ---- Composer: lift with a short neutral shadow, not a 100px brown cloud ---- */
+:root:root[data-theme='light'] .yz-create .yz-compose-shell {
+  box-shadow:
+    0 1px 2px rgb(24 22 18 / 0.05),
+    0 18px 44px -22px rgb(24 22 18 / 0.18),
+    0 0 0 6px rgb(255 255 255 / 0.7);
+}
+:root:root[data-theme='light'] .yz-create .yz-compose-shell::before {
+  opacity: 0.06;
+}
+:root:root[data-theme='light'] .yz-create .yz-compose-shell:focus-within::before {
+  opacity: 0.12;
+}
+/* Generate: the brand aurora in clean, saturated stops. The shared action gradient mixes
+   72% with black, which reads as maroon on paper. Stops keep white text at ≥4.5:1. */
+:root:root[data-theme='light'] .yz-create .composer-studio .submit-row > .button.primary,
+:root:root[data-theme='light'] .creation-sidebar .composer-studio .submit-row > .button.primary {
+  background: linear-gradient(118deg, #c93812 0%, #cc2a5f 55%, #6b47e0 100%);
+  background-size: 160% 100%;
+  background-position: 0% 50%;
+  color: #fff;
+  box-shadow:
+    0 8px 22px -12px rgb(204 42 95 / 0.55),
+    inset 0 1px 0 rgb(255 255 255 / 0.22);
+}
+:root:root[data-theme='light']
+  .yz-create
+  .composer-studio
+  .submit-row
+  > .button.primary:hover:not(:disabled),
+:root:root[data-theme='light']
+  .creation-sidebar
+  .composer-studio
+  .submit-row
+  > .button.primary:hover:not(:disabled) {
+  background: linear-gradient(118deg, #c93812 0%, #cc2a5f 55%, #6b47e0 100%);
+  background-size: 160% 100%;
+  background-position: 100% 50%;
+}
+
+/* Home composer: one clean white card. The grey inner panel and its border made the
+   prompt look like a disabled field; the shell's gradient edge already frames it. */
+:root:root[data-theme='light'] .yz-create .composer-studio .creative-prompt-surface,
+:root:root[data-theme='light'] .yz-create .composer-studio .creative-prompt-surface:focus-within {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+:root:root[data-theme='light'] .yz-create .composer-studio .asset-add {
+  border-color: rgb(24 22 18 / 0.16);
+  background: #faf9f6;
+}
+:root:root[data-theme='light'] .yz-create .composer-studio .composer-top .segments {
+  background: rgb(24 22 18 / 0.04);
+  border-color: rgb(24 22 18 / 0.06);
+}
+/* Toolbar pills: white with a hairline instead of grey fills. */
+:root:root[data-theme='light']
+  .yz-create
+  .composer-studio
+  .composer-platform-field
+  .select-menu-trigger,
+:root:root[data-theme='light'] .yz-create .composer-studio .composer-settings-toggle,
+:root:root[data-theme='light'] .yz-create .composer-studio .composer-audio-toggle {
+  border-color: rgb(24 22 18 / 0.1);
+  background-color: #fff;
+  color: var(--yz-text-2);
+}
+:root:root[data-theme='light']
+  .yz-create
+  .composer-studio
+  .composer-platform-field
+  .select-menu-trigger:hover,
+:root:root[data-theme='light'] .yz-create .composer-studio .composer-settings-toggle:hover {
+  border-color: rgb(24 22 18 / 0.2);
+  background-color: #faf9f6;
+}
+/* Workbench composer keeps its soft panel, a shade lighter. */
+:root:root[data-theme='light'] .creation-sidebar .composer-studio .creative-prompt-surface {
+  border-color: rgb(24 22 18 / 0.08);
+  background: #fcfcfb;
+}
+:root:root[data-theme='light']
+  .creation-sidebar
+  .composer-studio
+  .creative-prompt-surface:focus-within {
+  border-color: color-mix(in srgb, var(--yz-vermilion) 30%, rgb(24 22 18 / 0.1));
+  background: #fff;
+}
+:root:root[data-theme='light'] .creation-sidebar .composer.composer-studio {
+  border-color: var(--yz-line);
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgb(24 22 18 / 0.04),
+    0 12px 32px -20px rgb(24 22 18 / 0.16);
+}
+
+/* ---- Cards and panels: hairline border plus a whisper of depth ---- */
+:root:root[data-theme='light'] .stat-card,
+:root:root[data-theme='light'] .panel,
+:root:root[data-theme='light'] .tool-card,
+:root:root[data-theme='light'] .project-card,
+:root:root[data-theme='light'] .asset-card,
+:root:root[data-theme='light'] .job-card.result-job-card {
+  box-shadow:
+    0 1px 2px rgb(24 22 18 / 0.04),
+    0 6px 20px -14px rgb(24 22 18 / 0.14);
+}
+
+/* ---- Floating surfaces: dark-mode black shadows are far too heavy on paper ---- */
+:root:root[data-theme='light'] .composer-settings-popover,
+:root:root[data-theme='light'] .modal,
+:root:root[data-theme='light'] .drawer,
+:root:root[data-theme='light'] .auth-card,
+:root:root[data-theme='light'] .ce-editor {
+  box-shadow:
+    0 0 0 1px rgb(24 22 18 / 0.04),
+    0 24px 60px -24px rgb(24 22 18 / 0.22);
+}
+:root:root[data-theme='light'] .toast {
+  box-shadow: 0 12px 30px -12px rgb(24 22 18 / 0.3);
+}
+@media (max-width: 767px) {
+  :root:root[data-theme='light'] .yz-dock {
+    box-shadow: 0 10px 30px -12px rgb(24 22 18 / 0.2);
+  }
+}
+
+/* Task tiles on paper. */
+:root:root[data-theme='light'] .task-list-item.is-tile > .job-card.result-job-card {
+  background: #fff;
+}
+:root:root[data-theme='light'] .task-list-item.is-tile:hover > .job-card.result-job-card {
+  box-shadow: 0 14px 34px -22px rgb(24 22 18 / 0.28);
+}
+:root:root[data-theme='light'] .yz-create .composer-studio .submit-row > .button.primary:disabled,
+:root:root[data-theme='light']
+  .creation-sidebar
+  .composer-studio
+  .submit-row
+  > .button.primary:disabled {
+  box-shadow: none;
+}

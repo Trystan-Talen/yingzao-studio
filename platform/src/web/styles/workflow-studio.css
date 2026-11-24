@@ -266,3 +266,19 @@
     min-width: 132px;
   }
 }
+
+/* Side by side, both column headings share one height and baseline, so the composer and the
+   first result card start on the same line. Stacked layouts keep their natural height. */
+@media (min-width: 961px) {
+  .workflow-studio .workflow-editor-heading,
+  :root:root .workflow-studio .project-stage-heading {
+    height: 44px;
+    min-height: 44px;
+    margin: 0 0 12px;
+    align-items: flex-end;
+  }
+  .workflow-studio .workflow-editor-heading h2,
+  .workflow-studio .project-stage-heading h2 {
+    line-height: 32px;
+  }
+}

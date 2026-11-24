@@ -3,6 +3,22 @@ import type { Page } from '@playwright/test';
 import { draftStorageKey } from '../../src/web/lib/creation-recovery';
 import { test, expect, type Studio } from './fixtures';
 
+/** The model list now lives only inside the model dropdown. */
+async function modelOptions(page: Page) {
+  const toggle = page.getByRole('button', { name: '选择模型', exact: true });
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  return page.getByRole('listbox', { name: '可选模型', exact: true });
+}
+async function pickModel(page: Page, model: string) {
+  await (await modelOptions(page)).getByRole('option', { name: model, exact: true }).click();
+}
+async function expectListed(page: Page, model: string, listed = true) {
+  const option = (await modelOptions(page)).getByRole('option', { name: model, exact: true });
+  if (listed) await expect(option).toBeVisible();
+  else await expect(option).toHaveCount(0);
+  await page.keyboard.press('Escape');
+}
+
 async function openConnections(page: Page, studio: Studio) {
   const account = await studio.services.core.auth.register({
     email: 'model-config@example.test',
@@ -55,7 +71,7 @@ async function saveCreationConnection(
       new URL(response.url()).pathname === '/api/v1/model-connections' &&
       response.request().method() === 'PUT',
   );
-  await page.getByRole('button', { name: '仅保存配置', exact: true }).click();
+  await page.getByRole('button', { name: '保存配置', exact: true }).click();
   expect((await saved).status()).toBe(200);
   await expect(page.getByText('模型配置已保存。', { exact: true })).toBeVisible();
 }
@@ -185,7 +201,7 @@ test('a saved draft keeps its prompt and reference and adopts the changed platfo
     .getByRole('dialog', { name: mobile ? '导航' : '更多', exact: true })
     .getByRole('link', { name: '平台后台', exact: true })
     .click();
-  await page.getByRole('button', { name: '模型服务', exact: true }).click();
+  await pickModel(page, '模型服务');
   await saveCreationConnection(page, 'image');
   expect(studio.services.settings.connections.runtime(account.workspace.id, 'image')).toMatchObject(
     {
@@ -250,7 +266,7 @@ test('automatically lists models before saving or selecting a model', async ({ p
   const account = await openConnections(page, studio);
   await page.getByLabel(/^服务地址/).fill('https://fixture.example/v1');
   await page.getByLabel('API Key（接口密钥）', { exact: true }).fill('synthetic-auto-key');
-  await expect(page.getByRole('button', { name: 'sample-text-v2', exact: true })).toBeVisible();
+  await expectListed(page, 'sample-text-v2');
   expect(studio.services.settings.connections.get(account.workspace.id, 'text').configured).toBe(
     false,
   );
@@ -259,9 +275,9 @@ test('automatically lists models before saving or selecting a model', async ({ p
     path: join(studio.folder, 'automatic-model-directory.png'),
     fullPage: true,
   });
-  await page.getByRole('button', { name: 'sample-text-v2', exact: true }).click();
+  await pickModel(page, 'sample-text-v2');
   await page.getByLabel('将此模型用于创作', { exact: true }).check();
-  await page.getByRole('button', { name: '仅保存配置', exact: true }).click();
+  await page.getByRole('button', { name: '保存配置', exact: true }).click();
   await expect(page.getByText('模型配置已保存。', { exact: true })).toBeVisible();
   expect(studio.services.settings.connections.runtime(account.workspace.id, 'text')?.model).toBe(
     'sample-text-v2',
@@ -290,8 +306,8 @@ test('switching gateways shows the complete picker despite an old model value an
   await page.getByLabel(/^模型标识/).fill('doubao-seedream-5.0-lite');
   await page.getByLabel(/^服务地址/).fill('https://another-gateway.example/v1');
   await page.getByLabel('API Key（接口密钥）', { exact: true }).fill('synthetic-new-gateway-key');
-  await expect(page.getByRole('button', { name: 'gpt-image-2', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '选择模型', exact: true }).click();
+  await expectListed(page, 'gpt-image-2');
+  await pickModel(page, '选择模型');
   await expect(page.getByRole('option', { name: 'gpt-image-2', exact: true })).toBeVisible();
   const options = page.getByRole('listbox', { name: '可选模型', exact: true }).getByRole('option');
   await expect(options).toHaveCount(3);
@@ -305,7 +321,7 @@ test('switching gateways shows the complete picker despite an old model value an
   await search.press('Escape');
   await expect(search).toHaveCount(0);
   await expect(page.getByLabel(/^模型标识/)).toHaveValue('doubao-seedream-5.0-lite');
-  await page.getByRole('button', { name: '选择模型', exact: true }).click();
+  await pickModel(page, '选择模型');
   await expect(options).toHaveCount(3);
   await search.fill('gpt-image');
   await expect(options).toHaveCount(2);
@@ -324,7 +340,7 @@ test('switching gateways shows the complete picker despite an old model value an
   );
   await expect(search).toHaveCount(0);
   await page.getByLabel('将此模型用于创作', { exact: true }).check();
-  await page.getByRole('button', { name: '仅保存配置', exact: true }).click();
+  await page.getByRole('button', { name: '保存配置', exact: true }).click();
   await expect(page.getByText('模型配置已保存。', { exact: true })).toBeVisible();
   expect(studio.services.settings.connections.runtime(account.workspace.id, 'image')).toMatchObject(
     {
@@ -358,7 +374,7 @@ test('model discovery animates pending work and exposes retryable errors and emp
   await page.getByLabel(/^服务地址/).fill('https://fixture.example/v1');
   await page.getByLabel('API Key（接口密钥）', { exact: true }).fill('synthetic-loading-key');
   const feedback = page.locator('.model-discovery-feedback');
-  const directory = page.getByRole('region', { name: '模型目录', exact: true });
+  const directory = page.locator('.model-picker-control').first();
   await expect(feedback).toContainText('正在获取模型列表…');
   await expect(directory).toHaveAttribute('aria-busy', 'true');
   await expect(directory.getByText('目录未查询', { exact: true })).toHaveCount(0);
@@ -369,10 +385,6 @@ test('model discovery animates pending work and exposes retryable errors and emp
     'animation-name',
     'model-directory-spin',
   );
-  await expect(page.locator('.model-directory-skeleton > span').first()).toHaveCSS(
-    'animation-name',
-    'model-directory-shimmer',
-  );
   await page.screenshot({
     path: join(studio.folder, 'model-directory-loading.png'),
     fullPage: true,
@@ -380,10 +392,6 @@ test('model discovery animates pending work and exposes retryable errors and emp
   });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(feedback.locator('.model-discovery-spinner')).toHaveCSS('animation-name', 'none');
-  await expect(page.locator('.model-directory-skeleton > span').first()).toHaveCSS(
-    'animation-name',
-    'none',
-  );
   await page.getByLabel(/^模型标识/).fill('manual-draft');
   release();
   await expect(feedback).toContainText('模型列表获取失败');
@@ -395,7 +403,7 @@ test('model discovery animates pending work and exposes retryable errors and emp
     discoveryStatus: 'connected',
     discoveryMessage: '目录已同步',
   });
-  await page.getByRole('button', { name: '重试获取模型', exact: true }).click();
+  await page.getByRole('button', { name: '刷新模型列表', exact: true }).click();
   await expect(feedback).toContainText('已获取 0 个模型');
   await expect(feedback).toContainText('服务商返回了空目录');
   await expect(page.getByLabel(/^模型标识/)).toHaveValue('manual-draft');
@@ -417,7 +425,7 @@ test('a stalled discovery times out without locking the model editor', async ({ 
   await expect(page.locator('.model-discovery-feedback')).toContainText(
     '获取模型列表超时，请重试或手动填写模型。',
   );
-  await expect(page.getByRole('button', { name: '重试获取模型', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '刷新模型列表', exact: true })).toBeEnabled();
   await page.getByLabel(/^模型标识/).fill('manual-after-timeout');
   await expect(page.getByLabel(/^模型标识/)).toHaveValue('manual-after-timeout');
 });
@@ -460,25 +468,25 @@ test('debounces input, ignores late catalogs and isolates drafts when switching 
   await page.getByLabel(/^服务地址/).fill('https://latest.example/v1');
   await page.getByLabel('API Key（接口密钥）', { exact: true }).fill('synthetic-new-key');
   await page.getByLabel('API Key（接口密钥）', { exact: true }).fill('synthetic-final-key');
-  await expect(page.getByRole('button', { name: 'latest-preview', exact: true })).toBeVisible();
+  await expectListed(page, 'latest-preview');
   expect(requests).toHaveLength(2);
   expect(requests[1]?.secret).toBe('synthetic-final-key');
   finishOld();
   await expect.poll(() => oldFinished).toBe(true);
-  await expect(page.getByRole('button', { name: 'stale-preview', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'latest-preview', exact: true }).click();
+  await expectListed(page, 'stale-preview', false);
+  await pickModel(page, 'latest-preview');
   await page.getByRole('button', { name: /图片生成/ }).click();
-  await expect(page.getByRole('button', { name: 'latest-preview', exact: true })).toHaveCount(0);
+  await expectListed(page, 'latest-preview', false);
   // No third-party default: each slot names its own service URL.
   await page.getByLabel(/^服务地址/).fill('https://latest.example/v1');
   await page.getByLabel('API Key（接口密钥）', { exact: true }).fill('synthetic-image-key');
-  await expect(page.getByRole('button', { name: 'image-preview', exact: true })).toBeVisible();
+  await expectListed(page, 'image-preview');
   await page.getByRole('button', { name: /文本规划/ }).click();
   await expect(page.getByLabel(/^模型标识/)).toHaveValue('latest-preview');
   await expect(page.getByLabel('API Key（接口密钥）', { exact: true })).toHaveValue(
     'synthetic-final-key',
   );
-  await expect(page.getByRole('button', { name: 'latest-preview', exact: true })).toBeVisible();
+  await expectListed(page, 'latest-preview');
   expect(studio.services.settings.connections.get(account.workspace.id, 'text').configured).toBe(
     false,
   );
@@ -515,13 +523,13 @@ test('failed automatic discovery permits retry and manual models without persist
   await page.getByLabel('API Key（接口密钥）', { exact: true }).fill('synthetic-retry-key');
   await expect(page.getByText('模拟目录暂时不可用', { exact: true })).toBeVisible();
   await page.getByLabel(/^模型标识/).fill('manual-model');
-  await page.getByRole('button', { name: '刷新目录', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'recovered-model', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '刷新模型列表', exact: true }).click();
+  await expectListed(page, 'recovered-model');
   await expect(page.getByLabel(/^模型标识/)).toHaveValue('manual-model');
   expect(attempts).toBe(2);
   await page.getByLabel('API Key（接口密钥）', { exact: true }).fill('');
-  await expect(page.getByRole('button', { name: 'recovered-model', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '刷新目录', exact: true })).toBeDisabled();
+  await expectListed(page, 'recovered-model', false);
+  await expect(page.getByRole('button', { name: '刷新模型列表', exact: true })).toBeDisabled();
   expect(
     studio.services.db.sqlite.prepare('SELECT COUNT(*) n FROM model_connections').get(),
   ).toEqual({ n: 0 });
@@ -547,16 +555,16 @@ test('does not use a saved key automatically on another host or while removing t
   });
   await page.reload();
   await page.getByLabel(/^服务地址/).fill('https://other.example/v1');
-  await expect(page.getByRole('button', { name: '刷新目录', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '刷新模型列表', exact: true })).toBeDisabled();
   // Advance beyond the debounce interval to prove that no request is dispatched.
   await page.waitForTimeout(800);
   expect(requests).toBe(0);
   await page.getByLabel(/^服务地址/).fill('https://fixture.example/proxy/v2');
-  await expect(page.getByRole('button', { name: 'sample-text-v1', exact: true })).toBeVisible();
+  await expectListed(page, 'sample-text-v1');
   expect(requests).toBe(1);
   await page.getByLabel('保存时移除此密钥', { exact: true }).check();
-  await expect(page.getByRole('button', { name: 'sample-text-v1', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '刷新目录', exact: true })).toBeDisabled();
+  await expectListed(page, 'sample-text-v1', false);
+  await expect(page.getByRole('button', { name: '刷新模型列表', exact: true })).toBeDisabled();
   expect(studio.services.settings.connections.runtime(account.workspace.id, 'text')?.baseUrl).toBe(
     'https://fixture.example/v1',
   );
@@ -588,7 +596,7 @@ test('a failed background refresh retains other stage drafts and the successfull
       json: { error: { code: 'FIXTURE_REFRESH_FAILED', message: '模拟配置后台刷新失败' } },
     });
   });
-  await page.getByRole('button', { name: '仅保存配置', exact: true }).click();
+  await page.getByRole('button', { name: '保存配置', exact: true }).click();
   await expect(page.getByText('模拟配置后台刷新失败', { exact: true })).toBeVisible();
   expect(studio.services.settings.connections.runtime(account.workspace.id, 'text')?.model).toBe(
     'saved-text-model',
@@ -626,21 +634,21 @@ test('selecting an explicit Seedream model chooses its image protocol without re
   await page.getByRole('button', { name: /图片生成/ }).click();
   const protocol = page.getByRole('combobox', { name: '接口协议', exact: true });
   await expect(protocol).toHaveValue('openai-images');
-  await page.getByRole('button', { name: 'doubao-seedream-5.0-lite', exact: true }).click();
+  await pickModel(page, 'doubao-seedream-5.0-lite');
   await expect(protocol).toHaveValue('seedream-images');
   await expect(page.getByLabel(/^模型标识/)).toHaveValue('doubao-seedream-5.0-lite');
   await protocol.selectOption('openai-images');
-  await page.getByRole('button', { name: 'custom-image-alias', exact: true }).click();
+  await pickModel(page, 'custom-image-alias');
   await expect(protocol).toHaveValue('openai-images');
   await expect(page.getByLabel(/^模型标识/)).toHaveValue('custom-image-alias');
   await protocol.selectOption('seedream-images');
   await page.getByLabel(/^模型标识/).fill('another-custom-alias');
   await expect(protocol).toHaveValue('seedream-images');
   await protocol.selectOption('openai-images');
-  await page.getByRole('button', { name: 'doubao-seedream-5.0-lite', exact: true }).click();
+  await pickModel(page, 'doubao-seedream-5.0-lite');
   await expect(protocol).toHaveValue('seedream-images');
   await page.getByLabel('将此模型用于创作', { exact: true }).check();
-  await page.getByRole('button', { name: '仅保存配置', exact: true }).click();
+  await page.getByRole('button', { name: '保存配置', exact: true }).click();
   await expect(page.getByText('模型配置已保存。', { exact: true })).toBeVisible();
   expect(studio.services.settings.connections.runtime(account.workspace.id, 'image')).toMatchObject(
     {
@@ -682,13 +690,13 @@ test('configuration discovers before selecting a model, persists encrypted keys 
   await page.getByRole('button', { name: /文本规划/ }).click();
   await expect(page.getByLabel('API Key（接口密钥）', { exact: true })).toHaveValue(secret);
   await expect(page.getByLabel(/^模型标识/)).toHaveValue('');
-  await page.getByRole('button', { name: '保存并刷新模型', exact: true }).click();
-  await expect(page.getByText('配置已保存，模型目录已同步。', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '保存配置', exact: true }).click();
+  await expect(page.getByText('模型配置已保存。', { exact: true })).toBeVisible();
   expect(discoveries).toBe(1);
   await expect(page.getByLabel('API Key（接口密钥）', { exact: true })).toHaveValue('');
-  await page.getByRole('button', { name: 'sample-text-v1', exact: true }).click();
+  await pickModel(page, 'sample-text-v1');
   await page.getByLabel('将此模型用于创作', { exact: true }).check();
-  await page.getByRole('button', { name: '仅保存配置', exact: true }).click();
+  await page.getByRole('button', { name: '保存配置', exact: true }).click();
   await expect(page.getByText('模型配置已保存。', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /图片生成/ }).click();
   await expect(page.getByLabel(/^模型标识/)).toHaveValue('draft-image-model');
@@ -745,10 +753,8 @@ test('directory failure preserves configuration, manual models work, and removin
   await page.getByLabel('API Key（接口密钥）', { exact: true }).fill('synthetic-image-secret-2026');
   await page.getByLabel(/^模型标识/).fill('sample-image-v1');
   await page.getByLabel('将此模型用于创作', { exact: true }).check();
-  await page.getByRole('button', { name: '保存并刷新模型', exact: true }).click();
-  await expect(
-    page.getByText('配置已保存，模型目录暂未同步。可以手动填写模型标识。', { exact: true }),
-  ).toBeVisible();
+  await page.getByRole('button', { name: '保存配置', exact: true }).click();
+  await expect(page.getByText('模型配置已保存。', { exact: true })).toBeVisible();
   await expect(page.getByLabel(/^模型标识/)).toHaveValue('sample-image-v1');
   expect(
     studio.services.settings.connections.runtime(account.workspace.id, 'image')?.protocol,
@@ -759,8 +765,7 @@ test('directory failure preserves configuration, manual models work, and removin
     'seedream-images',
   );
   await page.getByLabel('保存时移除此密钥', { exact: true }).check();
-  await expect(page.getByRole('button', { name: '保存并刷新模型', exact: true })).toBeDisabled();
-  await page.getByRole('button', { name: '仅保存配置', exact: true }).click();
+  await page.getByRole('button', { name: '保存配置', exact: true }).click();
   await expect(page.getByText('模型配置已保存。', { exact: true })).toBeVisible();
   expect(
     studio.services.settings.connections.runtime(account.workspace.id, 'image'),
@@ -790,7 +795,7 @@ test('saves and clears a separate vision model without replacing the planning mo
   await page.getByLabel(/^模型标识/).fill('fixture-text-model');
   await page.getByLabel(/^视觉分析模型/).fill('custom-vision-alias');
   await page.getByLabel('将此模型用于创作', { exact: true }).check();
-  await page.getByRole('button', { name: '仅保存配置', exact: true }).click();
+  await page.getByRole('button', { name: '保存配置', exact: true }).click();
   await expect(page.getByText('模型配置已保存。', { exact: true })).toBeVisible();
   expect(studio.services.settings.connections.runtime(account.workspace.id, 'text')).toMatchObject({
     model: 'fixture-text-model',
@@ -800,7 +805,7 @@ test('saves and clears a separate vision model without replacing the planning mo
   await expect(page.getByLabel(/^模型标识/)).toHaveValue('fixture-text-model');
   await expect(page.getByLabel(/^视觉分析模型/)).toHaveValue('custom-vision-alias');
   await page.getByLabel(/^视觉分析模型/).fill('');
-  await page.getByRole('button', { name: '仅保存配置', exact: true }).click();
+  await page.getByRole('button', { name: '保存配置', exact: true }).click();
   await expect(page.getByText('模型配置已保存。', { exact: true })).toBeVisible();
   expect(studio.services.settings.connections.runtime(account.workspace.id, 'text')).toMatchObject({
     model: 'fixture-text-model',

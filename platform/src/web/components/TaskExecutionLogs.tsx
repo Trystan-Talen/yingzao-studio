@@ -61,6 +61,29 @@ export function TaskExecutionLogs({ jobId, active }: { jobId: string; active: bo
         </span>
       </div>
       <Notice>{t(data.diagnosis)}</Notice>
+      {data.rootCause && (
+        <div className="execution-root-cause" role="note" aria-label={t('失败根因')}>
+          <strong>
+            {t('失败根因')}
+            <span>
+              {t(data.rootCause.origin === 'planning' ? '需求规划' : '任务执行')}
+              {data.rootCause.resource ? ` · ${data.rootCause.resource}` : ''}
+              {data.rootCause.httpStatus !== undefined
+                ? ` · HTTP ${data.rootCause.httpStatus}`
+                : ''}
+              {data.rootCause.errorCode ? ` · ${data.rootCause.errorCode}` : ''}
+              {` · ${dateTime(data.rootCause.createdAt)}`}
+            </span>
+          </strong>
+          {data.rootCause.upstream && (
+            <p>
+              <span>{t('上游原话')}</span>
+              <code dir="ltr">{data.rootCause.upstream}</code>
+            </p>
+          )}
+          {data.rootCause.message && <p>{data.rootCause.message}</p>}
+        </div>
+      )}
       <dl className="detail-list">
         <div>
           <dt>{t('执行路径')}</dt>

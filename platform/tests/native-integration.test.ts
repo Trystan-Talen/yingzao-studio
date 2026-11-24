@@ -320,7 +320,7 @@ describe('native durable pipeline integration', () => {
       briefs.prepare(actor, wid, { requestId, input: { ...value, prompt: '另一个需求' } }),
     ).rejects.toThrow('本次请求编号');
   });
-  it('direct video generates a first frame and persists a video with zero text calls', async () => {
+  it('direct video without images goes straight to text-to-video with zero text or image calls', async () => {
     instance.services.db.sqlite
       .prepare("DELETE FROM model_connections WHERE workspace_id=? AND kind='text'")
       .run(wid);
@@ -348,10 +348,12 @@ describe('native durable pipeline integration', () => {
       requestId: randomUUID(),
       input: value,
     });
-    expect(preparation.result.summary).toContain('费用包含首帧');
+    expect(preparation.result.summary).toContain('直接文生视频');
+    expect(preparation.input.nativePlan?.firstFrame).toEqual({ mode: 'none' });
     expect(call).not.toHaveBeenCalled();
     const quote = instance.services.quote(actor, wid, preparation.input);
-    expect(quote.maxCredits).toBe(33);
+    // No first-frame charge on the text-to-video path.
+    expect(quote.maxCredits).toBe(25);
     const job = instance.services.submit(actor, wid, preparation.input, quote.id, randomUUID());
     await tick();
     await worker.stop();
@@ -371,10 +373,14 @@ describe('native durable pipeline integration', () => {
     );
     expect(output.buffer).toEqual(mp4);
     expect(call.mock.calls.filter(([url]) => url.endsWith('/chat/completions'))).toHaveLength(0);
-    expect(call.mock.calls.filter(([url]) => url.endsWith('/images/generations'))).toHaveLength(1);
-    expect(
-      call.mock.calls.filter(([url, options]) => url === taskBase && options?.method !== 'GET'),
-    ).toHaveLength(1);
+    expect(call.mock.calls.filter(([url]) => url.endsWith('/images/generations'))).toHaveLength(0);
+    const submissions = call.mock.calls.filter(
+      ([url, options]) => url === taskBase && options?.method !== 'GET',
+    );
+    expect(submissions).toHaveLength(1);
+    expect((submissions[0]![1]?.body as { content: { type: string }[] }).content).toEqual([
+      { type: 'text', text: expect.any(String) },
+    ]);
   });
   it('direct video retains a selected original and retries without text or image generation', async () => {
     instance.services.db.sqlite
@@ -826,11 +832,11 @@ describe('native durable pipeline integration', () => {
     });
     expect(call).not.toHaveBeenCalled();
   });
-  it('persists received invalid planning as failed, observes it once and permits an explicit new request', async () => {
+  it('repairs a received invalid plan once, persists a failed repair and repairs a later single miss', async () => {
     const raw = {
       choices: [{ finish_reason: 'stop', message: { content: '{"status":"ready"}' } }],
     };
-    call.mockResolvedValueOnce(raw);
+    call.mockResolvedValueOnce(raw).mockResolvedValueOnce(raw);
     const observer = vi.fn(async () => {});
     const briefs = createCreativeBriefServices(instance.services, {
       nativePlannerObserver: observer,
@@ -838,22 +844,32 @@ describe('native durable pipeline integration', () => {
     await expect(
       briefs.prepare(actor, wid, { requestId: randomUUID(), input: input('video') }),
     ).rejects.toMatchObject({ code: 'CREATIVE_BRIEF_FAILED' });
-    expect(observer).toHaveBeenCalledExactlyOnceWith(raw);
-    expect(call).toHaveBeenCalledTimes(1);
+    expect(observer).toHaveBeenCalledTimes(2);
+    expect(observer).toHaveBeenNthCalledWith(1, raw);
+    expect(observer).toHaveBeenNthCalledWith(2, raw);
+    expect(call).toHaveBeenCalledTimes(2);
+    const repair = call.mock.calls[1]![1]!.body as {
+      messages: { role: string; content: string }[];
+    };
+    expect(repair.messages[1]!.role).toBe('user');
+    expect(repair.messages.at(-2)).toEqual({ role: 'assistant', content: '{"status":"ready"}' });
+    expect(repair.messages.at(-1)!.content).toContain('未通过服务端校验');
     const failed = instance.services.db.sqlite
       .prepare('SELECT id,state,error_message FROM creative_briefs')
       .get() as { id: string; state: string; error_message: string };
     expect(failed.state).toBe('failed');
     expect(failed.error_message).toContain('重新整理');
+    expect(failed.error_message).toContain('已自动要求模型修正一次');
     expect(() => briefs.get(actor, wid, failed.id)).toThrow('重新整理');
     expect(generationCalls()).toHaveLength(0);
+    call.mockResolvedValueOnce(raw);
     const ready = await briefs.prepare(actor, wid, {
       requestId: randomUUID(),
       input: input('video'),
     });
     expect(ready.status).toBe('ready');
-    expect(observer).toHaveBeenCalledTimes(2);
-    expect(call).toHaveBeenCalledTimes(2);
+    expect(observer).toHaveBeenCalledTimes(4);
+    expect(call).toHaveBeenCalledTimes(4);
     expect(instance.services.quote(actor, wid, ready.input).maxCredits).toBe(33);
   });
   it('classifies only the exact legacy invalid-plan diagnostic as retryable without rewriting uncertain records', async () => {

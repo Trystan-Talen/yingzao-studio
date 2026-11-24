@@ -7,12 +7,15 @@ import { OCRResultPanel } from './OCRResultPanel';
 import { TaskReconcile } from './TaskReconcile';
 import { TaskExecutionLogs } from './TaskExecutionLogs';
 import { useStudio } from '../context';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  AlertCircle,
   Download,
   ExternalLink,
   FileText,
   Image,
+  LayoutGrid,
+  Play,
   RefreshCw,
   Search,
   Sparkles,
@@ -25,6 +28,7 @@ import '../styles/library-tasks.css';
 import '../styles/result-studio.css';
 import {
   dateTime,
+  relativeTime,
   downloadFile,
   downloadPost,
   patch,
@@ -35,10 +39,11 @@ import {
   type Page,
 } from '../lib/api';
 import { operationName, statusLabels, type Job, type Quote } from '../lib/tasks';
-import { JobProgress, CreationPlaceholder } from './JobProgress';
+import { JobProgress, CreationPlaceholder, CreationProgressStage } from './JobProgress';
 import { jobInputSummary, presentJob } from '../lib/job-presentation';
 import { jobDestination } from '../lib/job-navigation';
 import { JobSubmit } from './JobSubmit';
+import { KindTabs } from './KindTabs';
 import { designPlanResultSchema, type DesignPlan } from '../../contracts/design-plan';
 import { DesignPlanResult } from './DesignPlanResult';
 import {
@@ -55,6 +60,21 @@ import {
   useAction,
 } from './ui';
 type AcceptPlan = (plan: DesignPlan, directionIndex: number) => void;
+/** True for a short moment after a watched task succeeds, so its bar can reach 100%. */
+function useFinishing(status: string) {
+  const previous = useRef(status);
+  const [finishing, setFinishing] = useState(false);
+  useEffect(() => {
+    const was = previous.current;
+    previous.current = status;
+    if (status !== 'succeeded' || !['queued', 'running'].includes(was)) return;
+    setFinishing(true);
+    const timer = setTimeout(() => setFinishing(false), 900);
+    return () => clearTimeout(timer);
+  }, [status]);
+  return finishing;
+}
+
 export function JobCard({
   job,
   onAcceptPlan,
@@ -63,6 +83,7 @@ export function JobCard({
   onJobCreated,
   onNavigate,
   compact = false,
+  tile = false,
 }: {
   job: Job;
   onAcceptPlan?: AcceptPlan;
@@ -71,6 +92,8 @@ export function JobCard({
   onJobCreated?: (job: Job) => void;
   onNavigate?: () => void;
   compact?: boolean;
+  /** Compact card laid out as a grid tile: media on top, then text and actions. */
+  tile?: boolean;
 }) {
   const { isAdmin, session, canEdit } = useStudio();
   // Provider logs and result attestation belong to the platform operator, not merchants.
@@ -90,6 +113,20 @@ export function JobCard({
       ? Image
       : Sparkles;
   const waiting = ['queued', 'running', 'reconciliation_required'].includes(job.status);
+  // In flight and nothing to resume: the status lives inside the result frame instead of
+  // above it. Paused, uncertain and failed tasks keep the detailed explanation block.
+  const staged =
+    !compact &&
+    ['queued', 'running'].includes(job.status) &&
+    !presentation.canResume &&
+    !job.outputAssets.length;
+  const finishing = useFinishing(job.status);
+  // A tile shows progress inside its media frame instead of a text block above it.
+  const tileStaged =
+    tile && compact && ['queued', 'running'].includes(job.status) && !presentation.canResume;
+  // The server marks videos that stopped at the first frame and can run as text-to-video,
+  // which needs no image model.
+  const textToVideoAlternative = job.items.some((item) => item.textToVideoRetry);
   const errors = [
     ...new Set(
       [job.errorMessage, ...job.items.map((item) => item.errorMessage)].filter(
@@ -123,7 +160,13 @@ export function JobCard({
             <TypeIcon size={15} />
           </span>
           <strong>{operationName(job.operation)}</strong>
-          <span className="result-card-date">{dateTime(job.createdAt)}</span>
+          <time
+            className="result-card-date"
+            dateTime={job.createdAt}
+            title={dateTime(job.createdAt)}
+          >
+            {compact ? relativeTime(job.createdAt) : dateTime(job.createdAt)}
+          </time>
         </div>
         <Badge
           tone={
@@ -141,7 +184,25 @@ export function JobCard({
           {t(backgroundCandidate ? '背景候选 · 待核对' : (statusLabels[job.status] ?? job.status))}
         </Badge>
       </div>
-      {(!compact || waiting || presentation.canResume) &&
+      {tile && compact && !job.outputAssets.length && (
+        <div className="task-tile-media" data-status={job.status}>
+          {tileStaged ? (
+            <CreationProgressStage job={job} compact />
+          ) : (
+            <span className="task-tile-placeholder">
+              {['failed', 'reconciliation_required'].includes(job.status) ? (
+                <AlertCircle size={22} aria-hidden="true" />
+              ) : (
+                <TypeIcon size={22} aria-hidden="true" />
+              )}
+              <small>{t(statusLabels[job.status] ?? job.status)}</small>
+            </span>
+          )}
+        </div>
+      )}
+      {!staged &&
+        !tileStaged &&
+        (!compact || waiting || presentation.canResume) &&
         (job.status !== 'succeeded' || !job.outputAssets.length) && <JobProgress job={job} />}
       {!!errors.length && job.status !== 'succeeded' && (
         <div className="result-errors" role="note">
@@ -176,12 +237,53 @@ export function JobCard({
           <TaskReconcile job={job} />
         </div>
       )}
-      {compact && job.outputAssets.length > 0 ? (
-        <Link className="result-compact-link" to={jobDestination(job)} onClick={onNavigate}>
+      {staged || (finishing && !compact && job.outputAssets.length > 0) ? (
+        <CreationProgressStage job={job} finished={!staged} />
+      ) : compact && job.outputAssets.length > 0 ? (
+        <Link
+          className="result-compact-link"
+          to={jobDestination(job)}
+          onClick={onNavigate}
+          // Tiles preview a video on hover; the first frame is shown at rest.
+          onMouseEnter={(event) =>
+            void event.currentTarget
+              .querySelector('video')
+              ?.play()
+              .catch(() => undefined)
+          }
+          onMouseLeave={(event) => {
+            const video = event.currentTarget.querySelector('video');
+            if (video) {
+              video.pause();
+              video.currentTime = 0.1;
+            }
+          }}
+        >
           <span className="result-compact-thumbnail">
-            {job.outputAssets[0]!.kind === 'image' || job.outputAssets[0]!.previewUrl ? (
+            {job.outputAssets[0]!.kind === 'image' ? (
               <img
                 src={job.outputAssets[0]!.previewUrl ?? job.outputAssets[0]!.originalUrl}
+                alt={job.outputAssets[0]!.name}
+                loading="lazy"
+              />
+            ) : job.outputAssets[0]!.kind === 'video' ? (
+              <>
+                <video
+                  src={`${job.outputAssets[0]!.originalUrl}#t=0.1`}
+                  poster={job.outputAssets[0]!.previewUrl ?? undefined}
+                  muted
+                  loop
+                  playsInline
+                  preload="metadata"
+                  aria-label={job.outputAssets[0]!.name}
+                />
+                <span className="result-compact-play" aria-hidden="true">
+                  <Play size={14} />
+                </span>
+              </>
+            ) : job.outputAssets[0]!.previewUrl ? (
+              <img
+                src={job.outputAssets[0]!.previewUrl}
                 alt={job.outputAssets[0]!.name}
                 loading="lazy"
               />
@@ -368,6 +470,45 @@ export function JobCard({
               void refresh();
             }}
           />
+          {textToVideoAlternative && (
+            <div className="result-alternative">
+              <strong>{t('备选方案：改为直接文生视频')}</strong>
+              <p>
+                {t(
+                  '这次在生成首帧时就停止了，视频还没提交。改为文生视频后不需要图片模型，也不收首帧费用；画面与动作沿用已确认的方案。',
+                )}
+              </p>
+              <JobSubmit
+                forceConfirmation
+                input={job.input}
+                recoveryScope={`retry-text-to-video:${job.id}`}
+                quoteFactory={async () => {
+                  const quote = await post<Quote>(`/jobs/${job.id}/retry-quote`, {
+                    alternative: 'text-to-video',
+                  });
+                  return { input: quote.input ?? job.input, quote };
+                }}
+                operation={{
+                  id: job.operation,
+                  name: operationName(job.operation),
+                  providerId: job.providerId,
+                  available: true,
+                  reason: null,
+                  models: [],
+                  priceCredits: 0,
+                  unit: 'request',
+                  liveVerified: false,
+                }}
+                valid
+                label={t('改用文生视频重试')}
+                onCreated={(created) => {
+                  setDetail(false);
+                  onJobCreated?.(created);
+                  void refresh();
+                }}
+              />
+            </div>
+          )}
         </Notice>
       )}
       <div className="result-card-footer">
@@ -720,6 +861,7 @@ const initialTaskFilters = {
   to: '',
   downloaded: '',
   archived: 'false',
+  media: '',
 };
 type TaskFilters = typeof initialTaskFilters;
 
@@ -740,6 +882,7 @@ export function readTaskLocation(params: URLSearchParams): { filters: TaskFilter
   if (filters.from && filters.to && filters.to < filters.from) filters.to = '';
   if (!['true', 'false'].includes(filters.downloaded)) filters.downloaded = '';
   filters.archived = filters.archived === 'true' ? 'true' : 'false';
+  if (!['image', 'video'].includes(filters.media)) filters.media = '';
   const page = Number(params.get('page') ?? 1);
   return { filters, page: Number.isSafeInteger(page) && page > 0 ? page : 1 };
 }
@@ -765,11 +908,14 @@ export function TaskList({
   onNavigate,
   onAcceptPlan,
   syncUrl = false,
+  layout = 'list',
 }: {
   enabled?: boolean;
   onNavigate?: () => void;
   onAcceptPlan?: AcceptPlan;
   syncUrl?: boolean;
+  /** `grid` lays tasks out as media tiles (task center page); `list` suits the drawer. */
+  layout?: 'list' | 'grid';
 }) {
   const { workspace, session } = useStudio();
   const navigate = useNavigate();
@@ -801,7 +947,7 @@ export function TaskList({
   const caps = useApi<{ operations: { id: string; name: string }[] }>('/capabilities', enabled);
   const refresh = useRefresh();
   const action = useAction();
-  const query = useApi<Page<Job>>(
+  const query = useApi<Page<Job> & { mediaCounts?: { all: number; image: number; video: number } }>(
     `/jobs${qs({ ...filters, from: filters.from ? new Date(`${filters.from}T00:00:00`).toISOString() : undefined, to: filters.to ? new Date(`${filters.to}T23:59:59`).toISOString() : undefined, pageSize: 30, page })}`,
     enabled,
     enabled ? 4000 : undefined,
@@ -811,6 +957,7 @@ export function TaskList({
   }, [JSON.stringify(filters), page, workspace?.id]);
   const filterLabels = [
     filters.q && `${t('搜索')}：${filters.q}`,
+    filters.media && t(filters.media === 'video' ? '视频' : '图片'),
     filters.status && t(statusLabels[filters.status] ?? filters.status),
     filters.operation && operationName(filters.operation),
     filters.projectId &&
@@ -823,6 +970,7 @@ export function TaskList({
     filters.downloaded && t(filters.downloaded === 'true' ? '已下载' : '未下载'),
     filters.archived === 'true' && t('已归档'),
   ].filter((value): value is string => !!value);
+  const grid = layout === 'grid';
   function resetFilters() {
     setFilters(initialTaskFilters);
     setSelected([]);
@@ -848,6 +996,17 @@ export function TaskList({
           {t('刷新')}
         </Button>
       </div>
+      <KindTabs
+        className="task-kind-tabs"
+        label={t('按作品类型查看任务')}
+        value={filters.media as '' | 'image' | 'video'}
+        onChange={(media) => setFilters({ ...filters, media })}
+        tabs={[
+          { value: '', label: t('全部'), icon: LayoutGrid, count: query.data?.mediaCounts?.all },
+          { value: 'image', label: t('图片'), icon: Image, count: query.data?.mediaCounts?.image },
+          { value: 'video', label: t('视频'), icon: Video, count: query.data?.mediaCounts?.video },
+        ]}
+      />
       <div className="task-status-tabs" aria-label={t('按状态查看任务')}>
         {[
           ['', '全部'],
@@ -1004,42 +1163,53 @@ export function TaskList({
         </div>
       )}
       {query.isLoading ? (
-        <Loading />
+        grid ? (
+          <div className="task-tile-skeletons" aria-busy="true" aria-label={t('正在读取任务')}>
+            {Array.from({ length: 6 }, (_, index) => (
+              <span key={index} />
+            ))}
+          </div>
+        ) : (
+          <Loading />
+        )
       ) : query.error ? (
         <ErrorState error={query.error} retry={query.refetch} />
       ) : query.data?.items.length ? (
-        query.data.items.map((job) => (
-          <div key={job.id} className="task-list-item">
-            <label className="checkbox-label task-list-selection">
-              <input
-                type="checkbox"
-                disabled={!selected.includes(job.id) && selected.length >= 30}
-                checked={selected.includes(job.id)}
-                onChange={(e) =>
-                  setSelected(
-                    e.target.checked
-                      ? [...selected, job.id]
-                      : selected.filter((id) => id !== job.id),
-                  )
-                }
+        <div className={grid ? 'task-tile-grid' : 'task-rows'}>
+          {query.data.items.map((job) => (
+            <div key={job.id} className={`task-list-item${grid ? ' is-tile' : ''}`}>
+              <label className="checkbox-label task-list-selection">
+                <input
+                  type="checkbox"
+                  disabled={!selected.includes(job.id) && selected.length >= 30}
+                  checked={selected.includes(job.id)}
+                  onChange={(e) =>
+                    setSelected(
+                      e.target.checked
+                        ? [...selected, job.id]
+                        : selected.filter((id) => id !== job.id),
+                    )
+                  }
+                />
+                <span className="sr-only">
+                  {t('选择此任务')}：{job.prompt.slice(0, 50)}
+                </span>
+              </label>
+              <JobCard
+                job={job}
+                onAcceptPlan={onAcceptPlan}
+                compact
+                tile={grid}
+                showProjectLink
+                onNavigate={onNavigate}
+                onJobCreated={(created) => {
+                  onNavigate?.();
+                  navigate(jobDestination(created));
+                }}
               />
-              <span className="sr-only">
-                {t('选择此任务')}：{job.prompt.slice(0, 50)}
-              </span>
-            </label>
-            <JobCard
-              job={job}
-              onAcceptPlan={onAcceptPlan}
-              compact
-              showProjectLink
-              onNavigate={onNavigate}
-              onJobCreated={(created) => {
-                onNavigate?.();
-                navigate(jobDestination(created));
-              }}
-            />
-          </div>
-        ))
+            </div>
+          ))}
+        </div>
       ) : (
         <Empty
           title={t(filterLabels.length ? '没有符合筛选条件的任务' : '还没有创作任务')}

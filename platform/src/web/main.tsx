@@ -20,6 +20,10 @@ import './styles/brand/foundation.css';
 import './styles/brand/pages.css';
 import './styles/brand/fixes.css';
 import './styles/brand/display-font.css';
+// Layout and density refinements shared by both themes.
+import './styles/brand/experience.css';
+// Light-theme polish last, so it also out-ranks lazily loaded page sheets by specificity.
+import './styles/brand/light.css';
 const client = new QueryClient({
   defaultOptions: { queries: { staleTime: 15000, refetchOnWindowFocus: false } },
 });

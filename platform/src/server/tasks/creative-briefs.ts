@@ -33,6 +33,7 @@ import {
   canPlanExactPan,
 } from './native-capture';
 import { modelConnectionsRevision } from './model-connections';
+import { classifyLocalFailure, localFailureDetail } from './failure-reasons';
 import { estimateCreationCredits } from '../../contracts/credit-estimate';
 import { channelForActor } from '../../contracts/billing-channel';
 import { supportsNativeMotionEndpoints } from '../../contracts/native-plan';
@@ -509,6 +510,15 @@ export function createCreativeBriefServices(
         const asset = s.core.assets.get(actor, wid, material.id);
         return asset.kind === 'image' && !nativeReferenceFrameIssue(asset, input.options.ratio);
       });
+    // Without images or a reference analysis the planner may choose text-to-video, which has
+    // no first-frame charge; the floor must not demand credits that path never uses.
+    const textToVideoCandidate =
+      input.operation === 'video.generate' &&
+      input.providerId === 'native' &&
+      !input.replica &&
+      !request.materials.some(
+        (material) => material.kind === 'image' && ['input', 'reference'].includes(material.role),
+      );
     const hasLocalMaskCandidate = (() => {
       if (
         input.operation !== 'image.generate' ||
@@ -537,7 +547,7 @@ export function createCreativeBriefServices(
       hasLocalMaskCandidate ||
       (input.planningMode !== 'direct' && hasOriginalCandidate && canPlanExactPan(request))
         ? 0
-        : hasOriginalCandidate
+        : hasOriginalCandidate || textToVideoCandidate
           ? estimate.credits - estimate.outputs * (capability.fixedCredits ?? 0)
           : estimate.credits;
     const channel = channelForActor(actor);
@@ -896,7 +906,17 @@ export function createCreativeBriefServices(
         supportsAudio: input.options.generateAudio === true,
         supportsText: input.providerId !== 'seedance' && input.options.needText,
       },
-      strategy: { id: strategy.id, guidance: compileCreativeGuidance(strategy) },
+      strategy: {
+        id: strategy.id,
+        guidance: [
+          compileCreativeGuidance(strategy),
+          input.providerId === 'native' && mediaType === 'video' && imageModelStruggling(s.db)
+            ? '运行状态：平台图片模型最近连续请求失败。除非必须沿用用户图片或复刻分析，视频优先选择文生视频路径（firstFrame 为 none），并在 summary 里告诉用户已避开图片模型。'
+            : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      },
       ...(memoryContext ? { memoryContext } : {}),
       ...(contextSources?.length ? { contextSources } : {}),
     });
@@ -1362,7 +1382,10 @@ export function createCreativeBriefServices(
               ? error.message
               : error instanceof AppError
                 ? error.message
-                : '需求整理结果未通过校验，请重试或简化描述；尚未提交图片或视频生成。';
+                : (() => {
+                    const local = classifyLocalFailure(error);
+                    return `需求整理失败：${local.reason}（${local.code}）；尚未提交图片或视频生成，请重试或简化描述。`;
+                  })();
           sql
             .prepare('UPDATE creative_briefs SET state=?,error_message=?,updated_at=? WHERE id=?')
             .run(
@@ -1378,15 +1401,27 @@ export function createCreativeBriefServices(
               resource: plannerResource,
               stage: 'planning',
               message,
+              ...(error instanceof ProviderError || error instanceof AppError
+                ? {}
+                : { metadata: { error: localFailureDetail(error) } }),
             },
             [nativeText?.secret ?? ''],
           );
+          // The text model could not be reached or refused service. Planning is free for the
+          // user, so offer the alternatives instead of a dead end: generate directly without
+          // planning, or try again later.
+          const plannerUnavailable =
+            error instanceof ProviderError &&
+            /^PROVIDER_(?:CONNECTION|NOT_EXECUTED|HTTP_(?:401|403|404|408|429|5\d\d))$/.test(
+              error.code,
+            );
           throw new AppError(
             502,
             error instanceof ProviderError && error.ambiguous
               ? 'CREATIVE_BRIEF_UNCERTAIN'
               : 'CREATIVE_BRIEF_FAILED',
             message,
+            plannerUnavailable ? { plannerUnavailable: true } : undefined,
           );
         }
       },
@@ -1411,4 +1446,40 @@ export function createCreativeBriefServices(
       return dto(row);
     },
   };
+}
+
+/**
+ * True when the most recent image-model submissions across the platform were all refused or
+ * unreachable. Read from the newest execution-log rows only, so planning stays fast.
+ */
+export function imageModelStruggling(db: DatabaseContext, windowMs = 15 * 60_000): boolean {
+  const since = Date.now() - windowMs;
+  const rows = db.sqlite
+    .prepare('SELECT event_json,created_at FROM job_execution_logs ORDER BY id DESC LIMIT 300')
+    .all() as { event_json: string; created_at: string }[];
+  const outcomes: string[] = [];
+  for (const row of rows) {
+    if (Date.parse(row.created_at) < since) break;
+    try {
+      const event = JSON.parse(row.event_json) as {
+        action?: string;
+        status?: string;
+        errorCode?: string;
+        resource?: { kind?: string };
+      };
+      if (event.action !== 'submit' || event.resource?.kind !== 'image') continue;
+      if (event.status === 'succeeded') outcomes.push('ok');
+      else if (
+        event.status === 'rejected' &&
+        /^PROVIDER_(?:CONNECTION|NOT_EXECUTED|HTTP_(?:401|403|429|5\d\d))$/.test(
+          event.errorCode ?? '',
+        )
+      )
+        outcomes.push('down');
+      if (outcomes.length >= 3) break;
+    } catch {
+      // A malformed log row says nothing about model health.
+    }
+  }
+  return outcomes.length >= 2 && outcomes.every((outcome) => outcome === 'down');
 }

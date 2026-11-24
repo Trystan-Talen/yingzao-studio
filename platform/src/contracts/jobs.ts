@@ -228,6 +228,8 @@ export interface JobItemDto {
   recoveryAttempts?: number;
   nextRetryAt?: string | null;
   canResume?: boolean;
+  /** Failed at the first frame; the frozen plan can be retried as text-to-video. */
+  textToVideoRetry?: boolean;
 }
 export interface JobDto {
   backgroundReview?: import('./background-review').BackgroundReview[];

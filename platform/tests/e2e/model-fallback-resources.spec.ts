@@ -3,6 +3,22 @@ import type { Page } from '@playwright/test';
 import type { ModelDiscoveryInput } from '../../src/contracts/model-connections';
 import { test, expect, type Studio } from './fixtures';
 
+/** The model list now lives only inside the model dropdown. */
+async function modelOptions(page: Page) {
+  const toggle = page.getByRole('button', { name: '选择模型', exact: true });
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  return page.getByRole('listbox', { name: '可选模型', exact: true });
+}
+async function pickModel(page: Page, model: string) {
+  await (await modelOptions(page)).getByRole('option', { name: model, exact: true }).click();
+}
+async function expectListed(page: Page, model: string, listed = true) {
+  const option = (await modelOptions(page)).getByRole('option', { name: model, exact: true });
+  if (listed) await expect(option).toBeVisible();
+  else await expect(option).toHaveCount(0);
+  await page.keyboard.press('Escape');
+}
+
 async function setup(page: Page, studio: Studio) {
   const account = await studio.services.core.auth.register({
     email: 'fallback-config@example.test',
@@ -63,8 +79,8 @@ async function fillConnection(
 ) {
   await page.getByLabel(/^服务地址/).fill(`https://${host}.invalid/v1`);
   await page.getByLabel('API Key（接口密钥）', { exact: true }).fill(secret);
-  await expect(page.getByRole('button', { name: model, exact: true })).toBeVisible();
-  await page.getByRole('button', { name: model, exact: true }).click();
+  await expectListed(page, model);
+  await pickModel(page, model);
   await page.getByLabel(backup ? '启用此备用资源' : '将此模型用于创作', { exact: true }).check();
 }
 
@@ -74,7 +90,7 @@ async function save(page: Page) {
       new URL(item.url()).pathname === '/api/v1/model-connections' &&
       item.request().method() === 'PUT',
   );
-  await page.getByRole('button', { name: '仅保存配置', exact: true }).click();
+  await page.getByRole('button', { name: '保存配置', exact: true }).click();
   expect((await response).status()).toBe(200);
   await expect(page.getByText('模型配置已保存。', { exact: true })).toBeVisible();
 }
@@ -266,7 +282,7 @@ test('scopes saved-key discovery to the selected backup and never reuses it auto
     .getByRole('button', { name: /资源乙/ })
     .click();
   await page.getByLabel(/^服务地址/).fill('https://different-host.invalid/v1');
-  await expect(page.getByRole('button', { name: '刷新目录', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '刷新模型列表', exact: true })).toBeDisabled();
   const beforeNewKey = discoveries.length;
   await page.waitForTimeout(800);
   expect(discoveries).toHaveLength(beforeNewKey);
@@ -278,7 +294,7 @@ test('scopes saved-key discovery to the selected backup and never reuses it auto
     secret: 'synthetic-new-b-key',
   });
   await page.getByLabel('保存时移除此密钥', { exact: true }).check();
-  await expect(page.getByRole('button', { name: '刷新目录', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: '刷新模型列表', exact: true })).toBeDisabled();
   await page.waitForTimeout(800);
   expect(discoveries).toHaveLength(beforeNewKey + 1);
   const original = studio.services.settings.connections.runtime(account.workspace.id, 'image')!;

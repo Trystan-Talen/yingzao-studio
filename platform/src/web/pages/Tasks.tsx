@@ -69,7 +69,7 @@ export function Tasks() {
         <h2>{t('全部创作记录')}</h2>
         <span>{t('已提交的任务会持续保留')}</span>
       </div>
-      <TaskList syncUrl />
+      <TaskList syncUrl layout="grid" />
     </div>
   );
 }

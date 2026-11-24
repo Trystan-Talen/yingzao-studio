@@ -34,6 +34,17 @@ export interface TaskExecutionLogsDto {
   status: string;
   stage: string;
   diagnosis: string;
+  /** Most recent concrete failure with the upstream wording, for platform admins only. */
+  rootCause?: {
+    origin: 'planning' | 'execution';
+    stage?: string;
+    resource?: string;
+    httpStatus?: number;
+    errorCode?: string;
+    message?: string;
+    upstream?: string;
+    createdAt: string;
+  };
   waitingForReconciliation: number;
   items: {
     id: string;

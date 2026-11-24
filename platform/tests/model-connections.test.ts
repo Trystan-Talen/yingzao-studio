@@ -173,6 +173,46 @@ describe('model resource configuration', () => {
     await request('PUT', '/model-connections', input({ fallbackResources: [] }));
     expect(service.get(wid, 'text').fallbackResources).toEqual([]);
   });
+  it('swaps a backup with the primary on the server, keeping each key with its own resource', async () => {
+    const backup = {
+      id: 'backup-one',
+      name: '备用一',
+      protocol: 'openai-chat' as const,
+      baseUrl: 'https://backup.example/v1',
+      modelsUrl: '',
+      model: 'backup-text',
+      secret: 'backup-private-test-key',
+      enabled: false,
+    };
+    const service = instance.services.settings.connections;
+    service.update(wid, input({ fallbackResources: [backup] }));
+    const revision = service.revision(wid, 'image.generate');
+    const response = await request('POST', '/model-connections/text/promote', {
+      resourceId: backup.id,
+    });
+    expect(response.statusCode).toBe(200);
+    expect(JSON.stringify(response.json())).not.toContain('private-test-key');
+    const runtime = service.runtime(wid, 'text')!;
+    expect(runtime).toMatchObject({
+      baseUrl: 'https://backup.example/v1',
+      model: 'backup-text',
+      secret: 'backup-private-test-key',
+    });
+    expect(runtime.fallbackResources).toEqual([
+      expect.objectContaining({
+        id: backup.id,
+        name: '原首选资源',
+        baseUrl: 'https://fixture.example/v1',
+        model: 'test-model',
+        secret: 'private-test-key-8375',
+      }),
+    ]);
+    expect(service.revision(wid, 'image.generate')).not.toBe(revision);
+    expect(
+      (await request('POST', '/model-connections/text/promote', { resourceId: 'missing' }))
+        .statusCode,
+    ).toBe(404);
+  });
   it('does not reuse a primary or different fallback key for directory discovery and rejects cross-host credential movement atomically', async () => {
     const backup = {
       id: 'backup-one',
@@ -485,9 +525,14 @@ describe('read-only model discovery', () => {
     expect((await service.previewModels(wid, video)).discoveryMessage).toContain(
       '没有统一模型目录',
     );
-    expect(discover).toHaveBeenCalledTimes(1);
-    await service.previewModels(wid, { ...video, modelsUrl: 'https://fixture.example/v1/models' });
+    // Without a directory address the same site's /v1/models is tried first.
+    expect(discover).toHaveBeenCalledTimes(2);
     expect(String(discover.mock.calls[1]?.[0])).toBe('https://fixture.example/v1/models');
+    await service.previewModels(wid, {
+      ...video,
+      modelsUrl: 'https://fixture.example/custom/models',
+    });
+    expect(String(discover.mock.calls[2]?.[0])).toBe('https://fixture.example/custom/models');
   });
   it('authenticates draft discovery, validates input and marks responses as non-cacheable', async () => {
     const preview = vi

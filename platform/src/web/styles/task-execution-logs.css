@@ -32,3 +32,38 @@
   font-size: 12px;
   color: var(--muted);
 }
+
+.execution-root-cause {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--danger, #e5484d) 45%, transparent);
+  border-radius: var(--yz-r-md, 10px);
+  background: color-mix(in srgb, var(--danger, #e5484d) 8%, transparent);
+}
+.execution-root-cause strong {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 13px;
+}
+.execution-root-cause strong span,
+.execution-root-cause p > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.execution-root-cause p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.execution-root-cause code {
+  display: block;
+  margin-top: 4px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: 12px var(--yz-font-mono, monospace);
+}

@@ -1429,6 +1429,20 @@ export function Composer({
         aria-describedby={promptRequested && !prompt.trim() ? promptHintId : undefined}
         value={prompt}
         onChange={(e) => editPrompt(e.target.value, e.target.selectionStart)}
+        // ⌘/Ctrl + Enter generates, like other creative tools; plain Enter keeps a newline.
+        aria-keyshortcuts="Meta+Enter Control+Enter"
+        onKeyDown={(event) => {
+          if (
+            event.key !== 'Enter' ||
+            !(event.metaKey || event.ctrlKey) ||
+            event.nativeEvent.isComposing
+          )
+            return;
+          event.preventDefault();
+          composerRef.current
+            ?.querySelector<HTMLButtonElement>('.submit-row > .button.primary:not(:disabled)')
+            ?.click();
+        }}
         placeholder={
           kind === 'image'
             ? t('比如：给这款精华瓶做一张小红书氛围图，清晨窗边，干净自然。')
@@ -2348,6 +2362,10 @@ export function Composer({
         <CreativeBrief
           reviewExpanded={isReplica}
           planningMode={planningMode}
+          plannerUnavailable={creativeBrief.plannerUnavailable}
+          onSwitchDirect={
+            !directModeUnsupported && canEdit ? () => setPlanningMode('direct') : undefined
+          }
           preparation={creativeBrief.preparation}
           answers={creativeBrief.answers}
           busy={creativeBrief.busy}

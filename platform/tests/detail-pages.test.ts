@@ -366,7 +366,7 @@ it('recovers only the cached screen after a download failure without re-running 
   await run.runItem(run.claim()!);
   instance.services.db.sqlite
     .prepare(
-      "UPDATE job_items SET recovery_failures=10,next_attempt_at='2000-01-01T00:00:00.000Z' WHERE id=?",
+      "UPDATE job_items SET recovery_failures=30,next_attempt_at='2000-01-01T00:00:00.000Z' WHERE id=?",
     )
     .run(job.items[0]!.id);
   await run.runItem(run.claim()!);

@@ -756,12 +756,6 @@ function ProjectWorkbench({ projectId }: { projectId: string }) {
             )}
             {focusedJobId && (
               <div className="focused-task" ref={focusedRef} aria-label={t('当前查看的任务')}>
-                <div className="focused-task-heading">
-                  <span>{t('本次创作')}</span>
-                  <Link to={`/workbench/${projectId}`} className="text-button">
-                    {t('查看项目全部任务')}
-                  </Link>
-                </div>
                 {focusedQuery.isLoading && !focusedJob && (
                   <Loading label={t('正在读取指定任务…')} />
                 )}

@@ -36,6 +36,12 @@ import { now, type JobRow, type ItemRow, type QuoteRow } from './types';
 import { currentJobStage, recoverablePhase } from './progress';
 import { hasNativeProcessingCheckpoint } from './native-artifacts';
 import { backgroundReviewForItem } from './background-review';
+import { textToVideoAlternative } from './native-capture';
+
+/** Fixed SQL predicates over jobs.operation (no user input) for the image/video tabs. */
+const VIDEO_OPERATION_SQL = "(operation LIKE 'video.%' OR operation='local.video-trim')";
+const IMAGE_OPERATION_SQL =
+  "(operation NOT LIKE 'video.%' AND operation NOT IN ('local.video-trim','text.assist','media.import','image.ocr'))";
 const PRICING = 'local-budget-v2-exact-processing';
 export function createTaskServices(db: DatabaseContext, core: CoreServices, config: AppConfig) {
   const sql = db.sqlite,
@@ -149,6 +155,14 @@ export function createTaskServices(db: DatabaseContext, core: CoreServices, conf
               ? i.next_attempt_at
               : null,
           canResume: i.status === 'reconciliation_required' && !!recoverableItemPhase(i) && !retry,
+          // Stopped before any video was submitted, with a plan that can run as text-to-video.
+          ...(i.status === 'failed' &&
+          !i.remote_id &&
+          !retry &&
+          textToVideoAlternative(input) &&
+          !sql.prepare('SELECT 1 FROM native_generation_frames WHERE item_id=?').get(i.id)
+            ? { textToVideoRetry: true }
+            : {}),
         };
       }),
       outputAssets,
@@ -480,6 +494,8 @@ export function createTaskServices(db: DatabaseContext, core: CoreServices, conf
       // These items are server-frozen plans (or persisted retry snapshots), never client plans.
       // An approved original reference does not incur an image-generation submission.
       if (item.nativePlan?.firstFrame?.mode === 'reference') return false;
+      // Text-to-video submits no image request at all.
+      if (item.nativePlan?.firstFrame?.mode === 'none') return false;
       if (!retryItemIds?.[index]) return true;
       const source = sql
         .prepare(
@@ -595,6 +611,7 @@ export function createTaskServices(db: DatabaseContext, core: CoreServices, conf
     wid: string,
     id: string,
     capabilityRevision?: string,
+    alternative?: 'text-to-video',
   ): QuoteDto {
     const job = getRow(actor, wid, id);
     if (job.billing_channel !== channelForActor(actor))
@@ -619,16 +636,28 @@ export function createTaskServices(db: DatabaseContext, core: CoreServices, conf
       );
     const context = frozenCreativeContext(db, actor, wid, input);
     if (context) assertCreativeKnowledgeFresh(context);
+    const items = retryable.map((r) =>
+      jobInputSchema.parse({
+        ...JSON.parse(r.input_json),
+        ...(capabilityRevision ? { capabilityRevision } : {}),
+      }),
+    );
     const quote = writeQuote(
       actor,
       wid,
       input,
-      retryable.map((r) =>
-        jobInputSchema.parse({
-          ...JSON.parse(r.input_json),
-          ...(capabilityRevision ? { capabilityRevision } : {}),
-        }),
-      ),
+      alternative === 'text-to-video'
+        ? items.map((item) => {
+            const converted = textToVideoAlternative(item);
+            if (!converted)
+              throw new AppError(
+                409,
+                'TEXT_TO_VIDEO_UNAVAILABLE',
+                '这个任务使用了参考图、复刻或受控运镜，不能改为直接文生视频。',
+              );
+            return converted;
+          })
+        : items,
       id,
       retryable.map((r) => r.id),
     );
@@ -977,6 +1006,7 @@ export function createTaskServices(db: DatabaseContext, core: CoreServices, conf
       downloaded?: 'true' | 'false';
       archived?: 'true' | 'false';
       q?: string;
+      media?: 'image' | 'video';
     } = {},
   ) {
     core.requireAccess(actor, wid, 'read');
@@ -1025,6 +1055,15 @@ export function createTaskServices(db: DatabaseContext, core: CoreServices, conf
       clauses.push('operation=?');
       args.push(query.operation);
     }
+    // Media tabs: counts use every other filter, so each tab shows what it would list.
+    const baseWhere = clauses.join(' AND ');
+    const counts = sql
+      .prepare(
+        `SELECT COUNT(*) AS total,COALESCE(SUM(${VIDEO_OPERATION_SQL}),0) AS video,COALESCE(SUM(${IMAGE_OPERATION_SQL}),0) AS image FROM jobs WHERE ${baseWhere}`,
+      )
+      .get(...args) as { total: number; video: number; image: number };
+    if (query.media === 'video') clauses.push(VIDEO_OPERATION_SQL);
+    if (query.media === 'image') clauses.push(IMAGE_OPERATION_SQL);
     const where = clauses.join(' AND ');
     const total = (
       sql.prepare(`SELECT COUNT(*) AS n FROM jobs WHERE ${where}`).get(...args) as { n: number }
@@ -1032,7 +1071,13 @@ export function createTaskServices(db: DatabaseContext, core: CoreServices, conf
     const rows = sql
       .prepare(`SELECT * FROM jobs WHERE ${where} ORDER BY created_at DESC,id LIMIT ? OFFSET ?`)
       .all(...args, pageSize, (page - 1) * pageSize) as JobRow[];
-    return { items: rows.map((r) => dto(actor, r)), total, page, pageSize };
+    return {
+      items: rows.map((r) => dto(actor, r)),
+      total,
+      page,
+      pageSize,
+      mediaCounts: { all: counts.total, image: counts.image, video: counts.video },
+    };
   }
   function pending(actor: Actor, wid: string, documentId?: string) {
     core.requireAccess(actor, wid, 'read');

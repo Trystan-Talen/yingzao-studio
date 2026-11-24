@@ -1,9 +1,11 @@
 import { z } from 'zod';
 
-/** An explicit planner decision, frozen by the server. Missing means legacy generation. */
+/** An explicit planner decision, frozen by the server. Missing means legacy generation.
+ * `none` is text-to-video: no still is generated and the video model composes the scene. */
 export const nativeFirstFrameSchema = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('generate') }).strict(),
   z.object({ mode: z.literal('reference'), assetId: z.string().uuid() }).strict(),
+  z.object({ mode: z.literal('none') }).strict(),
 ]);
 
 /** Only narrowly scoped, confirmed static-scene motion can synthesize an endpoint. */

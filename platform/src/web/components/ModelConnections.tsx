@@ -2,17 +2,18 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   AlertCircle,
+  ArrowUpToLine,
   Check,
   Eye,
   EyeOff,
   Image,
   KeyRound,
   LoaderCircle,
-  RefreshCw,
   Plus,
-  Trash2,
+  RefreshCw,
   Save,
   Text,
+  Trash2,
   Video,
 } from 'lucide-react';
 import type {
@@ -23,15 +24,7 @@ import type {
 } from '../../contracts/model-connections';
 import { isKnownSeedreamModel } from '../../contracts/model-connections';
 import { useStudio } from '../context';
-import {
-  api,
-  apiQueryKey,
-  dateTime,
-  errorMessage,
-  useApi,
-  useRefresh,
-  type Page,
-} from '../lib/api';
+import { api, apiQueryKey, errorMessage, useApi, useRefresh, type Page } from '../lib/api';
 import { t } from '../lib/i18n';
 import { useModelDirectory } from '../lib/use-model-directory';
 import { DemoModeGenerationNotice } from './DemoModeGenerationNotice';
@@ -162,8 +155,12 @@ function ModelConnectionEditor({
   const canDiscover = preview.isDraft
     ? preview.canDiscover
     : connection.configured && !!connection.baseUrl;
-  const hasChanges =
-    !!resourceDrafts[kind] || Object.keys(drafts).some((key) => key.startsWith(`${kind}:`));
+  const kindHasChanges = (value: ModelConnectionKind) =>
+    !!resourceDrafts[value] || Object.keys(drafts).some((key) => key.startsWith(`${value}:`));
+  const hasChanges = kindHasChanges(kind);
+  const savedBackup = primary.fallbackResources?.find((item) => item.id === resourceId);
+  const canPromote =
+    resourceId !== 'primary' && !!savedBackup?.configured && !!savedBackup.model && !hasChanges;
 
   function acceptConnection(value: ModelConnectionDto) {
     // The mutation response is authoritative even when the following refresh fails.
@@ -179,7 +176,18 @@ function ModelConnectionEditor({
           : current,
     );
   }
-
+  function clearKindDrafts(value: ModelConnectionKind) {
+    setDrafts((old) => {
+      const next = { ...old };
+      for (const key of Object.keys(next)) if (key.startsWith(`${value}:`)) delete next[key];
+      return next;
+    });
+    setResourceDrafts((old) => {
+      const next = { ...old };
+      delete next[value];
+      return next;
+    });
+  }
   function update(change: Partial<Draft>) {
     setDrafts((old) => ({ ...old, [draftKey]: { ...draft, ...change } }));
     setError(null);
@@ -187,6 +195,13 @@ function ModelConnectionEditor({
   }
   function chooseResource(id: string) {
     setResourceId(id);
+    setShowSecret(false);
+    setError(null);
+    setMessage(null);
+  }
+  function chooseKind(value: ModelConnectionKind) {
+    setKind(value);
+    setResourceId('primary');
     setShowSecret(false);
     setError(null);
     setMessage(null);
@@ -200,8 +215,8 @@ function ModelConnectionEditor({
       protocol: primary.protocol,
       baseUrl: '',
       modelsUrl: '',
-      model: primary.model,
-      enabled: false,
+      model: '',
+      enabled: true,
       configured: false,
       keyHint: null,
       revision: null,
@@ -249,79 +264,15 @@ function ModelConnectionEditor({
     });
   }
 
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const submitter = (event.nativeEvent as SubmitEvent).submitter;
-    await run(submitter?.getAttribute('value') === 'discover' ? 'save-discover' : 'save');
-  }
-
-  async function run(mode: 'save' | 'save-discover' | 'discover') {
-    if (requestActive.current || !connection || !primary) return;
+  async function guarded(task: () => Promise<void>) {
+    if (requestActive.current) return;
     requestActive.current = true;
     setBusy(true);
-    setDiscoveryBusy(mode === 'discover');
     setError(null);
     setMessage(null);
-    let saved = false;
     try {
-      if (mode !== 'discover') {
-        const result = await api<ModelConnectionDto>(
-          '/model-connections',
-          {
-            method: 'PUT',
-            body: JSON.stringify({
-              kind,
-              ...resourceInput(primary, 'primary'),
-              fallbackResources: resources.map((item) => ({
-                id: item.id,
-                name: (drafts[`${kind}:${item.id}`]?.name ?? item.name).trim(),
-                ...resourceInput(item, item.id),
-              })),
-            }),
-          },
-          workspaceId,
-        );
-        acceptConnection(result);
-        saved = true;
-        setDrafts((old) => {
-          const next = { ...old };
-          for (const key of Object.keys(next)) if (key.startsWith(`${kind}:`)) delete next[key];
-          return next;
-        });
-        setResourceDrafts((old) => {
-          const next = { ...old };
-          delete next[kind];
-          return next;
-        });
-        setShowSecret(false);
-      }
-      if (mode !== 'save') {
-        setDiscoveryBusy(true);
-        const result = await api<ModelConnectionDto>(
-          `/model-connections/${kind}/models`,
-          {
-            method: 'POST',
-            ...(resourceId !== 'primary' ? { body: JSON.stringify({ resourceId }) } : {}),
-          },
-          workspaceId,
-        );
-        acceptConnection(result);
-        const refreshed =
-          resourceId === 'primary'
-            ? result
-            : result.fallbackResources?.find((item) => item.id === resourceId);
-        setMessage(
-          refreshed?.discoveryStatus === 'connected'
-            ? t(saved ? '配置已保存，模型目录已同步。' : '模型目录已同步。')
-            : t(
-                saved
-                  ? '配置已保存，模型目录暂未同步。可以手动填写模型标识。'
-                  : '模型目录暂未同步。可以手动填写模型标识。',
-              ),
-        );
-      } else setMessage(t('模型配置已保存。'));
+      await task();
     } catch (cause) {
-      if (saved) setMessage(t('配置已保存，模型目录暂未同步。可以手动填写模型标识。'));
       setError(errorMessage(cause));
     } finally {
       await refresh();
@@ -331,408 +282,459 @@ function ModelConnectionEditor({
     }
   }
 
+  /** Refresh one saved resource's directory; failures stay in the model step. */
+  async function refreshDirectory(id = resourceId) {
+    setDiscoveryBusy(true);
+    const result = await api<ModelConnectionDto>(
+      `/model-connections/${kind}/models`,
+      {
+        method: 'POST',
+        ...(id !== 'primary' ? { body: JSON.stringify({ resourceId: id }) } : {}),
+      },
+      workspaceId,
+    );
+    acceptConnection(result);
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!primary) return;
+    // A saved directory belongs to its site and key; reload it for every resource whose
+    // address, directory or key changed, and for any that was never queried.
+    const changed = new Set(
+      [
+        { id: 'primary', value: primary as ModelConnectionDto },
+        ...resources.map((item) => ({ id: item.id, value: item as ModelConnectionDto })),
+      ]
+        .filter(({ id, value }) => {
+          const current = drafts[`${kind}:${id}`];
+          return (
+            !!current &&
+            !current.removeSecret &&
+            (!!current.secret.trim() ||
+              current.baseUrl.trim() !== value.baseUrl ||
+              current.modelsUrl.trim() !== value.modelsUrl)
+          );
+        })
+        .map(({ id }) => id),
+    );
+    await guarded(async () => {
+      const result = await api<ModelConnectionDto>(
+        '/model-connections',
+        {
+          method: 'PUT',
+          body: JSON.stringify({
+            kind,
+            ...resourceInput(primary, 'primary'),
+            fallbackResources: resources.map((item) => ({
+              id: item.id,
+              name: (drafts[`${kind}:${item.id}`]?.name ?? item.name).trim(),
+              ...resourceInput(item, item.id),
+            })),
+          }),
+        },
+        workspaceId,
+      );
+      acceptConnection(result);
+      clearKindDrafts(kind);
+      setShowSecret(false);
+      setMessage(t('模型配置已保存。'));
+      const saved = [
+        { id: 'primary', value: result as ModelConnectionDto },
+        ...(result.fallbackResources ?? []).map((item) => ({ id: item.id, value: item })),
+      ].filter(
+        ({ id, value }) =>
+          value.configured &&
+          !!value.baseUrl &&
+          (changed.has(id) || value.discoveryStatus === 'never'),
+      );
+      for (const { id } of saved) await refreshDirectory(id).catch(() => undefined);
+    });
+  }
+
+  async function promote() {
+    const name = drafts[draftKey]?.name ?? savedBackup?.name ?? '';
+    await guarded(async () => {
+      const result = await api<ModelConnectionDto>(
+        `/model-connections/${kind}/promote`,
+        { method: 'POST', body: JSON.stringify({ resourceId }) },
+        workspaceId,
+      );
+      acceptConnection(result);
+      clearKindDrafts(kind);
+      setResourceId('primary');
+      setMessage(t('已将「{name}」设为首选资源，原首选资源已转为备用。').replace('{name}', name));
+    });
+  }
+
+  const resourceLabel = (item: ModelFallbackResourceDto, index: number) =>
+    drafts[`${kind}:${item.id}`]?.name ?? item.name ?? `${t('备用')} ${index + 1}`;
+
   return (
     <div className="model-connections section-spaced">
       <div className="model-connections-intro">
         <h2>{t('连接创作模型')}</h2>
-        <p>{t('分别连接文本、图片和视频服务，可使用同一中转站，也可独立配置。')}</p>
-        <p>{t('图片生成需启用图片服务；视频生成还需视频服务。开启思考模式时才需要文本规划。')}</p>
+        <p>
+          {t(
+            '填写服务地址与密钥即可自动获取模型列表；可为每种用途添加备用资源，首选不可用时自动切换。',
+          )}
+        </p>
       </div>
-      <div className="model-connection-stages" role="group" aria-label={t('模型用途')}>
-        {stages.map(({ kind: value, title, icon: Icon }, index) => {
-          const item = connections.find((entry) => entry.kind === value);
-          return (
-            <button
-              key={value}
-              type="button"
-              className={kind === value ? 'active' : ''}
-              aria-pressed={kind === value}
-              disabled={busy}
-              onClick={() => {
-                setKind(value);
-                setResourceId('primary');
-                setShowSecret(false);
-                setError(null);
-                setMessage(null);
-              }}
-            >
-              <span className="model-stage-icon">
-                <Icon size={19} />
-              </span>
-              <span className="model-stage-copy">
-                <strong>
-                  <span>{index + 1}</span>
-                  {t(title)}
-                </strong>
-                <small>{t(item?.configured && item.enabled ? '已配置' : '未启用')}</small>
-              </span>
-              {(resourceDrafts[value] ||
-                Object.keys(drafts).some((key) => key.startsWith(`${value}:`))) && (
-                <span className="model-draft-dot" title={t('尚未保存')} />
-              )}
-            </button>
-          );
-        })}
-      </div>
-      <div className="model-resource-selector" role="group" aria-label={t('接口资源')}>
-        <button
-          type="button"
-          aria-pressed={resourceId === 'primary'}
-          disabled={busy}
-          onClick={() => chooseResource('primary')}
-        >
-          {t('首选资源')}
-        </button>
-        {resources.map((item, index) => (
-          <button
-            type="button"
-            key={item.id}
-            aria-pressed={resourceId === item.id}
-            disabled={busy}
-            onClick={() => chooseResource(item.id)}
-          >
-            <span>{t('备用 {index}').replace('{index}', String(index + 1))}</span>
-            {drafts[`${kind}:${item.id}`]?.name ?? item.name}
-          </button>
-        ))}
-        {resources.length < 2 && (
-          <Button variant="ghost" disabled={busy || !primary.configured} onClick={addResource}>
-            <Plus size={14} />
-            {t('添加备用资源')}
-          </Button>
-        )}
-      </div>
-      <p className="model-resource-policy">
-        {t(
-          '首选资源明确拒绝请求时，按顺序尝试已启用的备用资源。超时、结果未知或已受理的任务不会自动重复提交。',
-        )}
-      </p>
-      {!primary.configured && <p className="field-hint">{t('先保存首选资源，再添加备用资源。')}</p>}
-      <section className="panel model-connection-panel" aria-label={t(stage.title)}>
-        <div className="model-connection-heading">
-          <div>
-            <h3>{t(stage.title)}</h3>
-            <p>{t(stage.description)}</p>
+      <div className="model-config-layout">
+        <nav className="model-kind-nav" aria-label={t('模型用途')}>
+          {stages.map(({ kind: value, title, icon: Icon }) => {
+            const item = connections.find((entry) => entry.kind === value);
+            const ready = !!item?.configured && !!item.enabled;
+            return (
+              <button
+                key={value}
+                type="button"
+                className={kind === value ? 'active' : ''}
+                aria-pressed={kind === value}
+                disabled={busy}
+                onClick={() => chooseKind(value)}
+              >
+                <span className="model-stage-icon">
+                  <Icon size={18} />
+                </span>
+                <span className="model-stage-copy">
+                  <strong>{t(title)}</strong>
+                  <small className={ready ? 'is-ready' : ''}>
+                    {ready ? item.model || t('已配置') : t('未启用')}
+                  </small>
+                </span>
+                {kindHasChanges(value) && (
+                  <span className="model-draft-dot" title={t('尚未保存')} />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <section className="panel model-config-panel" aria-label={t(stage.title)}>
+          <div className="model-connection-heading">
+            <div>
+              <h3>{t(stage.title)}</h3>
+              <p>{t(stage.description)}</p>
+            </div>
+            <Badge tone={connection.configured && connection.enabled ? 'green' : 'neutral'}>
+              {t(connection.configured && connection.enabled ? '已启用' : '未启用')}
+            </Badge>
           </div>
-          <Badge tone={connection.configured && connection.enabled ? 'green' : 'neutral'}>
-            {t(connection.configured && connection.enabled ? '已配置' : '未启用')}
-          </Badge>
-        </div>
-        <form onSubmit={(event) => void save(event)}>
-          <fieldset disabled={busy} className="model-connection-fields">
-            {resourceId !== 'primary' && (
-              <div className="model-resource-heading">
-                <Field label={t('资源名称')}>
+
+          <div className="model-resource-selector" role="group" aria-label={t('接口资源')}>
+            <button
+              type="button"
+              aria-pressed={resourceId === 'primary'}
+              disabled={busy}
+              onClick={() => chooseResource('primary')}
+            >
+              {t('首选资源')}
+            </button>
+            {resources.map((item, index) => (
+              <button
+                type="button"
+                key={item.id}
+                aria-pressed={resourceId === item.id}
+                disabled={busy}
+                onClick={() => chooseResource(item.id)}
+              >
+                <span>{t('备用 {index}').replace('{index}', String(index + 1))}</span>
+                {resourceLabel(item, index)}
+              </button>
+            ))}
+            {resources.length < 2 && (
+              <Button
+                variant="ghost"
+                disabled={busy || !primary.configured}
+                title={primary.configured ? undefined : t('先保存首选资源，再添加备用资源。')}
+                onClick={addResource}
+              >
+                <Plus size={14} />
+                {t('添加备用资源')}
+              </Button>
+            )}
+          </div>
+
+          <form onSubmit={(event) => void save(event)}>
+            <fieldset disabled={busy} className="model-connection-fields">
+              {resourceId !== 'primary' && (
+                <div className="model-resource-heading">
+                  <Field label={t('资源名称')}>
+                    <input
+                      required
+                      maxLength={80}
+                      value={draft.name}
+                      onChange={(event) => update({ name: event.target.value })}
+                    />
+                  </Field>
+                  <div className="model-resource-actions">
+                    <Button
+                      variant="secondary"
+                      disabled={!canPromote}
+                      title={
+                        canPromote
+                          ? undefined
+                          : t('先保存此备用资源的地址、密钥和模型，再设为首选。')
+                      }
+                      onClick={() => void promote()}
+                    >
+                      <ArrowUpToLine size={14} />
+                      {t('设为首选')}
+                    </Button>
+                    <Button variant="ghost" onClick={removeResource}>
+                      <Trash2 size={14} />
+                      {t('移除备用资源')}
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              <div className="model-config-step">
+                <h4>
+                  <span>1</span>
+                  {t('连接服务')}
+                </h4>
+                <Field
+                  label={t('服务地址')}
+                  hint={t(
+                    kind === 'video'
+                      ? '填写完整视频任务地址，例如 https://站点/api/v3/contents/generations/tasks。'
+                      : '填写接口基础地址，例如 https://站点/v1；保留中转站要求的路径。',
+                  )}
+                >
                   <input
+                    type="url"
                     required
-                    maxLength={80}
-                    value={draft.name}
-                    onChange={(event) => update({ name: event.target.value })}
+                    maxLength={1000}
+                    value={draft.baseUrl}
+                    onChange={(event) => update({ baseUrl: event.target.value })}
+                    placeholder={
+                      kind === 'video'
+                        ? 'https://example.com/api/v3/contents/generations/tasks'
+                        : 'https://example.com/v1'
+                    }
+                    autoComplete="off"
+                    spellCheck={false}
+                    dir="ltr"
                   />
                 </Field>
-                <Button variant="ghost" onClick={removeResource}>
-                  <Trash2 size={14} />
-                  {t('移除备用资源')}
-                </Button>
-              </div>
-            )}
-            <Field
-              label={t('服务地址')}
-              hint={t(
-                kind === 'video'
-                  ? '填写完整视频任务地址，例如 https://站点/api/v3/contents/generations/tasks。'
-                  : '填写接口基础地址，例如 https://站点/v1；保留中转站要求的路径。',
-              )}
-            >
-              <input
-                type="url"
-                required
-                maxLength={1000}
-                value={draft.baseUrl}
-                onChange={(event) => update({ baseUrl: event.target.value })}
-                placeholder={
-                  kind === 'video'
-                    ? 'https://example.com/api/v3/contents/generations/tasks'
-                    : 'https://example.com/v1'
-                }
-                autoComplete="off"
-                spellCheck={false}
-                dir="ltr"
-              />
-            </Field>
-            <div className="field">
-              <label className="field-label" htmlFor={`${inputId}-secret`}>
-                {t('API Key（接口密钥）')}
-              </label>
-              <div className="model-secret-input">
-                <input
-                  id={`${inputId}-secret`}
-                  type={showSecret ? 'text' : 'password'}
-                  maxLength={4096}
-                  value={draft.secret}
-                  onChange={(event) => update({ secret: event.target.value })}
-                  autoComplete="new-password"
-                  spellCheck={false}
-                  disabled={draft.removeSecret}
-                  placeholder={
-                    connection.configured ? t('留空保留已保存密钥') : t('填写服务商提供的密钥')
-                  }
-                  aria-describedby={`${inputId}-secret-hint`}
-                  dir="ltr"
-                />
-                <IconButton
-                  label={t(showSecret ? '隐藏新输入的密钥' : '显示新输入的密钥')}
-                  onClick={() => setShowSecret((old) => !old)}
-                  disabled={!draft.secret || draft.removeSecret}
-                  aria-pressed={showSecret}
-                >
-                  {showSecret ? <EyeOff size={18} /> : <Eye size={18} />}
-                </IconButton>
-              </div>
-              <span className="field-hint" id={`${inputId}-secret-hint`}>
-                {connection.keyHint && (
-                  <span>
-                    {t('已保存密钥')}：{connection.keyHint}。{' '}
+                <div className="field">
+                  <label className="field-label" htmlFor={`${inputId}-secret`}>
+                    {t('API Key（接口密钥）')}
+                  </label>
+                  <div className="model-secret-input">
+                    <input
+                      id={`${inputId}-secret`}
+                      type={showSecret ? 'text' : 'password'}
+                      maxLength={4096}
+                      value={draft.secret}
+                      onChange={(event) => update({ secret: event.target.value })}
+                      autoComplete="new-password"
+                      spellCheck={false}
+                      disabled={draft.removeSecret}
+                      placeholder={
+                        connection.configured
+                          ? t('已保存 {hint}，留空则保留').replace(
+                              '{hint}',
+                              connection.keyHint ?? '',
+                            )
+                          : t('填写服务商提供的密钥')
+                      }
+                      aria-describedby={`${inputId}-secret-hint`}
+                      dir="ltr"
+                    />
+                    <IconButton
+                      label={t(showSecret ? '隐藏新输入的密钥' : '显示新输入的密钥')}
+                      onClick={() => setShowSecret((old) => !old)}
+                      disabled={!draft.secret || draft.removeSecret}
+                      aria-pressed={showSecret}
+                    >
+                      {showSecret ? <EyeOff size={18} /> : <Eye size={18} />}
+                    </IconButton>
+                  </div>
+                  <span className="field-hint" id={`${inputId}-secret-hint`}>
+                    {t('密钥加密保存在服务端，保存后不回显。')}
                   </span>
-                )}
-                {t('密钥加密保存在服务端，保存后不回显。')}{' '}
-                {t('填写服务地址与密钥后将自动获取模型列表。')}
-              </span>
-              {connection.configured && (
-                <label className="checkbox model-remove-secret">
-                  <input
-                    type="checkbox"
-                    checked={draft.removeSecret}
-                    onChange={(event) => update({ removeSecret: event.target.checked, secret: '' })}
-                  />
-                  {t('保存时移除此密钥')}
-                </label>
-              )}
-            </div>
-            {(directoryLoading || directoryError || directory.discoveryStatus === 'connected') && (
-              <div
-                className={`model-discovery-feedback ${directoryLoading ? 'is-loading' : directoryError ? 'is-error' : 'is-ready'}`}
-                role={directoryError && !directoryLoading ? 'alert' : 'status'}
-                aria-live="polite"
-              >
-                {directoryLoading ? (
-                  <LoaderCircle size={17} className="model-discovery-spinner" />
-                ) : directoryError ? (
-                  <AlertCircle size={17} />
-                ) : (
-                  <Check size={17} />
-                )}
-                <div>
-                  <strong>
-                    {t(
-                      directoryLoading
-                        ? '正在获取模型列表…'
-                        : directoryError
-                          ? '模型列表获取失败'
-                          : '已获取 {count} 个模型',
-                    ).replace('{count}', String(models.length))}
-                  </strong>
-                  <span>
-                    {t(
-                      directoryLoading
-                        ? '正在连接服务商，请稍候。'
-                        : directoryError ||
-                            (models.length
-                              ? '点击模型输入框旁的箭头，可搜索并选择模型。'
-                              : '服务商返回了空目录，可手动填写模型标识。'),
-                    )}
-                  </span>
+                  {connection.configured && (
+                    <label className="checkbox model-remove-secret">
+                      <input
+                        type="checkbox"
+                        checked={draft.removeSecret}
+                        onChange={(event) =>
+                          update({ removeSecret: event.target.checked, secret: '' })
+                        }
+                      />
+                      {t('保存时移除此密钥')}
+                    </label>
+                  )}
                 </div>
-                {directoryError && !directoryLoading && (
+              </div>
+
+              <div className="model-config-step">
+                <h4>
+                  <span>2</span>
+                  {t('选择模型')}
+                </h4>
+                <div
+                  className={`model-discovery-feedback ${directoryLoading ? 'is-loading' : directoryError ? 'is-error' : directory.discoveryStatus === 'connected' ? 'is-ready' : 'is-idle'}`}
+                  role={directoryError && !directoryLoading ? 'alert' : 'status'}
+                  aria-live="polite"
+                >
+                  {directoryLoading ? (
+                    <LoaderCircle size={16} className="model-discovery-spinner" />
+                  ) : directoryError ? (
+                    <AlertCircle size={16} />
+                  ) : directory.discoveryStatus === 'connected' ? (
+                    <Check size={16} />
+                  ) : (
+                    <KeyRound size={16} />
+                  )}
+                  <div>
+                    <strong>
+                      {directoryLoading
+                        ? t('正在获取模型列表…')
+                        : directoryError
+                          ? t('模型列表获取失败')
+                          : directory.discoveryStatus === 'connected'
+                            ? t('已获取 {count} 个模型').replace('{count}', String(models.length))
+                            : t('尚未获取模型列表')}
+                    </strong>
+                    {!directoryLoading && (
+                      <span>
+                        {directoryError
+                          ? t(directoryError)
+                          : directory.discoveryStatus === 'connected'
+                            ? t(
+                                models.length
+                                  ? '在下方下拉框中选择。'
+                                  : '服务商返回了空目录，可手动填写模型标识。',
+                              )
+                            : t('填写服务地址与密钥后将自动获取模型列表。')}
+                      </span>
+                    )}
+                  </div>
                   <Button
                     variant="ghost"
                     type="button"
-                    disabled={!canDiscover || busy}
-                    onClick={() => (preview.isDraft ? preview.retry() : void run('discover'))}
-                  >
-                    <RefreshCw size={14} />
-                    {t('重试获取模型')}
-                  </Button>
-                )}
-              </div>
-            )}
-            <div className="form-grid">
-              <Field label={t('接口协议')}>
-                {kind === 'image' ? (
-                  <select
-                    value={draft.protocol}
-                    onChange={(event) =>
-                      update({ protocol: event.target.value as ModelConnectionProtocol })
+                    disabled={!canDiscover || busy || directoryLoading}
+                    onClick={() =>
+                      preview.isDraft
+                        ? preview.retry()
+                        : void guarded(async () => {
+                            await refreshDirectory();
+                          })
                     }
                   >
-                    <option value="openai-images">{t(protocolNames['openai-images'])}</option>
-                    <option value="seedream-images">{t(protocolNames['seedream-images'])}</option>
-                  </select>
-                ) : (
-                  <input value={t(protocolNames[draft.protocol])} readOnly />
+                    <RefreshCw size={14} />
+                    {t('刷新模型列表')}
+                  </Button>
+                </div>
+                <div className={kind === 'image' ? 'form-grid' : undefined}>
+                  <ModelPicker
+                    key={draftKey}
+                    label={t('模型标识')}
+                    hint={t('从下拉列表选择，也可以直接输入服务商提供的准确标识。')}
+                    required={draft.enabled}
+                    value={draft.model}
+                    onChange={selectModel}
+                    models={models}
+                    loading={directoryLoading}
+                    connected={directory.discoveryStatus === 'connected'}
+                  />
+                  {kind === 'image' && (
+                    <Field label={t('接口协议')} hint={t('选择模型后自动识别，一般无需修改。')}>
+                      <select
+                        value={draft.protocol}
+                        onChange={(event) =>
+                          update({ protocol: event.target.value as ModelConnectionProtocol })
+                        }
+                      >
+                        <option value="openai-images">{t(protocolNames['openai-images'])}</option>
+                        <option value="seedream-images">
+                          {t(protocolNames['seedream-images'])}
+                        </option>
+                      </select>
+                    </Field>
+                  )}
+                </div>
+                {kind === 'text' && (
+                  <ModelPicker
+                    label={t('视觉分析模型（可选）')}
+                    hint={t('参考复刻需要能读取图片的视觉模型，可从同一列表选择。')}
+                    value={draft.visionModel}
+                    onChange={(visionModel) => update({ visionModel })}
+                    models={models}
+                    loading={directoryLoading}
+                    connected={directory.discoveryStatus === 'connected'}
+                    vision
+                  />
                 )}
-              </Field>
-              <ModelPicker
-                key={draftKey}
-                label={t('模型标识')}
-                hint={t('从目录选择或手动填写服务商提供的准确标识。')}
-                required={draft.enabled}
-                value={draft.model}
-                onChange={selectModel}
-                models={models}
-                loading={directoryLoading}
-                connected={directory.discoveryStatus === 'connected'}
-              />
-            </div>
-            {kind === 'text' && (
-              <ModelPicker
-                label={t('视觉分析模型（可选）')}
-                hint={t(
-                  '参考复刻需要能读取图片的视觉模型。可从同一目录选择或手动填写，文本规划模型保持独立。',
+                {kind === 'video' && (
+                  <details className="model-advanced" open={!!draft.modelsUrl}>
+                    <summary>{t('高级：模型目录地址')}</summary>
+                    <Field
+                      label={t('模型目录地址（可选）')}
+                      hint={t('留空时自动尝试同站点的 /v1/models；需与服务地址同一站点。')}
+                    >
+                      <input
+                        type="url"
+                        maxLength={1000}
+                        value={draft.modelsUrl}
+                        onChange={(event) => update({ modelsUrl: event.target.value })}
+                        placeholder="https://api.example.com/v1/models"
+                        autoComplete="off"
+                        spellCheck={false}
+                        dir="ltr"
+                      />
+                    </Field>
+                  </details>
                 )}
-                value={draft.visionModel}
-                onChange={(visionModel) => update({ visionModel })}
-                models={models}
-                loading={directoryLoading}
-                connected={directory.discoveryStatus === 'connected'}
-                vision
-              />
-            )}
-            {kind === 'video' && (
-              <Field
-                label={t('模型目录地址（可选）')}
-                hint={t('填写与服务地址同一站点的完整目录地址；不提供目录时可手动填写模型。')}
-              >
-                <input
-                  type="url"
-                  maxLength={1000}
-                  value={draft.modelsUrl}
-                  onChange={(event) => update({ modelsUrl: event.target.value })}
-                  placeholder="https://api.example.com/v1/models"
-                  autoComplete="off"
-                  spellCheck={false}
-                  dir="ltr"
-                />
-              </Field>
-            )}
-            <label className="checkbox">
-              <input
-                type="checkbox"
-                checked={draft.enabled}
-                onChange={(event) => update({ enabled: event.target.checked })}
-              />
-              {t(resourceId === 'primary' ? '将此模型用于创作' : '启用此备用资源')}
-            </label>
-            {!draft.model.trim() && (
-              <p className="field-hint">
-                {t('填写地址与密钥后自动获取目录，选定模型后保存并启用。')}
-              </p>
-            )}
-            <div className="model-connection-actions">
-              <Button
-                type="submit"
-                name="action"
-                value="discover"
-                busy={busy}
-                disabled={draft.removeSecret}
-              >
-                <Save size={15} />
-                {t('保存并刷新模型')}
-              </Button>
-              <Button type="submit" name="action" value="save" variant="secondary" disabled={busy}>
-                {t('仅保存配置')}
-              </Button>
-              {hasChanges && <span className="field-hint">{t('尚未保存')}</span>}
-              {resources.length > 0 && (
-                <span className="field-hint">{t('保存当前用途的首选及备用资源配置。')}</span>
-              )}
-            </div>
-          </fieldset>
-        </form>
-        {message && (
-          <p className="model-connection-message" role="status">
-            <Check size={16} />
-            {message}
-          </p>
-        )}
-        {error && (
-          <p className="field-error" role="alert">
-            {error}
-          </p>
-        )}
-      </section>
-      <section
-        className="panel model-directory"
-        aria-label={t('模型目录')}
-        aria-busy={directoryLoading}
-      >
-        <div className="model-connection-heading">
-          <div>
-            <h3>{t('模型目录')}</h3>
-            <p>{t('目录仅列出服务商返回的模型；是否支持当前用途与生成效果需实际验证。')}</p>
-          </div>
-          <Button
-            variant="ghost"
-            busy={directoryLoading}
-            disabled={!canDiscover || busy || directoryLoading}
-            onClick={() => (preview.isDraft ? preview.retry() : void run('discover'))}
-          >
-            {!directoryLoading && <RefreshCw size={15} />}
-            {t('刷新目录')}
-          </Button>
-        </div>
-        {directoryLoading ? (
-          <div className="model-directory-skeleton" aria-hidden="true">
-            {Array.from({ length: 6 }, (_, index) => (
-              <span key={index} />
-            ))}
-          </div>
-        ) : models.length ? (
-          <div className="model-directory-list">
-            {models.map((model) => (
-              <button
-                key={model}
-                type="button"
-                className={draft.model === model ? 'selected' : ''}
-                aria-pressed={draft.model === model}
-                disabled={busy}
-                onClick={() => selectModel(model)}
-              >
-                {draft.model === model && <Check size={13} />}
-                <span>{model}</span>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p className="model-directory-empty">{t('暂无模型目录，可先手动填写模型标识并保存。')}</p>
-        )}
-        <div className="model-directory-status">
-          <Badge tone={directory.discoveryStatus === 'connected' ? 'green' : 'neutral'}>
-            {t(
-              directoryLoading
-                ? '目录获取中'
-                : directory.discoveryStatus === 'connected'
-                  ? '目录已同步'
-                  : directory.discoveryStatus === 'never'
-                    ? '目录未查询'
-                    : '目录未同步',
-            )}
-          </Badge>
-          {!directoryLoading && directory.modelsCheckedAt && (
-            <span>{dateTime(directory.modelsCheckedAt)}</span>
+              </div>
+
+              <div className="model-config-step model-config-finish">
+                <h4>
+                  <span>3</span>
+                  {t('启用并保存')}
+                </h4>
+                <label className="checkbox">
+                  <input
+                    type="checkbox"
+                    checked={draft.enabled}
+                    onChange={(event) => update({ enabled: event.target.checked })}
+                  />
+                  {t(resourceId === 'primary' ? '将此模型用于创作' : '启用此备用资源')}
+                </label>
+                <div className="model-connection-actions">
+                  <Button type="submit" busy={busy}>
+                    <Save size={15} />
+                    {t('保存配置')}
+                  </Button>
+                  {hasChanges && <span className="field-hint">{t('尚未保存')}</span>}
+                </div>
+                <p className="model-resource-policy">
+                  {t(
+                    '首选资源明确拒绝请求时，按顺序尝试已启用的备用资源。超时、结果未知或已受理的任务不会自动重复提交。',
+                  )}
+                </p>
+              </div>
+            </fieldset>
+          </form>
+          {message && (
+            <p className="model-connection-message" role="status">
+              <Check size={16} />
+              {message}
+            </p>
           )}
-          {!directoryLoading && models.length > 0 && (
-            <span>
-              {models.length} {t('个模型')}
-            </span>
+          {error && (
+            <p className="field-error" role="alert">
+              {error}
+            </p>
           )}
-        </div>
-        {!directoryLoading && directory.discoveryMessage && (
-          <p className="field-hint">{t(directory.discoveryMessage)}</p>
-        )}
-      </section>
+        </section>
+      </div>
       <p className="model-connections-note">
-        {t('保存与刷新目录不会提交生成任务。实际模型费用由服务商收取。')}
+        {t('保存与刷新模型列表不会提交生成任务。实际模型费用由服务商收取。')}
       </p>
     </div>
   );

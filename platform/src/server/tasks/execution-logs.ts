@@ -137,12 +137,21 @@ export function getTaskExecutionLogs(
             : job.status === 'succeeded'
               ? '任务已完成，结果已保存；调用记录说明实际使用的资源与上游响应。'
               : '请结合条目状态、阶段与调用记录核对本次任务。';
+  const recent = sql
+    .prepare(`SELECT * FROM (${union}) ORDER BY created_at DESC,origin,id DESC LIMIT 300`)
+    .all(...values) as {
+    origin: 'planning' | 'execution';
+    event_json: string;
+    created_at: string;
+  }[];
+  const rootCause = findRootCause(recent);
   return {
     jobId,
     providerId: job.providerId,
     status: job.status,
     stage: job.stage,
     diagnosis,
+    ...(rootCause ? { rootCause } : {}),
     waitingForReconciliation: waiting.n,
     items: items.map((item) => ({
       id: item.id,
@@ -216,4 +225,57 @@ export function registerExecutionLogRoutes(
       };
     },
   );
+}
+
+/** Upstream wording from sanitized metadata: OpenAI-style `error.message`, then common fields. */
+function upstreamText(metadata: unknown): string | undefined {
+  if (!metadata || typeof metadata !== 'object') return undefined;
+  const value = metadata as Record<string, unknown>;
+  const error = value.error;
+  const candidates = [
+    error && typeof error === 'object' ? (error as Record<string, unknown>).message : error,
+    value.message,
+    value.detail,
+    value.reason,
+  ];
+  const text = candidates.find((item): item is string => typeof item === 'string' && !!item.trim());
+  return text?.slice(0, 600);
+}
+
+function findRootCause(
+  rows: { origin: 'planning' | 'execution'; event_json: string; created_at: string }[],
+): TaskExecutionLogsDto['rootCause'] {
+  const failures = rows.flatMap((row) => {
+    try {
+      const event = sanitizeExecutionEvent(JSON.parse(row.event_json) as ExecutionAttemptEvent);
+      return ['rejected', 'failed', 'uncertain'].includes(event.status) ? [{ row, event }] : [];
+    } catch {
+      return [];
+    }
+  });
+  // Prefer a concrete attempt (an HTTP status, an upstream message or a local exception) over
+  // the executor's closing summary, which only repeats the task message.
+  const concrete =
+    failures.find(
+      ({ event }) =>
+        event.resource?.id !== 'worker' &&
+        event.errorCode !== 'FALLBACK_RESOURCE_INCOMPATIBLE' &&
+        (event.httpStatus !== undefined || upstreamText(event.metadata) || event.errorCode),
+    ) ?? failures[0];
+  if (!concrete) return undefined;
+  const { row, event } = concrete;
+  const resource = event.resource
+    ? [event.resource.name, event.resource.model].filter(Boolean).join(' · ')
+    : undefined;
+  const upstream = upstreamText(event.metadata);
+  return {
+    origin: row.origin,
+    ...(event.stage ? { stage: event.stage } : {}),
+    ...(resource ? { resource } : {}),
+    ...(event.httpStatus !== undefined ? { httpStatus: event.httpStatus } : {}),
+    ...(event.errorCode ? { errorCode: event.errorCode } : {}),
+    ...(event.message ? { message: event.message } : {}),
+    ...(upstream ? { upstream } : {}),
+    createdAt: row.created_at,
+  };
 }

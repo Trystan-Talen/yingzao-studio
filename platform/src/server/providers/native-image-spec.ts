@@ -25,7 +25,13 @@ export function nativeImageSpecification(
   forVideo = false,
 ): NativeImageSpecification {
   const seedream = protocol === 'seedream-images';
-  const resolution = forVideo ? (seedream ? '2K' : '1K') : input.options.resolution;
+  // A first frame is an input to the video model. 1080p video gets a 2K frame so the model
+  // does not upscale a 1536-pixel still; lower tiers keep the 1K frame.
+  const resolution = forVideo
+    ? seedream || input.options.resolution.trim().toLowerCase() === '1080p'
+      ? '2K'
+      : '1K'
+    : input.options.resolution;
   const supported = seedream
     ? ['2K', '3K'].includes(resolution)
     : protocol === 'openai-images' &&
@@ -76,4 +82,14 @@ export function validateNativeImageArtifact(
       true,
       'NATIVE_IMAGE_SPEC_MISMATCH',
     );
+}
+
+/** Same aspect ratio as the confirmed request, within the tolerance used for first frames. */
+export function sameImageRatio(
+  a: { width: number; height: number },
+  b: { width: number; height: number },
+): boolean {
+  const left = a.width / a.height;
+  const right = b.width / b.height;
+  return Math.abs(left - right) / right <= 0.002;
 }

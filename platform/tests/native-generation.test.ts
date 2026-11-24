@@ -274,16 +274,31 @@ describe('native planning', () => {
     }
     throw new Error('Expected strict contract failure');
   });
-  it('captures one raw received response for an explicit trusted observer before rejecting it', async () => {
+  it('observes each received response and asks once for a repair before rejecting it', async () => {
     const input = request();
     const raw = response({ secretLookingField: 'synthetic-response-body' });
     call.mockResolvedValue(raw);
     const observer = vi.fn(async () => {});
-    await expect(
-      analyzeNativeIntent(input, { ...image, protocol: 'openai-chat' }, { onResponse: observer }),
-    ).rejects.toMatchObject({ code: 'NATIVE_PLAN_INVALID', ambiguous: false });
-    expect(observer).toHaveBeenCalledExactlyOnceWith(raw);
-    expect(call).toHaveBeenCalledTimes(1);
+    const failure = analyzeNativeIntent(
+      input,
+      { ...image, protocol: 'openai-chat' },
+      { onResponse: observer },
+    );
+    await expect(failure).rejects.toMatchObject({
+      code: 'NATIVE_PLAN_INVALID',
+      ambiguous: false,
+      repaired: true,
+    });
+    await expect(failure).rejects.toThrow('已自动要求模型修正一次');
+    expect(observer).toHaveBeenCalledTimes(2);
+    expect(observer).toHaveBeenNthCalledWith(1, raw);
+    expect(call).toHaveBeenCalledTimes(2);
+    const repair = call.mock.calls[1]![1]!.body as {
+      messages: { role: string; content: string }[];
+    };
+    expect(repair.messages.at(-1)).toMatchObject({ role: 'user' });
+    expect(repair.messages.at(-1)!.content).toContain('未通过服务端校验');
+    expect(repair.messages.at(-1)!.content).not.toContain('synthetic');
     const body = call.mock.calls[0]![1]!.body as { messages: { content: string }[] };
     expect(body.messages[0]!.content).toContain('facts 最多16条');
     expect(body.messages[0]!.content).toContain('options 最多3项');

@@ -29,6 +29,8 @@ interface Entry {
   busy?: boolean;
   error?: string;
   errorCode?: string;
+  /** The planning model was unreachable; the composer offers direct generation. */
+  plannerUnavailable?: boolean;
   missingQuestionId?: string;
   focusRequest?: number;
 }
@@ -138,6 +140,8 @@ export function useCreativeBrief({
       } catch (error) {
         entry.error = errorMessage(error);
         entry.errorCode = error instanceof ApiError ? error.code : undefined;
+        entry.plannerUnavailable =
+          error instanceof ApiError && error.details?.plannerUnavailable === true;
         if (creativeConfigurationChanged(entry.errorCode)) entry.preparation = undefined;
         throw error;
       } finally {
@@ -179,6 +183,7 @@ export function useCreativeBrief({
       setLoadError(undefined);
       entry.error = undefined;
       entry.errorCode = undefined;
+      entry.plannerUnavailable = undefined;
       const existing = entry.preparation;
       if (!entry.record.pending && existing?.status === 'ready')
         return { ...value, creativeBriefId: existing.id };
@@ -242,6 +247,8 @@ export function useCreativeBrief({
       if (entry) {
         entry.error = errorMessage(error);
         entry.errorCode = error instanceof ApiError ? error.code : undefined;
+        entry.plannerUnavailable =
+          error instanceof ApiError && error.details?.plannerUnavailable === true;
         if (creativeConfigurationChanged(entry.errorCode)) entry.preparation = undefined;
         if (creativePreparationNotStarted(entry.errorCode) && entry.record.pending) {
           // Budget preflight rejected before a planner call or brief row existed.
@@ -315,6 +322,7 @@ export function useCreativeBrief({
       );
       entry.error = undefined;
       entry.errorCode = undefined;
+      entry.plannerUnavailable = undefined;
       if (configurationChanged) {
         entry.preparation = undefined;
         entry.missingQuestionId = undefined;
@@ -343,6 +351,7 @@ export function useCreativeBrief({
       persist(entry, resetCreativeBrief(entry.record));
       entry.preparation = undefined;
       entry.errorCode = undefined;
+      entry.plannerUnavailable = undefined;
       entry.missingQuestionId = undefined;
       // The unchanged user input must not reuse a quote compiled from the old plan.
       setSourceRevision((revision) => revision + 1);
@@ -395,6 +404,7 @@ export function useCreativeBrief({
     locked: !!current?.busy || !!current?.record.pending,
     missingQuestionId: current?.missingQuestionId,
     focusRequest: current?.focusRequest ?? 0,
+    plannerUnavailable: !!current?.error && !!current.plannerUnavailable,
     error: current?.error ?? (loadError?.key === cacheKey ? loadError.message : undefined),
     briefId: current
       ? (current.preparation?.id ?? current.record.previousId)

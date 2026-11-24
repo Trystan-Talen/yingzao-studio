@@ -68,9 +68,14 @@ export function compileDirectCreation(input: JobInput, request: CreativeIntentRe
       ? {
           imagePrompt: prompt,
           videoPrompt: prompt,
+          // With thinking off the raw request goes straight to the model: a still made from
+          // the same words adds a wait and a charge without adding control, so use
+          // text-to-video unless images were attached.
           firstFrame: reference
             ? { mode: 'reference', assetId: reference.id }
-            : { mode: 'generate' },
+            : images.length
+              ? { mode: 'generate' }
+              : { mode: 'none' },
         }
       : undefined;
   const product =
@@ -106,7 +111,9 @@ export function compileDirectCreation(input: JobInput, request: CreativeIntentRe
     summary: nativePlan
       ? reference
         ? '思考模式已关闭：保留所选图片作为首帧，直接调用视频模型，不调用文本模型。'
-        : '思考模式已关闭：按原话与已选资料生成首帧，再调用视频模型；费用包含首帧，不调用文本模型。'
+        : nativePlan.firstFrame?.mode === 'none'
+          ? '思考模式已关闭：按原话直接文生视频，不生成首帧、不收首帧费用，也不调用文本模型。'
+          : '思考模式已关闭：按原话与已选资料生成首帧，再调用视频模型；费用包含首帧，不调用文本模型。'
       : '思考模式已关闭：将原始需求与已选资料直接交给生成模型，不调用文本模型。',
     assumptions: [],
     questions: [],

@@ -171,6 +171,32 @@ export async function registerTaskRoutes(app: FastifyInstance, s: TaskServices) 
       return response(result);
     },
   );
+  app.post(
+    '/api/v1/model-connections/:kind/promote',
+    {
+      schema: { params: z.object({ kind: modelConnectionKindSchema }) },
+      config: { rateLimit: { max: 12, timeWindow: '1 minute' } },
+    },
+    async (req, reply) => {
+      const { actor, wid } = await platformAccess(req);
+      const { kind } = z.object({ kind: modelConnectionKindSchema }).parse(req.params);
+      const { resourceId } = z
+        .object({ resourceId: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/) })
+        .strict()
+        .parse(req.body ?? {});
+      const result = s.transaction(() => {
+        const saved = s.settings.connections.promote(wid, kind, resourceId);
+        core.context.audit(actor, wid, 'model-connection.promote', 'model-connection', kind, {
+          kind,
+          resourceId,
+        });
+        s.settings.modelCapabilities.invalidateAll('native');
+        return saved;
+      });
+      reply.header('Cache-Control', 'private, no-store');
+      return response(result);
+    },
+  );
   app.post('/api/v1/quotes', { schema: { body: jobInputSchema } }, async (req) => {
     const { actor, wid } = await access(req, 'write', 'jobs:write');
     return response(s.quote(actor, wid, req.body));
@@ -196,6 +222,7 @@ export async function registerTaskRoutes(app: FastifyInstance, s: TaskServices) 
           downloaded: z.enum(['true', 'false']).optional(),
           archived: z.enum(['true', 'false']).optional(),
           q: z.string().max(200).optional(),
+          media: z.enum(['image', 'video']).optional(),
         }),
       },
     },
@@ -400,7 +427,11 @@ export async function registerTaskRoutes(app: FastifyInstance, s: TaskServices) 
       });
       revision = capability.revision;
     }
-    return response(s.retryQuote(actor, wid, id, revision));
+    const { alternative } = z
+      .object({ alternative: z.literal('text-to-video').optional() })
+      .strict()
+      .parse(req.body ?? {});
+    return response(s.retryQuote(actor, wid, id, revision, alternative));
   });
   app.post('/api/v1/jobs/:id/resume-result', { schema: { params: idParams } }, async (req) => {
     const { actor, wid } = await access(req, 'write', 'jobs:write');

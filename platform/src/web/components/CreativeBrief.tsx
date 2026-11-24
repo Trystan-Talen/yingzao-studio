@@ -159,7 +159,11 @@ export function CreativeBrief({
   focusRequest = 0,
   onAddReference,
   onEditSettings,
+  plannerUnavailable = false,
+  onSwitchDirect,
 }: {
+  plannerUnavailable?: boolean;
+  onSwitchDirect?: () => void;
   planningMode?: 'assisted' | 'direct';
   reviewExpanded?: boolean;
   preparation?: CreativePreparation;
@@ -213,7 +217,28 @@ export function CreativeBrief({
           {t(direct ? '正在准备直接生成…' : '正在整理你的想法…')}
         </p>
       )}
-      {error && (
+      {error && plannerUnavailable && !direct && (
+        <Notice tone="warning">
+          <strong>{t('思考模式的规划模型暂时连接不上')}</strong>
+          <p>
+            {t(
+              onSwitchDirect
+                ? '内容已保留，尚未提交生成、未扣积分。可以先关闭思考模式，用你的原话直接生成（视频会直接文生视频）；也可以稍后再点生成重试。'
+                : '内容已保留，尚未提交生成、未扣积分。参考复刻与分组物料需要规划模型，请稍后再点生成重试。',
+            )}
+          </p>
+          <details>
+            <summary>{t('查看详细信息')}</summary>
+            <p>{error}</p>
+          </details>
+          {onSwitchDirect && (
+            <Button variant="secondary" disabled={busy} onClick={onSwitchDirect}>
+              {t('改为直接生成')}
+            </Button>
+          )}
+        </Notice>
+      )}
+      {error && !(plannerUnavailable && !direct) && (
         <Notice tone="warning">
           <strong>{t(direct ? '生成准备还没完成' : '这次理解还没完成')}</strong>
           <p>

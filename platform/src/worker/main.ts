@@ -3,7 +3,16 @@ import { createServices } from '../server/app';
 import { closeDatabase } from '../server/db/connection';
 import { createWorker } from './runner';
 import { createMailWorker } from '../server/notifications';
-const services = createServices(loadConfig());
+import { acquireWorkerLock } from './single-instance';
+const config = loadConfig();
+let lock: Awaited<ReturnType<typeof acquireWorkerLock>>;
+try {
+  lock = await acquireWorkerLock(config.databasePath);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : '任务执行器锁获取失败。');
+  process.exit(1);
+}
+const services = createServices(config);
 const worker = createWorker(services);
 const mailWorker = createMailWorker(services.mail);
 const accountMailWorker = createMailWorker(services.passwordRecovery.mail);
@@ -39,6 +48,7 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const)
       accountMailWorker.stop(),
       services.identities.sms.stop(),
     ]).then(() => {
+      lock.release();
       closeDatabase(services.db);
       process.exit(0);
     });

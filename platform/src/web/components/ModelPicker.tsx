@@ -35,16 +35,20 @@ export function ModelPicker({
   );
   const activeModel = filtered[active];
 
+  // Opening from the arrow or keyboard moves focus to search; a click in the field keeps
+  // the caret there so an identifier can still be typed by hand.
+  const focusSearch = useRef(true);
   useEffect(() => {
-    if (open) search.current?.focus();
+    if (open && focusSearch.current) search.current?.focus();
   }, [open]);
   useEffect(() => {
     if (open)
       list.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [active, open]);
 
-  function show() {
+  function show(moveFocus = true) {
     // The current model can belong to a previous gateway. Only an explicit search filters results.
+    focusSearch.current = moveFocus;
     setQuery('');
     setActive(-1);
     setOpen(true);
@@ -81,6 +85,9 @@ export function ModelPicker({
           maxLength={120}
           value={value}
           onChange={(event) => onChange(event.target.value)}
+          onClick={() => {
+            if (!open && models.length && !loading) show(false);
+          }}
           onKeyDown={(event) => {
             if (event.key === 'ArrowDown') {
               event.preventDefault();
@@ -111,11 +118,6 @@ export function ModelPicker({
       <span className="field-hint" id={`${id}-hint`}>
         {hint}
       </span>
-      {connected && !loading && models.length > 0 && (
-        <span className="model-picker-count">
-          {t('已获取 {count} 个模型，点击箭头选择。').replace('{count}', String(models.length))}
-        </span>
-      )}
       {connected && !loading && value.trim() && !models.includes(value.trim()) && (
         <span className="field-hint">{t('当前模型不在此目录中，可重新选择或手动保留。')}</span>
       )}

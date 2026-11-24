@@ -506,3 +506,165 @@
     margin: 0 0 16px;
   }
 }
+
+/* ── Two-column layout: purpose list on the left, the three-step form on the right ── */
+.model-connections {
+  max-width: 1120px;
+}
+.model-config-layout {
+  display: grid;
+  grid-template-columns: 228px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.model-kind-nav {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--yz-line);
+  border-radius: var(--yz-r-md);
+  background: var(--yz-ink-1);
+}
+.model-kind-nav > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--yz-text-2);
+  text-align: start;
+}
+.model-kind-nav > button:hover:not(:disabled) {
+  background: var(--yz-ink-2);
+}
+.model-kind-nav > button.active {
+  border-color: var(--yz-line-strong);
+  background: var(--yz-ink-2);
+  color: var(--text);
+}
+.model-kind-nav .model-stage-icon {
+  width: 32px;
+  height: 32px;
+  flex-basis: 32px;
+  border-radius: 9px;
+}
+.model-kind-nav .model-stage-copy {
+  min-width: 0;
+  gap: 3px;
+}
+.model-kind-nav .model-stage-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--yz-font-mono);
+}
+.model-kind-nav .model-stage-copy small.is-ready {
+  color: var(--yz-text-2);
+}
+.model-config-panel {
+  padding: 24px 26px 26px;
+  min-width: 0;
+}
+.model-config-panel .model-connection-heading {
+  margin-bottom: 18px;
+}
+.model-config-panel .model-resource-selector {
+  padding-bottom: 18px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--yz-line);
+}
+.model-config-step {
+  padding: 18px 0 4px;
+}
+.model-config-step + .model-config-step {
+  border-top: 1px solid var(--yz-line);
+}
+.model-config-step > h4 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.model-config-step > h4 > span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--yz-text) 8%, transparent);
+  color: var(--yz-text-2);
+  font: 11px var(--yz-font-mono);
+}
+.model-config-step .model-discovery-feedback {
+  align-items: center;
+  margin-bottom: 14px;
+  padding: 9px 10px 9px 12px;
+}
+.model-config-step .model-discovery-feedback > .button {
+  margin: 0;
+  flex-shrink: 0;
+}
+.model-discovery-feedback.is-ready > svg {
+  color: color-mix(in srgb, var(--yz-lumen) 75%, var(--yz-text));
+}
+.model-advanced {
+  margin-top: 4px;
+}
+.model-advanced > summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 6px 0 12px;
+}
+.model-config-finish .model-connection-actions {
+  margin-top: 16px;
+}
+.model-config-finish .model-resource-policy {
+  margin: 14px 0 0;
+  font-size: 11px;
+}
+.model-resource-heading {
+  padding-top: 18px;
+}
+.model-resource-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+  flex-shrink: 0;
+}
+@media (max-width: 860px) {
+  .model-config-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .model-kind-nav {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  .model-kind-nav > button {
+    flex: 1 0 auto;
+  }
+}
+@media (max-width: 640px) {
+  .model-config-panel {
+    padding: 18px;
+  }
+  .model-kind-nav .model-stage-icon {
+    display: none;
+  }
+  .model-resource-actions {
+    margin: 0 0 12px;
+  }
+  .model-config-step .model-discovery-feedback {
+    flex-wrap: wrap;
+  }
+}

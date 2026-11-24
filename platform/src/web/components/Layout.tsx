@@ -151,8 +151,10 @@ export function Layout() {
     // Keep an already opened drawer usable through that background URL update.
   }, [routeLocation.pathname]);
   useEffect(() => {
-    document.title = t(currentPage) + ' · ' + t('映造 Studio');
-  }, [currentPage, locale]);
+    // Work in progress shows in the browser tab, so a background tab still says when to return.
+    const count = taskActivity.total ? `(${taskActivity.total}) ` : '';
+    document.title = count + t(currentPage) + ' · ' + t('映造 Studio');
+  }, [currentPage, locale, taskActivity.total]);
   useEffect(() => {
     if (panel === 'workspace' || panel === 'account')
       panelContent.current?.querySelector<HTMLButtonElement>('button')?.focus();

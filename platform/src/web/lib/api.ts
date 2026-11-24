@@ -171,6 +171,18 @@ export const dateTime = (date: string | null | undefined) =>
         minute: '2-digit',
       }).format(new Date(date))
     : '—';
+/** "3 分钟前" for recent moments; older dates fall back to the absolute form. */
+export const relativeTime = (date: string | null | undefined, now = Date.now()) => {
+  if (!date) return '—';
+  const seconds = Math.round((new Date(date).getTime() - now) / 1000);
+  if (!Number.isFinite(seconds) || seconds < -7 * 86400 || seconds > 60) return dateTime(date);
+  const format = new Intl.RelativeTimeFormat(getLocale(), { numeric: 'auto' });
+  const abs = Math.abs(seconds);
+  if (abs < 45) return format.format(0, 'second');
+  if (abs < 3600) return format.format(Math.round(seconds / 60), 'minute');
+  if (abs < 86400) return format.format(Math.round(seconds / 3600), 'hour');
+  return format.format(Math.round(seconds / 86400), 'day');
+};
 export const money = (minor: number, currency = 'CNY') =>
   new Intl.NumberFormat(getLocale(), { style: 'currency', currency }).format(minor / 100);
 export const bytes = (size: number) =>

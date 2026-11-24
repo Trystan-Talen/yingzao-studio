@@ -818,7 +818,7 @@ describe('explicit layer output transactions and media-based estimates', () => {
     });
     await w.runItem(w.claim()!);
     db.sqlite
-      .prepare('UPDATE job_items SET recovery_failures=10,next_attempt_at=? WHERE job_id=?')
+      .prepare('UPDATE job_items SET recovery_failures=30,next_attempt_at=? WHERE job_id=?')
       .run('2000-01-01T00:00:00.000Z', job.id);
     await w.runItem(w.claim()!);
     expect(tasks.get(actor, wid, job.id)).toMatchObject({
@@ -1176,4 +1176,22 @@ it('recovers a persisted no-text result without repeating detection or charging 
       .prepare('SELECT kind,description FROM credit_ledger WHERE event_key=?')
       .get(`final:${itemId}`),
   ).toEqual({ kind: 'release', description: '未检测到文字，任务保留原图并释放预留' });
+});
+
+describe('task history media tabs', () => {
+  it('splits history into image and video tabs with counts that follow other filters', () => {
+    const i = input();
+    const first = tasks.submit(actor, wid, i, tasks.quote(actor, wid, i).id, randomUUID());
+    const second = tasks.submit(actor, wid, i, tasks.quote(actor, wid, i).id, randomUUID());
+    db.sqlite.prepare("UPDATE jobs SET operation='video.generate' WHERE id=?").run(second.id);
+    expect(tasks.list(actor, wid).mediaCounts).toEqual({ all: 2, image: 1, video: 1 });
+    expect(tasks.list(actor, wid, { media: 'video' })).toMatchObject({ total: 1 });
+    expect(tasks.list(actor, wid, { media: 'image' }).items.map((job) => job.id)).toEqual([
+      first.id,
+    ]);
+    expect(tasks.list(actor, wid, { media: 'video', status: 'succeeded' })).toMatchObject({
+      total: 0,
+      mediaCounts: { all: 0 },
+    });
+  });
 });
