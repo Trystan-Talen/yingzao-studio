@@ -246,7 +246,7 @@ it('rejects video categories on image input and refuses modifying built-in examp
   expect(response.statusCode, response.body).toBe(400);
   const builtin = await instance.app.inject({
     method: 'PATCH',
-    url: '/api/v1/inspirations/botanical-serum',
+    url: '/api/v1/inspirations/image-02-ember-runner',
     headers: headers(),
     payload: { videoCategory: 'brand' },
   });
@@ -260,7 +260,7 @@ it('rejects the retired motion-reference intent without leaving a project or med
       instance.services.db.sqlite.prepare(`SELECT COUNT(*) n FROM ${table}`).get(),
     ]),
   );
-  for (const id of [inspiration.id, 'botanical-serum']) {
+  for (const id of [inspiration.id, 'image-02-ember-runner']) {
     const response = await instance.app.inject({
       method: 'POST',
       url: `/api/v1/inspirations/${id}/reuse`,
@@ -296,7 +296,7 @@ it('keeps old default-create journals compatible with an explicit create intent'
   const request = (explicit: boolean) =>
     instance.app.inject({
       method: 'POST',
-      url: '/api/v1/inspirations/botanical-serum/reuse',
+      url: '/api/v1/inspirations/image-02-ember-runner/reuse',
       headers: headers(),
       payload: { ...payload, ...(explicit ? { intent: 'create' } : {}) },
     });
@@ -316,13 +316,15 @@ it('lists built-in motion samples with their clip and poster, and reuses them fr
     .json()
     .data.items.filter((item: { workspaceId: string | null }) => !item.workspaceId);
   expect(samples).toHaveLength(builtInVideos);
-  const sample = samples.find((item: { id: string }) => item.id === 'video-amber-perfume');
+  const sample = samples.find(
+    (item: { id: string }) => item.id === 'video-ad-pilot-01-commute-earbuds',
+  );
   expect(sample).toMatchObject({
     kind: 'video',
-    videoCategory: 'brand',
+    videoCategory: 'recommendation',
     ratio: '9:16',
-    mediaUrl: '/gallery/video/video-amber-perfume.mp4',
-    thumbnailUrl: '/gallery/video/video-amber-perfume.webp',
+    mediaUrl: '/gallery/video/video-ad-pilot-01-commute-earbuds.mp4',
+    thumbnailUrl: '/gallery/video/video-ad-pilot-01-commute-earbuds.webp',
     mediaUnavailable: false,
   });
   // Every listed clip and poster ships with the web build.
@@ -332,14 +334,14 @@ it('lists built-in motion samples with their clip and poster, and reuses them fr
   }
   const reuse = await instance.app.inject({
     method: 'POST',
-    url: '/api/v1/inspirations/video-amber-perfume/reuse',
+    url: '/api/v1/inspirations/video-ad-pilot-01-commute-earbuds/reuse',
     headers: headers(),
     payload: { requestId: randomUUID(), prompt: sample.prompt },
   });
   expect(reuse.statusCode, reuse.body).toBe(201);
   const { draft } = reuse.json().data;
   expect(draft).toMatchObject({ operation: 'video.generate', providerId: 'native' });
-  expect(draft.options).toMatchObject({ ratio: '9:16', platform: '抖音' });
+  expect(draft.options).toMatchObject({ ratio: '9:16', platform: '通用电商' });
   expect(draft.assetIds).toHaveLength(1);
   const asset = await instance.app.inject({
     url: `/api/v1/assets/${draft.assetIds[0]}`,
@@ -362,8 +364,8 @@ it('scopes inspiration facets to the media tab and counts each tab', async () =>
   expect(video.categories).toEqual(
     [...new Set(originalVideoInspirations.map((item) => item.category))].sort(),
   );
-  expect(video.platforms).toContain('抖音');
-  expect(video.videoCategories).toEqual(['recommendation', 'brand', 'story']);
+  expect(video.platforms).toContain('通用电商');
+  expect(video.videoCategories).toEqual(['recommendation', 'brand']);
   const image = await facets('?kind=image');
   expect(image.platforms).not.toContain('抖音');
   expect(image.counts).toEqual(all.counts);

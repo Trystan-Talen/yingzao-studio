@@ -16,7 +16,7 @@ export const SmsVerifySchema = z
   .strict();
 export const IdentityRegistrationSchema = RegisterInputSchema.extend({
   registrationId: z.string().uuid(),
-  confirmPassword: z.string().min(12).max(128),
+  confirmPassword: z.string().min(6).max(128),
 })
   .strict()
   .refine((value) => value.password === value.confirmPassword, {

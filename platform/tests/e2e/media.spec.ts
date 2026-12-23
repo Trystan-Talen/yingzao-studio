@@ -103,9 +103,9 @@ test('reuses an inspiration with its actual reference image and restores the per
 }) => {
   const headers = await register(page, studio);
   await page.goto(`${studio.origin}/inspiration`);
-  await page.getByRole('button', { name: '把清晨，装进一滴精华 · 预览灵感', exact: true }).click();
+  await page.getByRole('button', { name: '橙焰跑鞋 · 预览灵感', exact: true }).click();
   const prompt = '为隔离验收保留植物精华参考图和竖向构图，不调用外部模型。';
-  const detail = page.getByRole('dialog', { name: '把清晨，装进一滴精华', exact: true });
+  const detail = page.getByRole('dialog', { name: '橙焰跑鞋', exact: true });
   await detail.locator('summary').filter({ hasText: '查看或调整提示词' }).click();
   await detail.getByLabel(/^创作提示词/).fill(prompt);
   await detail.getByRole('button', { name: '使用此灵感', exact: true }).click();
@@ -113,7 +113,7 @@ test('reuses an inspiration with its actual reference image and restores the per
   const projectId = new URL(page.url()).pathname.split('/').at(-1)!;
   await expect(page.getByRole('textbox', { name: '创作需求', exact: true })).toHaveValue(prompt);
   const reference = page.locator('.composer-materials .asset-chip').first();
-  await expect(reference).toContainText('灵感参考 · 把清晨，装进一滴精华.webp');
+  await expect(reference).toContainText('灵感参考 · 橙焰跑鞋.webp');
   await expect(reference.locator('img')).toBeVisible();
   expect(
     await reference
@@ -128,7 +128,7 @@ test('reuses an inspiration with its actual reference image and restores the per
   expect(messages.status()).toBe(200);
   const draft = (await messages.json()).data.items.find(
     (message: { metadata?: { inspirationId?: string } }) =>
-      message.metadata?.inspirationId === 'botanical-serum',
+      message.metadata?.inspirationId === 'image-02-ember-runner',
   ).metadata.draft;
   expect(draft.prompt).toBe(prompt);
   expect(draft.options.ratio).toBe('2:3');
@@ -143,7 +143,7 @@ test('reuses an inspiration with its actual reference image and restores the per
     headers,
   });
   const actual = await content.body();
-  const source = await readFile('public/gallery/botanical-serum.webp');
+  const source = await readFile('public/gallery/image-02-ember-runner.webp');
   expect(createHash('sha256').update(actual).digest('hex')).toBe(
     createHash('sha256').update(source).digest('hex'),
   );

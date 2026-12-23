@@ -85,7 +85,7 @@ export function IdentityRegistration() {
               <input
                 type="password"
                 required
-                minLength={12}
+                minLength={6}
                 maxLength={128}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
@@ -96,7 +96,7 @@ export function IdentityRegistration() {
               <input
                 type="password"
                 required
-                minLength={12}
+                minLength={6}
                 maxLength={128}
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}

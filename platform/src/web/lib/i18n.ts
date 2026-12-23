@@ -2362,6 +2362,362 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Character profile deleted',
     ar: 'تم حذف ملف الشخصية',
   },
+  橙焰跑鞋: {
+    en: 'Ember runner',
+    ar: 'حذاء الجري الجمري',
+  },
+  深蓝声场: {
+    en: 'Deep blue soundstage',
+    ar: 'مسرح صوتي أزرق داكن',
+  },
+  梨青香氛: {
+    en: 'Pear-green fragrance',
+    ar: 'عطر بلون الكمثرى',
+  },
+  茶入黑陶: {
+    en: 'Tea into black clay',
+    ar: 'شاي في فخار أسود',
+  },
+  雨夜红衣: {
+    en: 'Red coat after rain',
+    ar: 'معطف أحمر بعد المطر',
+  },
+  黄昏蘑菇灯: {
+    en: 'Mushroom lamp at dusk',
+    ar: 'مصباح الفطر عند الغسق',
+  },
+  紫晶精华: {
+    en: 'Amethyst serum',
+    ar: 'مصل الجمشت',
+  },
+  冰湖徒步: {
+    en: 'Glacial lake hike',
+    ar: 'رحلة إلى البحيرة الجليدية',
+  },
+  蓝色录音棚: {
+    en: 'Blue studio',
+    ar: 'استوديو أزرق',
+  },
+  晨光咖啡: {
+    en: 'Morning espresso',
+    ar: 'قهوة الصباح',
+  },
+  墨山朱月: {
+    en: 'Ink mountains, vermilion moon',
+    ar: 'جبال الحبر والقمر القرمزي',
+  },
+  银发与钴蓝: {
+    en: 'Silver hair and cobalt',
+    ar: 'شعر فضي وأزرق كوبالتي',
+  },
+  枫雨电车: {
+    en: 'Tram in maple rain',
+    ar: 'ترام تحت مطر القيقب',
+  },
+  狐狸的玻璃花房: {
+    en: "The fox's greenhouse",
+    ar: 'الدفيئة الزجاجية للثعلب',
+  },
+  蓝阶入沙: {
+    en: 'Cobalt stairs into the dunes',
+    ar: 'سلالم كوبالتية في الكثبان',
+  },
+  海岸快车: {
+    en: 'Coastal express',
+    ar: 'قطار الساحل السريع',
+  },
+  '运动鞋 · 悬浮主图': {
+    en: 'Sneakers · Floating hero shot',
+    ar: 'أحذية رياضية · صورة رئيسية معلّقة',
+  },
+  '无线耳机 · 商品主图': {
+    en: 'Wireless earbuds · Product shot',
+    ar: 'سماعات لاسلكية · صورة المنتج',
+  },
+  '香氛 · 商品主图': {
+    en: 'Fragrance · Product shot',
+    ar: 'عطر · صورة المنتج',
+  },
+  '茶饮 · 产品情境': {
+    en: 'Tea · Product in context',
+    ar: 'شاي · المنتج في سياقه',
+  },
+  '人像 · 穿搭': {
+    en: 'Portrait · Styling',
+    ar: 'بورتريه · تنسيق الأزياء',
+  },
+  '照明 · 产品情境': {
+    en: 'Lighting · Product in context',
+    ar: 'إضاءة · المنتج في سياقه',
+  },
+  '精华液 · 商品主图': {
+    en: 'Serum · Product shot',
+    ar: 'مصل · صورة المنتج',
+  },
+  '户外 · 旅行': {
+    en: 'Outdoors · Travel',
+    ar: 'الهواء الطلق · سفر',
+  },
+  '便携音箱 · 商品主图': {
+    en: 'Portable speaker · Product shot',
+    ar: 'مكبر صوت محمول · صورة المنتج',
+  },
+  '咖啡 · 生活方式': {
+    en: 'Coffee · Lifestyle',
+    ar: 'قهوة · أسلوب حياة',
+  },
+  '东方美学 · 水墨': {
+    en: 'Eastern aesthetics · Ink wash',
+    ar: 'جماليات شرقية · رسم بالحبر',
+  },
+  '成熟肌 · 肌肤特写': {
+    en: 'Mature skin · Skin close-up',
+    ar: 'بشرة ناضجة · لقطة مقربة',
+  },
+  '城市生活 · 秋日': {
+    en: 'City life · Autumn',
+    ar: 'حياة المدينة · الخريف',
+  },
+  '园艺 · 微缩': {
+    en: 'Gardening · Miniature',
+    ar: 'بستنة · مجسم مصغر',
+  },
+  '空间设计 · 超现实': {
+    en: 'Spatial design · Surreal',
+    ar: 'تصميم مكاني · سريالي',
+  },
+  '旅行 · 复古插画': {
+    en: 'Travel · Retro illustration',
+    ar: 'سفر · رسم توضيحي كلاسيكي',
+  },
+  '生成一张 3:4 竖版运动鞋广告图。柿橙色半透明跑鞋沿对角线悬浮在湿润黑色玄武岩上方，采用清晰的侧面视角，青蓝和琥珀色侧逆光突出网面、立体鞋底与岩面反射。鞋帮、鞋尖和鞋跟完整入画，无品牌标识和文字。':
+    {
+      en: 'Create a 3:4 portrait sneaker ad. A persimmon-orange translucent running shoe floats diagonally above wet black basalt, shown in a clear side view. Teal and amber side backlight brings out the mesh, sculpted sole and reflections on the rock. Keep the upper, toe and heel fully in frame, with no logos or text.',
+      ar: 'أنشئ إعلانًا عموديًا بنسبة 3:4 لحذاء رياضي. حذاء جري شفاف بلون البرسيمون البرتقالي يطفو قطريًا فوق بازلت أسود مبلل بزاوية جانبية واضحة. تُبرز إضاءة خلفية جانبية بلون أزرق مخضر وكهرماني الشبكة والنعل المجسم وانعكاسات الصخر. أظهر الجزء العلوي والمقدمة والكعب كاملة، دون شعارات أو نص.',
+    },
+  '生成一张 3:4 竖版耳机主图。石墨灰无线耳机与打开的充电盒悬浮在深蓝背景中，背景细窄光束和少量黑玻璃碎片形成空间层次。加强耳机轮廓和充电盒倒角，表面保留细腻亚光纹理，主体置中且完整，无品牌图形和文字。':
+    {
+      en: 'Create a 3:4 portrait earbuds product shot. Graphite wireless earbuds and an open charging case float against a deep blue background, with thin light beams and a few black glass shards adding depth. Emphasize the earbud contours and case chamfers with a fine matte texture; keep the subject centered and complete, with no brand graphics or text.',
+      ar: 'أنشئ صورة منتج عمودية بنسبة 3:4 لسماعات أذن. سماعات لاسلكية بلون الجرافيت وعلبة شحن مفتوحة تطفو أمام خلفية زرقاء داكنة، مع حزم ضوء رفيعة وشظايا زجاج سوداء قليلة تضيف عمقًا. أبرز حواف السماعات وزوايا العلبة بملمس غير لامع دقيق، واجعل المنتج في المنتصف كاملًا دون رسوم علامة تجارية أو نص.',
+    },
+  '生成一张 3:4 竖版香氛商品图。梨绿色磨砂玻璃瓶悬在浅色石灰岩台座上方，斜射的午后阳光与一片厚叶形成清晰阴影。整体采用青瓷绿和暖奶白，突出磨砂玻璃的透光与石面的细颗粒，瓶身居中，无文字和标识。':
+    {
+      en: 'Create a 3:4 portrait fragrance product shot. A pear-green frosted glass bottle hovers above a pale limestone plinth, with slanting afternoon sun and a thick leaf casting crisp shadows. Use celadon green and warm cream throughout, highlighting light through the frosted glass and the fine grain of the stone. Center the bottle, with no text or logos.',
+      ar: 'أنشئ صورة منتج عمودية بنسبة 3:4 لعطر. زجاجة من الزجاج المصنفر بلون الكمثرى الأخضر تطفو فوق قاعدة من الحجر الجيري الفاتح، مع شمس عصر مائلة وورقة سميكة تلقي ظلالًا حادة. استخدم الأخضر السيلادوني والكريمي الدافئ، وأبرز نفاذ الضوء عبر الزجاج وحبيبات الحجر الدقيقة. ضع الزجاجة في المنتصف دون نص أو شعارات.',
+    },
+  '生成一张 3:4 竖版茶饮静物广告。温热的琥珀色茶汤沿细弧线注入手工黑陶杯，杯子置于深色胡桃木圆桌上，侧窗自然光照亮水柱、细微蒸汽和手工陶纹。背景是昏暗茶室，画面聚焦杯口和水线，无手、文字或标识。':
+    {
+      en: 'Create a 3:4 portrait tea still-life ad. Warm amber tea pours in a fine arc into a handmade black clay cup on a dark walnut round table. Natural side-window light catches the stream, faint steam and the hand-thrown texture. A dim tearoom sits behind, with focus on the rim and waterline; no hands, text or logos.',
+      ar: 'أنشئ إعلانًا عموديًا بنسبة 3:4 لطبيعة صامتة لمشروب شاي. يُصب شاي كهرماني دافئ في قوس رفيع داخل كوب من الفخار الأسود المصنوع يدويًا على طاولة مستديرة من الجوز الداكن. يضيء ضوء نافذة جانبية طبيعي تيار الشاي والبخار الخفيف وملمس الفخار. خلفية غرفة شاي خافتة مع تركيز على حافة الكوب وخط السائل، دون أيدٍ أو نص أو شعارات.',
+    },
+  '生成一张 3:4 竖版时装人像。夜雨过后的城市街头，一位留黑色齐下巴短发的东亚成年模特穿红色漆面雨衣，平视拍摄上半身，表情沉静，背景钴蓝与玫红色光斑失焦。突出漆面水光与自然肤质，无可读店招、商标或水印。':
+    {
+      en: 'Create a 3:4 portrait fashion image. On a city street after night rain, an adult East Asian model with a black chin-length bob wears a red patent raincoat, shot at eye level from the waist up with a calm expression. The background blurs into cobalt and magenta bokeh. Emphasize the wet sheen of the coat and natural skin, with no readable signs, logos or watermarks.',
+      ar: 'أنشئ صورة أزياء عمودية بنسبة 3:4. في شارع مدينة بعد مطر ليلي، ترتدي عارضة بالغة من شرق آسيا بشعر أسود قصير حتى الذقن معطف مطر أحمر لامعًا، مصوّرة بمستوى العين من الخصر إلى الأعلى بتعبير هادئ. الخلفية بقع ضوئية ضبابية بالأزرق الكوبالتي والأرجواني. أبرز لمعان المعطف المبلل والبشرة الطبيعية، دون لافتات مقروءة أو شعارات أو علامات مائية.',
+    },
+  '生成一张 3:4 竖版家居商品情境图。杏黄色蘑菇台灯放在暖色水磨石边柜上，背后是浅奶白压褶窗帘，旁边只有一只小陶碗。入夜前的环境光与台灯暖光交叠，保留棉布纹理、烤漆反光和自然层次，无文字或品牌。':
+    {
+      en: "Create a 3:4 portrait home product scene. An apricot mushroom table lamp sits on a warm terrazzo sideboard in front of pale cream pleated curtains, with only a small ceramic bowl beside it. Pre-dusk ambient light overlaps the lamp's warm glow, preserving the cotton texture, lacquer reflections and natural depth, with no text or branding.",
+      ar: 'أنشئ مشهد منتج منزلي عمودي بنسبة 3:4. مصباح طاولة على شكل فطر بلون المشمش فوق خزانة جانبية من التيرازو الدافئ أمام ستائر كريمية مطوية، وبجانبه وعاء خزفي صغير فقط. يتداخل ضوء ما قبل الغسق مع وهج المصباح الدافئ، مع الحفاظ على ملمس القطن وانعكاسات الطلاء والعمق الطبيعي، دون نص أو علامة تجارية.',
+    },
+  '生成一张 3:4 竖版护肤精华商品图。淡薰衣草色玻璃滴管瓶置于粗切半透明萤石上，紫色棚光呈现水滴、透明玻璃和不规则晶石的折射，背景少量银色薄膜虚化。突出滴管瓶简洁轮廓和材质反差，无任何文字、商标和水印。':
+    {
+      en: "Create a 3:4 portrait serum product shot. A pale lavender glass dropper bottle rests on a rough-cut translucent fluorite, with purple studio light revealing refraction through droplets, clear glass and irregular crystal, and a little blurred silver film in the background. Emphasize the bottle's simple silhouette and material contrast, with no text, logos or watermarks.",
+      ar: 'أنشئ صورة منتج عمودية بنسبة 3:4 لمصل عناية بالبشرة. زجاجة بقطّارة بلون الخزامى الفاتح على قطعة فلوريت شفافة خشنة القطع، وإضاءة استوديو بنفسجية تُظهر الانكسار عبر القطرات والزجاج الشفاف والبلورة غير المنتظمة، مع قليل من الغشاء الفضي الضبابي في الخلفية. أبرز الهيئة البسيطة للزجاجة وتباين المواد، دون أي نص أو شعارات أو علامات مائية.',
+    },
+  '生成一张 3:4 竖版户外品牌主视觉。蓝调时刻的冰湖，远处高山覆雪，低雾在谷中层层铺开。岸边下三分之一处有一位渺小的徒步者，地表碎石和针叶树清晰，山脊带轻微粉金初光。强调山谷纵深和尺度，无可读文字或品牌。':
+    {
+      en: "Create a 3:4 portrait outdoor brand key visual. A glacial lake at blue hour beneath distant snow-capped peaks, with low mist layered through the valley. A tiny hiker stands on the shore in the lower third; the gravel and conifers are sharp, and the ridgeline carries a faint pink-gold first light. Emphasize the valley's depth and scale, with no readable text or brands.",
+      ar: 'أنشئ صورة رئيسية عمودية بنسبة 3:4 لعلامة خارجية. بحيرة جليدية في الساعة الزرقاء تحت قمم بعيدة مكسوة بالثلج، وضباب منخفض يمتد طبقات عبر الوادي. يقف متنزه صغير على الشاطئ في الثلث السفلي، والحصى والصنوبريات واضحة، وعلى خط التلال ضوء فجر وردي ذهبي خافت. أبرز عمق الوادي وحجمه، دون نص مقروء أو علامات تجارية.',
+    },
+  '生成一张 3:4 竖版便携音箱广告图。珍珠白椭圆音箱斜放在钴蓝摄影棚中，旁边两片半透明蓝色亚克力圆片折射光线。用柔和硬边结合的棚灯突出音箱织网与光滑倒角，视角略低，主体完整，无文字和标识。':
+    {
+      en: 'Create a 3:4 portrait portable speaker ad. A pearl-white oval speaker sits at an angle in a cobalt studio, beside two translucent blue acrylic discs refracting the light. Combine soft and hard-edged studio lighting to bring out the speaker grille and smooth chamfers, from a slightly low angle with the subject complete; no text or logos.',
+      ar: 'أنشئ إعلانًا عموديًا بنسبة 3:4 لمكبر صوت محمول. مكبر صوت بيضاوي بلون اللؤلؤ الأبيض موضوع بزاوية في استوديو أزرق كوبالتي، بجانبه قرصان من الأكريليك الأزرق الشفاف يكسران الضوء. اجمع بين إضاءة ناعمة وحادة الحواف لإبراز شبكة المكبر والحواف الملساء، بزاوية منخفضة قليلًا مع ظهور المنتج كاملًا، دون نص أو شعارات.',
+    },
+  '生成一张 3:4 竖版生活方式咖啡广告。一位穿薄白衬衫的东亚成年人坐在街角面包房窗边，侧身捧起小陶瓷咖啡杯。晨光穿过蓝白条纹遮阳篷，以浅奶油色和粉蓝色为主，窗外虚化，保留真实肤质与轻微胶片颗粒，无可读标牌或品牌。':
+    {
+      en: 'Create a 3:4 portrait lifestyle coffee ad. An adult East Asian person in a thin white shirt sits by the window of a corner bakery, turning to lift a small ceramic coffee cup. Morning light filters through a blue-and-white striped awning in pale cream and powder blue, the street blurred outside. Keep real skin texture and light film grain, with no readable signs or brands.',
+      ar: 'أنشئ إعلان قهوة عموديًا بنسبة 3:4 بأسلوب حياتي. شخص بالغ من شرق آسيا بقميص أبيض رقيق يجلس بجوار نافذة مخبز على الزاوية، ويلتفت ليرفع فنجان قهوة خزفيًا صغيرًا. يتسلل ضوء الصباح عبر مظلة مخططة بالأزرق والأبيض بألوان الكريمي الفاتح والأزرق الباهت، والشارع ضبابي في الخارج. حافظ على ملمس البشرة الحقيقي وحبيبات فيلم خفيفة، دون لافتات مقروءة أو علامات تجارية.',
+    },
+  '生成一张 3:4 竖版现代东方风格装饰画。白鹤展翅飞过黑墨峰峦，一轮朱砂圆月作唯一高饱和点色。手工暖白宣纸保留纤维纹理，山影以层次丰富的干湿笔触交错呈现，留白疏朗，构图不对称，无题字和印章。':
+    {
+      en: 'Create a 3:4 portrait modern Eastern-style art print. White cranes spread their wings over black ink peaks, with a vermilion full moon as the only saturated accent. Handmade warm-white xuan paper keeps its fiber texture, the mountains built from layered wet and dry brushstrokes, with airy negative space and an asymmetric composition; no inscriptions or seals.',
+      ar: 'أنشئ لوحة فنية عمودية بنسبة 3:4 بأسلوب شرقي حديث. طيور كركي بيضاء تفرد أجنحتها فوق قمم من الحبر الأسود، وقمر مكتمل بلون القرمز هو اللمسة المشبعة الوحيدة. يحتفظ ورق شوان الأبيض الدافئ المصنوع يدويًا بملمس أليافه، والجبال مرسومة بضربات فرشاة رطبة وجافة متعددة الطبقات، مع مساحات فارغة واسعة وتكوين غير متماثل، دون كتابة أو أختام.',
+    },
+  '生成一张 3:4 竖版护肤品牌人像。一位银发束起的东亚中老年女性身穿钴蓝外套，佩戴小巧银耳饰，在深岩灰背景前微微朝向柔和的侧窗光。以近景表现成熟肌肤、细纹与自然神情，保留真实纹理和适量阴影，无品牌标识或文字。':
+    {
+      en: 'Create a 3:4 portrait skincare brand portrait. An older East Asian woman with silver hair tied back wears a cobalt jacket and small silver earrings, turning slightly toward soft side-window light against a deep slate background. Show mature skin, fine lines and a natural expression in close-up, keeping real texture and moderate shadow, with no logos or text.',
+      ar: 'أنشئ بورتريه عموديًا بنسبة 3:4 لعلامة عناية بالبشرة. امرأة من شرق آسيا في منتصف العمر أو أكبر بشعر فضي مربوط ترتدي سترة زرقاء كوبالتية وأقراطًا فضية صغيرة، وتلتفت قليلًا نحو ضوء نافذة جانبية ناعم أمام خلفية رمادية صخرية داكنة. أظهر البشرة الناضجة والخطوط الدقيقة والتعبير الطبيعي في لقطة قريبة مع ملمس حقيقي وظلال معتدلة، دون شعارات أو نص.',
+    },
+  '生成一张 3:4 竖版城市生活插画式摄影作品。暮秋细雨中，一辆苔绿色复古电车穿过红棕枫树形成的街道拱廊，雨湿路面映出琥珀色灯光。采用中心透视，结合深绿车身、暖橙道路与红枫，车体无文字和品牌，保持胶片质感。':
+    {
+      en: 'Create a 3:4 portrait illustrative city-life photograph. In late-autumn drizzle, a moss-green vintage tram passes through an arcade of red-brown maples, the wet road reflecting amber light. Use central perspective, balancing the deep green tram, warm orange road and red maples; the tram carries no text or branding, with a filmic feel.',
+      ar: 'أنشئ صورة عمودية بنسبة 3:4 لحياة المدينة بأسلوب توضيحي. في رذاذ أواخر الخريف، يعبر ترام كلاسيكي بلون الطحلب الأخضر رواقًا من أشجار القيقب الحمراء البنية، ويعكس الطريق المبلل ضوءًا كهرمانيًا. استخدم منظورًا مركزيًا يوازن بين الترام الأخضر الداكن والطريق البرتقالي الدافئ والقيقب الأحمر، دون نص أو علامة على الترام، مع طابع سينمائي.',
+    },
+  '生成一张 3:4 竖版园艺创意封面。围围裙的小狐狸在透光玻璃花房里用陶制水壶浇多肉植物，以手工黏土定格动画的微缩布景表现。使用杏色、灰青与暖白，有模塑纹理和透窗漫射光，主体集中在中央，保留完整脸部和水壶，无文字。':
+    {
+      en: 'Create a 3:4 portrait gardening cover. A little fox in an apron waters succulents with a clay watering can inside a sunlit glass greenhouse, styled as a handmade clay stop-motion miniature set. Use apricot, grey-teal and warm white with molded textures and diffused window light; keep the subject centered with the full face and watering can visible, no text.',
+      ar: 'أنشئ غلافًا إبداعيًا عموديًا بنسبة 3:4 عن البستنة. ثعلب صغير يرتدي مئزرًا يسقي نباتات عصارية بإبريق فخاري داخل دفيئة زجاجية مضاءة، بأسلوب مجسم مصغر لرسوم الصلصال المتحركة المصنوعة يدويًا. استخدم ألوان المشمش والرمادي المخضر والأبيض الدافئ مع ملمس مقولب وضوء نافذة منتشر، واجعل الثعلب في المنتصف مع ظهور وجهه والإبريق كاملين، دون نص.',
+    },
+  '生成一张 3:4 竖版超现实建筑艺术图。钴蓝色丝带状楼梯在黄白沙丘上弯折成连续回环，旁边一小片浅水承接反射。低角度暖日光投下清晰阴影，几何轮廓有视觉张力，材质呈真实喷漆金属与细沙质感，无文字。':
+    {
+      en: 'Create a 3:4 portrait surreal architectural artwork. A cobalt ribbon-like staircase folds into continuous loops over yellow-white dunes, with a small pool of shallow water catching its reflection. Low warm sunlight casts crisp shadows, the geometry full of visual tension, rendered as real painted metal and fine sand; no text.',
+      ar: 'أنشئ عملًا فنيًا معماريًا سرياليًا عموديًا بنسبة 3:4. سلم أزرق كوبالتي يشبه الشريط ينثني في حلقات متصلة فوق كثبان رملية صفراء بيضاء، وبجانبه بركة ماء ضحلة صغيرة تعكسه. ضوء شمس دافئ منخفض يلقي ظلالًا حادة، والهندسة مشحونة بتوتر بصري، بملمس معدن مطلي حقيقي ورمل ناعم، دون نص.',
+    },
+  '生成一张 3:4 竖版旅行宣传插画。一列复古胶囊列车沿斜向海桥驶来，桥下是青蓝海面、象牙白浪花和破晓的金光。结合装饰艺术风格几何、珊瑚红车身与轻微套色印刷颗粒，剪影清晰，画面内无文字与标志。':
+    {
+      en: 'Create a 3:4 portrait travel poster illustration. A retro capsule train approaches along a diagonal sea bridge above teal water, ivory surf and golden daybreak. Combine Art Deco geometry, a coral-red train body and light registration-print grain, with clean silhouettes and no text or emblems in the image.',
+      ar: 'أنشئ رسمًا توضيحيًا عموديًا بنسبة 3:4 لملصق سفر. قطار كبسولي كلاسيكي يقترب على جسر بحري مائل فوق مياه زرقاء مخضرة وأمواج عاجية وضوء فجر ذهبي. اجمع بين هندسة آرت ديكو وهيكل قطار أحمر مرجاني وحبيبات طباعة لونية خفيفة، مع ظلال واضحة ودون نص أو شعارات في الصورة.',
+    },
+  '合上车门，打开音乐': {
+    en: 'Doors close, music on',
+    ar: 'تُغلق الأبواب وتبدأ الموسيقى',
+  },
+  第一口的夏天: {
+    en: 'Summer in the first sip',
+    ar: 'الصيف في الرشفة الأولى',
+  },
+  第一步就出发: {
+    en: 'Off from the very first step',
+    ar: 'الانطلاق من الخطوة الأولى',
+  },
+  把晚上的光留给自己: {
+    en: 'Keep the evening light for yourself',
+    ar: 'احتفظ بضوء المساء لنفسك',
+  },
+  留一点青绿给自己: {
+    en: 'Keep a little green for yourself',
+    ar: 'احتفظ بقليل من الأخضر لنفسك',
+  },
+  给自己拌碗热的: {
+    en: 'Toss yourself a hot bowl',
+    ar: 'حضّر لنفسك وعاءً ساخنًا',
+  },
+  '一贴，轻装出门': {
+    en: 'Snap on and travel light',
+    ar: 'ثبّتها وانطلق بخفة',
+  },
+  '出门前，多一层': {
+    en: 'One more layer before heading out',
+    ar: 'طبقة إضافية قبل الخروج',
+  },
+  把这一口掰开: {
+    en: 'Break this bite open',
+    ar: 'اكسر هذه القضمة',
+  },
+  '摸起来，刚刚好': {
+    en: 'Feels just right',
+    ar: 'ملمس مثالي تمامًا',
+  },
+  敲出自己的节奏: {
+    en: 'Type your own rhythm',
+    ar: 'اكتب على إيقاعك الخاص',
+  },
+  腾出一杯咖啡的位置: {
+    en: 'Make room for a cup of coffee',
+    ar: 'أفسح مكانًا لفنجان قهوة',
+  },
+  '产品演示 · 无线耳机': {
+    en: 'Product demo · Wireless earbuds',
+    ar: 'عرض المنتج · سماعات لاسلكية',
+  },
+  '商品主图视频 · 气泡饮': {
+    en: 'Product hero video · Sparkling drink',
+    ar: 'فيديو المنتج الرئيسي · مشروب فوار',
+  },
+  '运动品牌广告 · 跑鞋': {
+    en: 'Sports brand ad · Running shoes',
+    ar: 'إعلان علامة رياضية · أحذية جري',
+  },
+  '产品演示 · 蘑菇灯': {
+    en: 'Product demo · Mushroom lamp',
+    ar: 'عرض المنتج · مصباح الفطر',
+  },
+  '品牌广告 · 香氛': {
+    en: 'Brand ad · Fragrance',
+    ar: 'إعلان العلامة · عطر',
+  },
+  '真人种草 · 普通话口播': {
+    en: 'Creator recommendation · Mandarin voice-over',
+    ar: 'توصية بشرية · تعليق صوتي بالماندرين',
+  },
+  '产品演示 · 磁吸电源': {
+    en: 'Product demo · Magnetic power bank',
+    ar: 'عرض المنتج · شاحن مغناطيسي',
+  },
+  '品牌广告 · 夹心饼干': {
+    en: 'Brand ad · Sandwich biscuit',
+    ar: 'إعلان العلامة · بسكويت محشو',
+  },
+  '品牌广告 · 机械键盘': {
+    en: 'Brand ad · Mechanical keyboard',
+    ar: 'إعلان العلامة · لوحة مفاتيح ميكانيكية',
+  },
+  '产品演示 · 桌面收纳': {
+    en: 'Product demo · Desk organizer',
+    ar: 'عرض المنتج · منظم المكتب',
+  },
+  '制作一支写实、有真实布光和4个明显硬切镜头的10秒9:16无线耳机消费品广告。参考图片1仅用于确定产品外观，不照搬背景。始终为同一款无标记短柄耳机和圆润石墨灰充电盒，耳机双侧成对且尺寸合理。0–1.8秒，早晨冷蓝地铁站，列车驶入的侧面动感掠影与近景手持充电盒咔哒打开同时入镜，先给盒子和耳机特写。1.8–4.2秒切成人通勤者侧脸中近景，自然地取一只耳机、佩戴在靠近镜头的耳朵，手指从脸旁移开，前景不挡耳机。4.2–7.4秒切坐在地铁窗边侧脸，稳定佩戴同一只耳机，车窗光影从白蓝滑向暖铜，头部放松，连续动作自然。7.4–10秒硬切安静深蓝棚拍，充电盒和两只耳机包装级摆放，商品占中央中部，保留上下可加字幕空间，最后一秒清晰稳定。实景通勤、成人演员、克制广告照明、焦点明确。音轨用车轮和开盖声，佩戴后城市背景声收低，原创轻电子节奏入场，无人声。全片无文字、无商标、无水印、无设备屏幕。':
+    {
+      en: "Make a realistic 10-second 9:16 consumer ad for wireless earbuds with real lighting and 4 distinct hard-cut shots. Use reference image 1 only for the product look, not its background. Always the same unmarked short-stem earbuds and rounded graphite charging case, in a properly sized pair. 0–1.8s: a cool blue morning metro station; a train's side streaks in as a hand-held case clicks open in close-up, starting on the case and earbuds. 1.8–4.2s: cut to a medium close-up of an adult commuter in profile who naturally takes one earbud and puts it in the ear nearest the camera, fingers moving away without blocking it. 4.2–7.4s: cut to them seated by the train window in profile, wearing the same earbud steadily as window light slides from white-blue to warm copper, head relaxed, motion continuous. 7.4–10s: hard cut to a quiet deep-blue studio with the case and both earbuds arranged packshot-style at center, space above and below for captions, the last second sharp and steady. Real commute, adult talent, restrained ad lighting, clear focus. Sound: wheels and the case click; after the earbud goes in, city ambience drops and an original light electronic beat enters; no voices. No text, logos, watermarks or device screens.",
+      ar: 'أنشئ إعلانًا استهلاكيًا واقعيًا مدته 10 ثوانٍ بنسبة 9:16 لسماعات لاسلكية بإضاءة حقيقية و4 لقطات بقطع حاد واضح. استخدم الصورة المرجعية 1 لمظهر المنتج فقط دون خلفيتها. دائمًا نفس السماعات قصيرة الساق بلا علامات وعلبة شحن مستديرة بلون الجرافيت، زوجًا بحجم مناسب. 0–1.8 ث: محطة مترو صباحية زرقاء باردة؛ يمر جانب قطار داخل بسرعة بينما تنفتح العلبة في يد بنقرة في لقطة قريبة، تبدأ بالعلبة والسماعات. 1.8–4.2 ث: قطع إلى لقطة متوسطة قريبة لمسافر بالغ من الجانب يأخذ سماعة واحدة ويضعها في الأذن الأقرب للكاميرا بشكل طبيعي، وتبتعد أصابعه دون حجبها. 4.2–7.4 ث: قطع إليه جالسًا قرب نافذة القطار من الجانب، يرتدي السماعة نفسها بثبات بينما ينزلق ضوء النافذة من الأبيض الأزرق إلى النحاسي الدافئ، برأس مسترخٍ وحركة متصلة. 7.4–10 ث: قطع حاد إلى استوديو أزرق داكن هادئ والعلبة والسماعتان مرتبة كلقطة منتج في الوسط، مع مساحة أعلى وأسفل للنص، والثانية الأخيرة واضحة وثابتة. تنقل حقيقي، ممثل بالغ، إضاءة إعلانية هادئة، تركيز واضح. الصوت: عجلات القطار ونقرة العلبة؛ بعد ارتداء السماعة يخفت صوت المدينة ويدخل إيقاع إلكتروني خفيف أصلي؛ بلا أصوات بشرية. بلا نص أو شعارات أو علامات مائية أو شاشات أجهزة.',
+    },
+  '制作一支完整的10秒9:16青柠气泡水商品广告，真实超高速微距与明亮自然阳光，4个明显剪辑切点，亮绿色和冰白主色。产品是一只浅青绿色磨砂玻璃细颈饮料瓶，短银色皇冠盖，圆肩直瓶身，始终保持同一外观，无图案无品牌。0–2秒，放大的薄青柠片砸进矮透明冰杯，水花真实弹起贴近镜头，清楚看见青柠果皮。2–4秒硬切，从结霜的小冰柜抽出一瓶有冷凝水的饮料，迅速切至手用启瓶器撬下皇冠盖，瓶口喷少量水汽。4–7.3秒硬切贴近杯沿，同一瓶倒入透明气泡水，冰块和果片被水流推动，气泡沿杯壁自然上升，切至杯子短暂被举向阳光。7.3–10秒切进完整商品收尾镜头，没盖子的同一只瓶、矮杯与切开的青柠摆在暖白石台，阳光斜穿冰块，最后约1秒保持商品位置不动，留宽松文案区。声音按水花、金属开盖、倒水、微弱气泡声推进，极简原创夏日节拍低铺，不要人声。商品画面明快精致，全片无文字、无商标、无水印。':
+    {
+      en: 'Make a complete 10-second 9:16 product ad for lime sparkling water with real ultra-high-speed macro and bright natural sunlight, 4 clear cuts, in bright green and ice white. The product is a pale aqua frosted-glass slim-neck bottle with a short silver crown cap, round shoulders and a straight body, always identical, with no graphics or brand. 0–2s: an enlarged thin lime slice drops into a short clear glass of ice, splashing realistically toward the lens, the peel clearly visible. 2–4s: hard cut as a bottle beaded with condensation is pulled from a frosty mini fridge, then a quick cut to a hand popping the crown cap with an opener, a little vapor at the neck. 4–7.3s: hard cut close to the rim as the same bottle pours clear sparkling water, ice and lime pushed by the stream, bubbles rising along the glass, then the glass briefly lifted toward the sun. 7.3–10s: cut to the full product end shot—the same uncapped bottle, the short glass and a cut lime on a warm white stone surface, sunlight slanting through the ice, product held still for the last second, generous space for copy. Sound builds from splash, metal cap, pour and faint fizz over a minimal original summer beat; no voices. Bright and refined, with no text, logos or watermarks.',
+      ar: 'أنشئ إعلان منتج كاملًا مدته 10 ثوانٍ بنسبة 9:16 لمياه فوارة بالليمون بتصوير ماكرو فائق السرعة حقيقي وضوء شمس طبيعي ساطع، و4 قطعات واضحة، بالأخضر الساطع والأبيض الثلجي. المنتج زجاجة رفيعة العنق من الزجاج المصنفر بلون أزرق مائي فاتح بغطاء تاجي فضي قصير وكتفين مستديرين وجسم مستقيم، متطابقة دائمًا وبلا رسوم أو علامة. 0–2 ث: شريحة ليمون رقيقة مكبرة تسقط في كوب شفاف قصير مليء بالثلج، فيتناثر الماء بواقعية نحو العدسة مع ظهور القشرة بوضوح. 2–4 ث: قطع حاد لسحب زجاجة مغطاة بقطرات التكثف من ثلاجة صغيرة مثلجة، ثم قطع سريع ليد تفتح الغطاء بفتاحة مع قليل من البخار عند العنق. 4–7.3 ث: قطع حاد قرب حافة الكوب بينما تصب الزجاجة نفسها مياهًا فوارة صافية، فيدفع التيار الثلج والليمون وتصعد الفقاعات على جدار الكوب، ثم يُرفع الكوب للحظة نحو الشمس. 7.3–10 ث: قطع إلى لقطة المنتج الختامية—الزجاجة نفسها بلا غطاء والكوب القصير وليمونة مقطوعة على حجر أبيض دافئ، وضوء الشمس يخترق الثلج بميل، والمنتج ثابت في الثانية الأخيرة مع مساحة واسعة للنص. يتصاعد الصوت من الرذاذ والغطاء المعدني والصب وأزيز خافت فوق إيقاع صيفي أصلي بسيط؛ بلا أصوات بشرية. مشرق وأنيق، بلا نص أو شعارات أو علامات مائية.',
+    },
+  '制作一支12秒9:16跑鞋商业片，运动摄影和4个明确剪辑镜头。参考图片1只作为鞋款外观：无标识亮橙色低帮跑鞋，精细网面、橙色鞋带、半透明带纵向凹棱的厚底，左右同款同尺码，所有镜头保持这双鞋的材料、结构和颜色。0–2秒极近景，清晨运动场，一双手动作干脆地拉紧橙色鞋带，用鞋带摩擦和第一声落地锁住开头。2–5秒硬切贴地侧拍，一位成年短跑者从起跑线迈出第一和第二步，鞋底接触纹理塑胶地面并离地，腿部运动符合实际跑步。5–8.7秒硬切低机位并行跟拍同一人中速加速，橙鞋前后两脚交替落地，跑道方向与上个镜头保持一致，青灰晨光和琥珀色日照掠过鞋面。8.7–12秒硬切完整商品定版，一只同款跑鞋置于斜角深色岩面，侧面完整朝向镜头，青蓝边缘光和微弱暖反射，鞋头鞋跟均完整，最后1秒保持清晰稳定，上端留空供后期加文案。音轨用鞋带拉紧、跑步脚步和低节制原创鼓点，无旁白。真实运动姿态，无文字、无品牌标识、无水印。':
+    {
+      en: 'Make a 12-second 9:16 running shoe commercial with sports photography and 4 clear cuts. Use reference image 1 only for the shoe: an unbranded bright orange low-top runner with fine mesh, orange laces and a thick translucent sole with vertical grooves, a matching left and right pair in the same size; keep its materials, structure and color in every shot. 0–2s: extreme close-up at a morning track as two hands crisply pull the orange laces tight, the lace friction and first footfall anchoring the opening. 2–5s: hard cut to a ground-level side shot of an adult sprinter taking the first and second steps from the start line, soles meeting and leaving the textured track, leg motion true to real running. 5–8.7s: hard cut to a low parallel tracking shot of the same runner accelerating at medium pace, the orange shoes landing alternately, the direction matching the previous shot, teal-grey dawn and amber sun grazing the uppers. 8.7–12s: hard cut to a full product end frame—one shoe on angled dark rock, its side fully to camera, with a teal rim light and faint warm reflections, toe and heel complete, the last second sharp and steady with space at the top for copy. Sound: lace tightening, running footsteps and a restrained original drum beat; no narration. Real athletic form, no text, logos or watermarks.',
+      ar: 'أنشئ إعلانًا تجاريًا مدته 12 ثانية بنسبة 9:16 لحذاء جري بتصوير رياضي و4 قطعات واضحة. استخدم الصورة المرجعية 1 لمظهر الحذاء فقط: حذاء جري منخفض برتقالي ساطع بلا علامة بشبكة دقيقة وأربطة برتقالية ونعل سميك شفاف بأخاديد طولية، زوج أيمن وأيسر متطابق بنفس المقاس؛ حافظ على مواده وبنيته ولونه في كل لقطة. 0–2 ث: لقطة قريبة جدًا في مضمار صباحي ويدان تشدان الأربطة البرتقالية بحزم، ويثبّت احتكاك الأربطة وأول خطوة البداية. 2–5 ث: قطع حاد إلى لقطة جانبية على مستوى الأرض لعدّاء بالغ يخطو الخطوتين الأولى والثانية من خط البداية، والنعل يلامس المضمار المحبب ويرتفع عنه، وحركة الساقين مطابقة للجري الحقيقي. 5–8.7 ث: قطع حاد إلى لقطة تتبع موازية منخفضة للعدّاء نفسه وهو يتسارع بسرعة متوسطة، والحذاءان يهبطان بالتناوب، والاتجاه مطابق للّقطة السابقة، وضوء فجر رمادي مخضر وشمس كهرمانية يلامسان الجزء العلوي. 8.7–12 ث: قطع حاد إلى لقطة منتج ختامية كاملة—فردة واحدة على صخرة داكنة مائلة وجانبها كاملًا نحو الكاميرا، بإضاءة حافة زرقاء مخضرة وانعكاسات دافئة خافتة، والمقدمة والكعب كاملان، والثانية الأخيرة واضحة وثابتة مع مساحة في الأعلى للنص. الصوت: شد الأربطة وخطوات الجري وإيقاع طبول أصلي هادئ؛ بلا تعليق. وضعية رياضية حقيقية، بلا نص أو شعارات أو علامات مائية.',
+    },
+  '制作10秒9:16家居广告，参考图片1仅用于锁定黄杏色烤漆蘑菇灯、圆弧灯罩和圆底座，不照搬环境。桌面、灯的外形、色彩和书本保持一致，四个稳定镜头。0–2秒从较暗的木质书桌中近景开始，未点亮的黄色蘑菇灯位于桌面中央，成年人的手从画面旁按下桌边独立的线控开关，有清晰咔声。2–4.6秒保持同一机位，灯亮起，在旁边一本打开的无字素页本和陶瓷杯上形成暖黄光圈，是真实明暗转变而非换灯或闪烁。4.6–7.4秒切书页和灯罩边缘近景，成年手自然轻轻翻过一张无字纸，灯的色温稳定，柔和光线照在手和纸上。7.4–10秒切商品落版，台灯完整立于木桌上，杯与书虚化置于侧边，灯在中下部、上方留足加文案空间，末1秒保持稳定。使用开关、纸张轻响和室内环境声，无旁白，无字幕、文字、商标、水印，不加入虚构参数。':
+    {
+      en: 'Make a 10-second 9:16 home ad. Use reference image 1 only to lock the apricot-yellow lacquered mushroom lamp, its domed shade and round base, not the setting. Keep the desk, lamp shape, colors and book consistent across four steady shots. 0–2s: a medium close-up of a dim wooden desk with the unlit yellow mushroom lamp at center; an adult hand reaches in and presses a separate inline switch at the desk edge with a clear click. 2–4.6s: same camera position as the lamp comes on, casting a warm yellow pool over an open blank notebook and a ceramic cup beside it—a real change from dark to light, not a lamp swap or flicker. 4.6–7.4s: cut to a close-up of the page and shade edge as an adult hand gently turns a blank page, the color temperature steady and soft light on hand and paper. 7.4–10s: cut to the product end frame—the lamp whole on the wooden desk, cup and book blurred to the side, the lamp in the lower middle with ample space above for copy, the last second steady. Use the switch, soft paper sounds and room ambience; no narration, captions, text, logos or watermarks, and no invented specs.',
+      ar: 'أنشئ إعلانًا منزليًا مدته 10 ثوانٍ بنسبة 9:16. استخدم الصورة المرجعية 1 فقط لتثبيت مصباح الفطر المطلي بلون المشمش الأصفر وغطائه المقبب وقاعدته المستديرة، لا البيئة. حافظ على ثبات المكتب وشكل المصباح وألوانه والكتاب عبر أربع لقطات ثابتة. 0–2 ث: لقطة متوسطة قريبة لمكتب خشبي معتم ومصباح الفطر الأصفر المطفأ في المنتصف؛ تمتد يد بالغة وتضغط مفتاحًا سلكيًا منفصلًا عند حافة المكتب بنقرة واضحة. 2–4.6 ث: نفس موضع الكاميرا بينما يضيء المصباح ويلقي دائرة صفراء دافئة على دفتر مفتوح بلا كتابة وكوب خزفي بجانبه—تحول حقيقي من الظلام إلى الضوء، لا استبدال للمصباح أو وميض. 4.6–7.4 ث: قطع إلى لقطة قريبة للصفحة وحافة الغطاء بينما تقلب يد بالغة صفحة فارغة برفق، مع حرارة لون ثابتة وضوء ناعم على اليد والورق. 7.4–10 ث: قطع إلى لقطة المنتج الختامية—المصباح كاملًا على المكتب الخشبي، والكوب والكتاب ضبابيان جانبًا، والمصباح في الوسط السفلي مع مساحة واسعة في الأعلى للنص، والثانية الأخيرة ثابتة. استخدم صوت المفتاح وحفيف الورق الخفيف وأجواء الغرفة؛ بلا تعليق أو ترجمة نصية أو نص أو شعارات أو علامات مائية، ودون مواصفات مختلقة.',
+    },
+  '拍摄11秒9:16的写实香氛品牌广告，商品参考图1只用于锁定梨绿磨砂玻璃矮瓶、圆柱盖和细金属领口，不使用参考图的背景。四个清楚的硬切镜头，冷绿与暖米白的室内自然光。0–2.0秒，梳妆台上，成人手从侧面稳稳拿起同款香水瓶，窗框反射划过瓶肩，动作简短。2.0–4.7秒，腕部与开盖喷头的侧面极近景，瓶嘴与肌肤留合理距离，食指只压一次，侧逆光中真实细雾朝手腕扩散。4.7–8.1秒，亚麻衬衫袖口与腕部移过窗边，风轻拂窗纱，一束光落在浅绿瓶身，不必露脸。8.1–11秒切商品镜，装好瓶盖的同款瓶稳立于米灰石台，柔和叶影在背景掠过，主体位于画面下部居中，画面顶部保留简洁留白，最后1秒稳定清楚。声音包含衣料擦动与短暂喷雾，低音量原创氛围配乐，无人声，无字幕、无文字、无可识别商标、水印。':
+    {
+      en: 'Shoot an 11-second 9:16 realistic fragrance brand ad. Use product reference image 1 only to lock the short pear-green frosted bottle, cylindrical cap and thin metal collar, not the reference background. Four clear hard cuts in cool green and warm off-white indoor daylight. 0–2.0s: at a dressing table, an adult hand steadily lifts the same bottle from the side as a window-frame reflection crosses its shoulder, a brief motion. 2.0–4.7s: an extreme side close-up of the wrist and uncapped sprayer at a sensible distance from the skin; the index finger presses once and a real fine mist spreads toward the wrist in side backlight. 4.7–8.1s: a linen shirt cuff and wrist pass by the window as a breeze stirs the sheer curtain and a shaft of light falls on the pale green bottle; no face needed. 8.1–11s: cut to the product shot—the same capped bottle standing on a beige-grey stone plinth, soft leaf shadows drifting behind, the subject low and centered with clean space at the top, the last second steady and clear. Sound: fabric rustle and a brief spray over low original ambient music; no voices, captions, text, recognizable logos or watermarks.',
+      ar: 'صوّر إعلان علامة عطر واقعيًا مدته 11 ثانية بنسبة 9:16. استخدم الصورة المرجعية 1 فقط لتثبيت الزجاجة القصيرة المصنفرة بلون الكمثرى الأخضر والغطاء الأسطواني والطوق المعدني الرفيع، دون خلفية المرجع. أربع قطعات حادة واضحة بضوء نهار داخلي أخضر بارد وأبيض مائل للدفء. 0–2.0 ث: عند طاولة الزينة ترفع يد بالغة الزجاجة نفسها بثبات من الجانب بينما يعبر انعكاس إطار النافذة كتفها، في حركة قصيرة. 2.0–4.7 ث: لقطة جانبية قريبة جدًا للمعصم والبخاخ المفتوح على مسافة معقولة من البشرة؛ يضغط السبابة مرة واحدة فينتشر رذاذ دقيق حقيقي نحو المعصم في إضاءة خلفية جانبية. 4.7–8.1 ث: يمر كم قميص كتاني ومعصم بجانب النافذة بينما يحرك النسيم الستارة الشفافة وتسقط حزمة ضوء على الزجاجة الخضراء الفاتحة؛ لا حاجة لإظهار الوجه. 8.1–11 ث: قطع إلى لقطة المنتج—الزجاجة نفسها بغطائها قائمة على قاعدة حجرية رمادية بيج، وظلال أوراق ناعمة تمر في الخلفية، والمنتج منخفض في المنتصف مع مساحة نظيفة في الأعلى، والثانية الأخيرة ثابتة وواضحة. الصوت: حفيف القماش ورشة قصيرة فوق موسيقى أجواء أصلية منخفضة؛ بلا أصوات بشرية أو ترجمة نصية أو نص أو شعارات معروفة أو علامات مائية.',
+    },
+  '制作12秒9:16写实居家美食种草短片，温暖桌灯与厨房窗光，观感自然，虚构东亚成年男生、中性灰上衣。包装始终是同一只番茄红色无字哑光扁袋，面始终为浅黄中细宽度，使用同一只米白碗。0–2.7秒中近景，出演者将一袋拌面举到胸口，对镜头只说「下班回来，给自己拌碗热的。」普通话自然、口型同步，暖灯下台面清晰。2.7–5.5秒硬切斜上视角，将已经煮好的面放进碗里，挤一小包棕红色酱汁到面上，不显示未验证的烹调时长。5.5–9.0秒切面条微距，双筷一次拌匀，然后挑起一小缕面让汤汁轻滑，少量热汽真实、面条不切换形状。9.0–12秒切商品落版，红袋和面碗在暖白桌面上完整并排，中下部构图，上方有简洁干净留白，最后一秒稳定。人声用自然近录音、配合开袋与碗筷声，不增加旁白；无字幕、文字、可识别标识、水印。':
+    {
+      en: 'Make a 12-second 9:16 realistic at-home food recommendation clip with warm desk-lamp and kitchen-window light and a natural feel, featuring a fictional adult East Asian man in a neutral grey top. The pack is always the same tomato-red matte flat pouch with no text, the noodles always pale yellow and medium-thin, in the same off-white bowl. 0–2.7s: medium close-up as he raises a pouch of mixing noodles to his chest and says only, in natural lip-synced Mandarin, “下班回来，给自己拌碗热的。” (Home from work, toss yourself a hot bowl.) The counter is clear under the warm lamp. 2.7–5.5s: hard cut to a high angle as he puts already-cooked noodles in the bowl and squeezes a small packet of reddish-brown sauce on top, without showing any unverified cooking time. 5.5–9.0s: cut to a noodle macro as chopsticks mix everything in one go, then lift a small strand so the sauce slides gently, with a little real steam and no change in noodle shape. 9.0–12s: cut to the product end frame—the red pouch and bowl side by side on a warm white table, lower-middle framing, clean space above, the last second steady. Natural close-miked voice with pouch and chopstick sounds, no added narration; no captions, text, recognizable marks or watermarks.',
+      ar: 'أنشئ مقطع توصية طعام منزلي واقعي مدته 12 ثانية بنسبة 9:16 بضوء مصباح مكتب دافئ ونافذة مطبخ وإحساس طبيعي، يظهر فيه رجل بالغ متخيَّل من شرق آسيا بقميص رمادي محايد. العبوة دائمًا الكيس المسطح غير اللامع نفسه بلون الطماطم الأحمر وبلا نص، والنودلز دائمًا صفراء فاتحة متوسطة الرقة، في الوعاء الأبيض المائل للكريمي نفسه. 0–2.7 ث: لقطة متوسطة قريبة يرفع فيها كيس نودلز الخلط إلى صدره ويقول فقط بالماندرين الطبيعية مع تزامن الشفاه: «下班回来，给自己拌碗热的。» (عدت من العمل، أحضّر لنفسي وعاءً ساخنًا). السطح واضح تحت المصباح الدافئ. 2.7–5.5 ث: قطع حاد إلى زاوية علوية بينما يضع النودلز المطبوخة مسبقًا في الوعاء ويعصر كيسًا صغيرًا من الصلصة الحمراء البنية فوقها، دون إظهار أي وقت طهي غير مؤكد. 5.5–9.0 ث: قطع إلى لقطة ماكرو للنودلز بينما تخلطها العيدان دفعة واحدة، ثم ترفع خصلة صغيرة فتنزلق الصلصة برفق، مع قليل من البخار الحقيقي ودون تغير شكل النودلز. 9.0–12 ث: قطع إلى لقطة المنتج الختامية—الكيس الأحمر والوعاء جنبًا إلى جنب على طاولة بيضاء دافئة، بتأطير في الوسط السفلي ومساحة نظيفة في الأعلى، والثانية الأخيرة ثابتة. صوت طبيعي مسجل عن قرب مع صوت الكيس والعيدان، دون تعليق إضافي؛ بلا ترجمة نصية أو نص أو علامات معروفة أو علامات مائية.',
+    },
+  '做一支10秒、9:16写实电商短广告，明确展示磁吸移动电源一次真实贴合。固定样品一为原创安卓工程样机，矩形方角、深蓝灰色带微斜纹的陶瓷背板，顶边正中央只有一颗小圆镜头并加一圈浅黑边；背面全空白、无图标，避开任何现实手机设计元素和三摄。固定样品二为唯一一块浅橄榄绿哑光单体小长方体移动电源，平整圆角，侧面一体成型，只有一个微小状态灯。0–1.6秒低饱和浅灰桌面，固定斜上视角。手握手机，背部完全空白，另一只手持唯一一块浅橄榄绿电源，两件物体相隔至少五厘米。1.6–4.5秒沿同一个视轴非常清楚地记录慢动作，一块浅绿色电源贴到背板中心，轻触后咔一声对齐停住，电源的体积形状全程不变，摄像头在上缘保持可见，气隙立刻消失。4.5–7.5秒切低机位，同一只手轻轻握住手机右边，用同一根拇指对着屏幕正常滑动，背面仅有一块已贴好的同样浅橄榄绿电源，展示窄侧面。7.5–10秒商品落版，浅绿色电源和手机并排分开，仅两件物体，主体居中偏下，上方为干净的深蓝灰负空间。白昼自然边光，清楚的物体边缘。音轨用磁吸轻响、手指轻触和干净电子节奏，无对白。逻辑任何时刻只有一台手机和一块绿色电源，无品牌、字幕、标志、水印。':
+    {
+      en: "Make a 10-second 9:16 realistic e-commerce ad clearly showing a magnetic power bank attaching for real. Fixed prop one is an original Android engineering sample phone: rectangular with square corners, a deep blue-grey ceramic back with a fine diagonal texture, a single small round lens at the top center with a thin black ring; the back is otherwise blank with no icons, avoiding any real phone design cues or triple cameras. Fixed prop two is a single pale olive-green matte compact rectangular power bank with smooth rounded corners, a one-piece side and only a tiny status light. 0–1.6s: a muted light-grey desk from a fixed high angle; one hand holds the phone, back fully blank, the other holds the single pale green power bank, at least five centimeters apart. 1.6–4.5s: along the same axis, a very clear slow-motion shot of the pale green power bank meeting the center of the back, touching and snapping into alignment with a click; its volume and shape never change, the lens stays visible at the top edge and the gap disappears at once. 4.5–7.5s: cut to a low angle as the same hand lightly holds the phone's right edge and the same thumb scrolls the screen normally; only the one attached pale olive power bank is on the back, its narrow side shown. 7.5–10s: product end frame—the pale green power bank and phone side by side apart, just these two objects, centered low with clean deep blue-grey negative space above. Natural daylight rim light, crisp edges. Sound: a soft magnetic click, finger taps and a clean electronic beat, no dialogue. At every moment there is only one phone and one green power bank; no brands, captions, logos or watermarks.",
+      ar: 'أنشئ إعلان تجارة إلكترونية واقعيًا قصيرًا مدته 10 ثوانٍ بنسبة 9:16 يُظهر بوضوح التصاق شاحن محمول مغناطيسي فعليًا. القطعة الثابتة الأولى هاتف أندرويد تجريبي أصلي: مستطيل بزوايا مربعة وظهر خزفي أزرق رمادي داكن بملمس مائل دقيق، وعدسة دائرية صغيرة واحدة في منتصف الحافة العلوية بحلقة سوداء رفيعة؛ الظهر خالٍ تمامًا بلا أيقونات، مع تجنب أي ملامح تصميم لهواتف حقيقية أو الكاميرات الثلاثية. القطعة الثابتة الثانية شاحن محمول واحد صغير مستطيل غير لامع بلون الزيتون الأخضر الفاتح بزوايا مستديرة ملساء وجانب قطعة واحدة ومؤشر حالة صغير جدًا فقط. 0–1.6 ث: سطح مكتب رمادي فاتح هادئ من زاوية علوية ثابتة؛ يد تمسك الهاتف وظهره خالٍ تمامًا، والأخرى تمسك الشاحن الأخضر الوحيد، وبينهما خمسة سنتيمترات على الأقل. 1.6–4.5 ث: على المحور نفسه، لقطة بطيئة واضحة جدًا لالتصاق الشاحن الأخضر بمنتصف الظهر، يلامسه ويستقر في مكانه بنقرة؛ حجمه وشكله لا يتغيران أبدًا، والعدسة تبقى ظاهرة عند الحافة العلوية والفجوة تختفي فورًا. 4.5–7.5 ث: قطع إلى زاوية منخفضة بينما تمسك اليد نفسها الحافة اليمنى للهاتف برفق ويمرر الإبهام نفسه على الشاشة بشكل طبيعي؛ على الظهر شاحن واحد فقط ملتصق بلون الزيتون الفاتح، مع إظهار جانبه الضيق. 7.5–10 ث: لقطة المنتج الختامية—الشاحن الأخضر والهاتف جنبًا إلى جنب منفصلين، هذان الشيئان فقط، في الوسط السفلي مع فراغ أزرق رمادي داكن نظيف في الأعلى. إضاءة حافة نهارية طبيعية وحواف واضحة. الصوت: نقرة مغناطيسية خفيفة ولمسات أصابع وإيقاع إلكتروني نظيف، بلا حوار. في كل لحظة يوجد هاتف واحد وشاحن أخضر واحد فقط؛ بلا علامات تجارية أو ترجمة نصية أو شعارات أو علامات مائية.',
+    },
+  '11秒9:16真实穿搭种草短片，阴天雨后、有自然皮肤纹理和真实人声。虚构东亚成年女性、短发、中性风。始终同一件无图案的灰绿色轻薄连帽外套，高领单条哑光同色拉链，两侧斜插拉链袋、同色长袖，剪裁缝线不变。0–2.8秒玄关自然光，中近景博主已经穿着外套，对镜头只说「这件高领，拉上还能收住风。」只表达个人穿着体验，普通话自然、口型准确。2.8–5.2秒硬切领口特写，捏住拉链头一拉到领口，拉链真实闭合、颈部布料正常移动。5.2–8.3秒切侧边中近景，单手把简单卡片盒放进侧袋，再切到她推门走到有湿路面的一般街景，不用暴雨、不作性能测试。8.3–11秒切稳定侧前方的商品展示，演员停在自然光下，镜头完整呈现外套上半身和帽沿轮廓，上方干净留白，最后一秒稳定。同期口播清楚，拉链声和脚步声点缀，背景不抢音；无其他台词、文字、商标、水印、字幕。':
+    {
+      en: "An 11-second 9:16 real styling recommendation clip after rain on an overcast day, with natural skin texture and a real voice. A fictional adult East Asian woman with short hair and an androgynous look. Always the same plain grey-green lightweight hooded jacket with a high collar, a single matte matching zipper, two slanted zip pockets and matching long sleeves, the cut and seams unchanged. 0–2.8s: in natural entryway light, a medium close-up of the creator already wearing the jacket, saying only to camera, “这件高领，拉上还能收住风。” (This high collar keeps the wind out when zipped.) Personal wearing experience only, natural Mandarin, accurate lip sync. 2.8–5.2s: hard cut to a collar close-up as she pulls the zipper up to the neck in one go, the zip really closing and the collar fabric moving naturally. 5.2–8.3s: cut to a side medium close-up as she slips a simple card case into the side pocket with one hand, then cut to her pushing the door open onto an ordinary street with wet pavement—no downpour, no performance test. 8.3–11s: cut to a steady front-three-quarter product view as she pauses in natural light, the camera showing the jacket's upper body and hood outline in full, clean space above, the last second steady. Clear live voice-over, with zipper and footsteps as accents and a background that doesn't compete; no other lines, text, logos, watermarks or captions.",
+      ar: 'مقطع توصية أزياء حقيقي مدته 11 ثانية بنسبة 9:16 بعد المطر في يوم غائم، ببشرة طبيعية الملمس وصوت حقيقي. امرأة بالغة متخيَّلة من شرق آسيا بشعر قصير ومظهر محايد. دائمًا السترة الخفيفة نفسها ذات القلنسوة بلون رمادي مخضر بلا نقوش، بياقة عالية وسحاب واحد غير لامع من نفس اللون وجيبين مائلين بسحاب وأكمام طويلة من نفس اللون، والقصة والدرزات لا تتغير. 0–2.8 ث: في ضوء طبيعي عند المدخل، لقطة متوسطة قريبة لصانعة المحتوى وهي ترتدي السترة، تقول للكاميرا فقط: «这件高领，拉上还能收住风。» (هذه الياقة العالية تصد الريح عند إغلاقها). تعبير عن تجربة ارتداء شخصية فقط، بماندرين طبيعية وتزامن شفاه دقيق. 2.8–5.2 ث: قطع حاد إلى لقطة قريبة للياقة بينما تسحب السحاب حتى العنق دفعة واحدة، فيُغلق فعليًا ويتحرك قماش الياقة بشكل طبيعي. 5.2–8.3 ث: قطع إلى لقطة جانبية متوسطة قريبة وهي تضع علبة بطاقات بسيطة في الجيب الجانبي بيد واحدة، ثم قطع إليها وهي تدفع الباب وتخرج إلى شارع عادي برصيف مبلل—بلا مطر غزير ولا اختبار أداء. 8.3–11 ث: قطع إلى لقطة منتج ثابتة من الأمام بزاوية ثلاثة أرباع وهي تتوقف في الضوء الطبيعي، وتُظهر الكاميرا الجزء العلوي للسترة وحدود القلنسوة كاملة، مع مساحة نظيفة في الأعلى، والثانية الأخيرة ثابتة. تعليق صوتي حي واضح، مع صوت السحاب والخطوات كلمسات وخلفية لا تنافسه؛ بلا جمل أخرى أو نص أو شعارات أو علامات مائية أو ترجمة نصية.',
+    },
+  '制作11秒9:16超写实的芝麻夹心饼干广告，偏日系暖光食物静物，有清楚的微距食物纹理和声音。饼干始终两层薄的金黄圆饼夹一薄层墨灰芝麻馅，表面稀疏浅芝麻，无烙印；包装始终为同一只沙黄色无字直立袋。0–2.0秒极近景，两只成人手把完整饼干用合理的相反力分别掰向两侧，一次干脆断裂，黑芝麻夹心横断面和少许碎屑让人一眼看清。2.0–4.8秒硬切静物微距，一半脆饼落放在暖灰陶盘中，几粒碎屑短距离弹落后停住，视角从饼缘掠过细纹。4.8–8.0秒切真实小早餐桌，手把一片同款饼干轻轻蘸入盛牛奶的透明小杯，再提起但不入口，浸湿边缘自然，无成串异常滴落。8.0–11秒切商品落版，直立袋、一块完好的饼干、一块斜放露出截面的半片并排置于暖石台，画面中下部留给商品、上方干净留白，最后一秒保持平稳。音轨为真实脆响、碎屑和陶盘轻声、低音量原创配乐，无人声，无字、水印或商标。':
+    {
+      en: 'Make an 11-second 9:16 hyper-real ad for sesame sandwich biscuits—Japanese-style warm-light food still life with clear macro food texture and sound. The biscuit is always two thin golden rounds sandwiching a thin layer of ink-grey sesame filling, a few light sesame seeds on top, no stamp; the pack is always the same sand-yellow stand-up pouch with no text. 0–2.0s: extreme close-up as two adult hands snap a whole biscuit apart with sensible opposing force, one crisp break that clearly shows the black sesame filling in cross-section and a few crumbs. 2.0–4.8s: hard cut to a still-life macro as one half settles on a warm grey ceramic plate, a few crumbs bouncing a short way and stopping, the view gliding across the fine texture of the edge. 4.8–8.0s: cut to a real small breakfast table as a hand gently dips a matching biscuit into a small clear glass of milk and lifts it out without eating it, the soaked edge natural with no odd dripping. 8.0–11s: cut to the product end frame—the stand-up pouch, an intact biscuit and an angled half showing its cross-section side by side on warm stone, the product in the lower middle with clean space above, the last second steady. Sound: real crunch, crumbs, a soft ceramic clink and low original music; no voices, text, watermarks or logos.',
+      ar: 'أنشئ إعلانًا فائق الواقعية مدته 11 ثانية بنسبة 9:16 لبسكويت محشو بالسمسم—طبيعة صامتة للطعام بضوء دافئ بأسلوب ياباني مع ملمس ماكرو واضح للطعام وصوت. البسكويت دائمًا قرصان ذهبيان رقيقان بينهما طبقة رقيقة من حشوة سمسم رمادية داكنة، وعلى السطح قليل من السمسم الفاتح، بلا ختم؛ والعبوة دائمًا الكيس القائم نفسه بلون الرمل الأصفر وبلا نص. 0–2.0 ث: لقطة قريبة جدًا ويدان بالغتان تكسران بسكويتة كاملة بقوة متعاكسة معقولة، كسرة واحدة حادة تُظهر بوضوح مقطع حشوة السمسم الأسود وبعض الفتات. 2.0–4.8 ث: قطع حاد إلى لقطة ماكرو لطبيعة صامتة بينما يستقر نصف البسكويتة على طبق خزفي رمادي دافئ، وتقفز بعض الفتات مسافة قصيرة ثم تتوقف، والنظر ينساب على الملمس الدقيق للحافة. 4.8–8.0 ث: قطع إلى طاولة إفطار صغيرة حقيقية بينما تغمس يد بسكويتة مماثلة برفق في كوب حليب شفاف صغير ثم ترفعها دون أكلها، والحافة المبللة طبيعية بلا تقطر غريب. 8.0–11 ث: قطع إلى لقطة المنتج الختامية—الكيس القائم وبسكويتة سليمة ونصف مائل يُظهر مقطعه جنبًا إلى جنب على حجر دافئ، والمنتج في الوسط السفلي مع مساحة نظيفة في الأعلى، والثانية الأخيرة ثابتة. الصوت: قرمشة حقيقية وفتات ورنين خزفي خافت وموسيقى أصلية منخفضة؛ بلا أصوات بشرية أو نص أو علامات مائية أو شعارات.',
+    },
+  '拍出11秒9:16的真实中文种草短片，像审美干净的生活博主用手机在书桌前拍摄，五官自然且为虚构成年出演者。商品始终是同一只短扁的暖白软管、半透明灰绿色旋盖，无品牌无文字。0–2.8秒，短发东亚成年女性坐在窗边，小幅举起软管让包装和脸同框，对镜头只说一句清晰普通话「它抹开是什么样？给你看。」同步口型，音量自然。2.8–5.5秒硬切正面手部中近景，将米粒大小的白色膏体挤到手背上，管口与手不相碰。5.5–8.3秒切微距，两根手指慢慢把膏体涂开，能看见膏体从白到薄润质地，保留真实指节和肌肤纹理，不做夸张效果或功效前后对比。8.3–11秒切暖白木桌，管身竖放在叠好手帕旁，窗光柔和，顶部保留加文案空间，最后1秒稳定。收音重点为人声、开盖和桌面环境声，音乐极轻，不盖住口播；无其他台词、无字幕、文字、商标、水印。':
+    {
+      en: "Create an 11-second 9:16 authentic Chinese recommendation clip, as if shot on a phone at a desk by a lifestyle creator with clean taste, with natural features and a fictional adult performer. The product is always the same short flat warm-white tube with a translucent grey-green screw cap, no brand or text. 0–2.8s: a short-haired adult East Asian woman sits by the window and lifts the tube slightly so pack and face share the frame, saying only, in clear Mandarin to camera, “它抹开是什么样？给你看。” (What does it look like spread out? Let me show you.) Lip-synced, natural volume. 2.8–5.5s: hard cut to a frontal medium close-up of her hands as she squeezes a rice-grain-sized dab of white cream onto the back of her hand, the nozzle not touching the skin. 5.5–8.3s: cut to a macro as two fingers slowly spread the cream, showing it go from white to a thin dewy texture, keeping real knuckles and skin texture, with no exaggerated effects or before-and-after claims. 8.3–11s: cut to a warm white wooden desk with the tube standing beside a folded handkerchief, soft window light, space at the top for copy, the last second steady. Audio focuses on her voice, the cap opening and desk ambience, with very faint music that doesn't cover the voice-over; no other lines, captions, text, logos or watermarks.",
+      ar: 'اصنع مقطع توصية صينيًا حقيقيًا مدته 11 ثانية بنسبة 9:16 كأن صانعة محتوى حياتي ذات ذوق نظيف صوّرته بهاتفها على مكتب، بملامح طبيعية ومؤدية بالغة متخيَّلة. المنتج دائمًا الأنبوب نفسه القصير المسطح بلون أبيض دافئ بغطاء لولبي شفاف رمادي مخضر، بلا علامة أو نص. 0–2.8 ث: امرأة بالغة من شرق آسيا بشعر قصير تجلس قرب النافذة وترفع الأنبوب قليلًا ليظهر مع وجهها في الإطار، وتقول فقط بماندرين واضحة للكاميرا: «它抹开是什么样？给你看。» (كيف يبدو عند فرده؟ سأريك). بتزامن شفاه وصوت طبيعي. 2.8–5.5 ث: قطع حاد إلى لقطة أمامية متوسطة قريبة ليديها وهي تعصر كمية بحجم حبة أرز من الكريم الأبيض على ظهر يدها دون أن تلمس الفوهة الجلد. 5.5–8.3 ث: قطع إلى لقطة ماكرو بإصبعين يفردان الكريم ببطء، فيتحول من الأبيض إلى قوام رقيق مرطب، مع الحفاظ على مفاصل الأصابع وملمس البشرة الحقيقي، دون مؤثرات مبالغ فيها أو مقارنات قبل وبعد. 8.3–11 ث: قطع إلى مكتب خشبي أبيض دافئ والأنبوب قائم بجانب منديل مطوي، وضوء نافذة ناعم، ومساحة في الأعلى للنص، والثانية الأخيرة ثابتة. يركز الصوت على صوتها وفتح الغطاء وأجواء المكتب، مع موسيقى خافتة جدًا لا تغطي التعليق؛ بلا جمل أخرى أو ترجمة نصية أو نص أو شعارات أو علامات مائية.',
+    },
+  '制作11秒9:16真实摄影的机械键盘品牌广告，声音节奏推动四个可辨识的硬切镜头，午夜墨色与暖蜜橙两色。商品始终是一把低矮紧凑的65%无线机械键盘，深炭灰边框、浅奶白空白键帽、右上角一颗琥珀色空白键，键盘布局和按键外观从始至终相同，无文字或品牌。0–2秒极近景停在一颗浅色键帽，正常单指轻压至触底再弹回，第一声键音突出。2–4.8秒，三分之四侧面低位横移，一双自然的成年手依次敲两组三四下按键，能看到指腹和键帽接触，镜头稳。4.8–8秒上方俯拍，键盘、带有两条不含文字的几何色块的便签与台灯光圈同框，灯色从暖橙落到清冷灰，演员的手离开画面。8–11秒切精致产品落版，台面换成深灰哑光，键盘斜置露出完整边框和全部按键，画面上方留深色空区，最后一秒稳定。原创极轻低频节拍配清楚的机械按键声，不使用人声，不出现字幕、文字、商标或水印。':
+    {
+      en: "Make an 11-second 9:16 live-action mechanical keyboard brand ad, four distinct hard cuts driven by the rhythm of the sound, in midnight ink and warm honey orange. The product is always a low, compact 65% wireless mechanical keyboard with a deep charcoal frame, cream blank keycaps and one amber blank key at the top right; the layout and key look never change, with no text or brand. 0–2s: extreme close-up on one light keycap as a single finger presses it normally to bottom out and release, the first keystroke sound standing out. 2–4.8s: a low three-quarter side tracking shot as a pair of natural adult hands types two bursts of three or four keys, fingertips meeting keycaps visibly, camera steady. 4.8–8s: top-down shot with the keyboard, a sticky note bearing two text-free geometric color blocks and a lamp's pool of light in frame, the light shifting from warm orange to cool grey as the hands leave. 8–11s: cut to a refined product end frame on a matte dark grey surface, the keyboard angled to show its full frame and all keys, dark empty space at the top, the last second steady. A very light original low-frequency beat with clear mechanical key sounds, no voices, captions, text, logos or watermarks.",
+      ar: 'أنشئ إعلانًا حيًا مدته 11 ثانية بنسبة 9:16 لعلامة لوحة مفاتيح ميكانيكية، بأربع قطعات حادة واضحة يقودها إيقاع الصوت، بلوني حبر منتصف الليل والبرتقالي العسلي الدافئ. المنتج دائمًا لوحة مفاتيح ميكانيكية لاسلكية منخفضة ومدمجة بنسبة 65% بإطار فحمي داكن وأغطية مفاتيح كريمية فارغة ومفتاح كهرماني فارغ واحد أعلى اليمين؛ لا يتغير التخطيط ولا شكل المفاتيح، وبلا نص أو علامة. 0–2 ث: لقطة قريبة جدًا على غطاء مفتاح فاتح بينما يضغطه إصبع واحد بشكل طبيعي حتى القاع ثم يرتد، ويبرز صوت أول نقرة. 2–4.8 ث: لقطة تتبع جانبية منخفضة بزاوية ثلاثة أرباع بينما تكتب يدان بالغتان طبيعيتان دفعتين من ثلاث أو أربع نقرات، مع ظهور تلامس أطراف الأصابع بالمفاتيح، والكاميرا ثابتة. 4.8–8 ث: لقطة علوية تضم اللوحة وورقة ملاحظات عليها كتلتان لونيتان هندسيتان بلا نص ودائرة ضوء مصباح، ويتحول الضوء من البرتقالي الدافئ إلى الرمادي البارد بينما تغادر اليدان الإطار. 8–11 ث: قطع إلى لقطة منتج ختامية أنيقة على سطح رمادي داكن غير لامع، واللوحة مائلة لتُظهر إطارها وجميع مفاتيحها، مع فراغ داكن في الأعلى، والثانية الأخيرة ثابتة. إيقاع أصلي خفيف جدًا منخفض التردد مع أصوات مفاتيح ميكانيكية واضحة، بلا أصوات بشرية أو ترجمة نصية أو نص أو شعارات أو علامات مائية.',
+    },
+  '制作10秒竖屏9:16写实家居收纳广告，主题「给咖啡杯腾位置」。场景是一张淡橡木桌，只有一只奶白色咖啡杯、一卷细灰数据线、一支金属笔、一个哑光橄榄绿桌面收纳盒。收纳盒全片同一造型：左侧横向长方形凹托盘，右侧单个较高的正方形笔筒，外观材质不变。0–1.65秒，从正上方固定机位拍桌面，数据线和笔挡在咖啡杯预计落下的右边位置，手提着杯子短暂停住。1.65–4.3秒硬切更近的俯拍，手先拿起那一卷线，将它明确放在左侧浅托盘里；再把金属笔直立放进右边笔筒。线落下后稳定待在左托盘，笔在右筒不再移动。4.3–7.0秒同一轴线的较宽镜头，手把奶白杯从右侧落到腾出的桌面，杯子稳定在盒子右边桌面，线和笔仍可辨。7–10秒保持俯拍角度少量拉远，盒子与杯子居中偏下、窗光经过桌缘，最后1秒稳定。最后镜头同时清楚显示左托盘里可见的灰色卷线、右边竖插的同一支笔和盒子右边的奶白杯，任何一件都不消失、不替换也不跳位。上方留纯色木纹给后期。声音是线圈落盒、金属笔与杯底触桌，淡淡室内环境声，动作声清楚。无字幕、文字或商标，无人声。':
+    {
+      en: 'Make a 10-second vertical 9:16 realistic home storage ad on the theme “make room for the coffee cup.” The scene is a pale oak desk with only a cream coffee cup, a coil of thin grey cable, a metal pen and a matte olive-green desk organizer. The organizer keeps the same shape throughout: a horizontal rectangular tray on the left and a single taller square pen cup on the right, its look and material unchanged. 0–1.65s: a fixed top-down shot of the desk; the cable and pen block the spot to the right where the cup is about to land, and a hand holding the cup pauses briefly. 1.65–4.3s: hard cut to a closer top-down view as the hand first picks up the cable coil and places it clearly in the shallow left tray, then stands the metal pen in the right pen cup. Once down, the cable stays in the left tray and the pen stays in the right cup. 4.3–7.0s: a wider shot on the same axis as the hand sets the cream cup down from the right into the freed space, the cup steady on the desk to the right of the organizer, cable and pen still visible. 7–10s: keep the top-down angle and pull out slightly, organizer and cup centered low, window light crossing the desk edge, the last second steady. The final shot clearly shows the grey cable coil in the left tray, the same pen standing in the right cup and the cream cup to the right of the organizer—nothing disappears, swaps or jumps. Leave plain wood grain at the top for post. Sound: the cable landing in the box, the metal pen and the cup base touching the desk, faint room ambience, clear action sounds. No captions, text, logos or voices.',
+      ar: 'أنشئ إعلانًا واقعيًا عموديًا للتنظيم المنزلي مدته 10 ثوانٍ بنسبة 9:16 بموضوع «أفسح مكانًا لفنجان القهوة». المشهد مكتب من خشب البلوط الفاتح عليه فقط فنجان قهوة كريمي ولفة سلك رمادي رفيع وقلم معدني ومنظم مكتب أخضر زيتوني غير لامع. يحافظ المنظم على الشكل نفسه طوال الوقت: صينية مستطيلة أفقية على اليسار وحاوية أقلام مربعة واحدة أطول على اليمين، دون تغير في المظهر أو المادة. 0–1.65 ث: لقطة علوية ثابتة للمكتب؛ السلك والقلم يسدان المكان على اليمين حيث سيوضع الفنجان، ويد تحمل الفنجان تتوقف للحظة. 1.65–4.3 ث: قطع حاد إلى لقطة علوية أقرب بينما ترفع اليد أولًا لفة السلك وتضعها بوضوح في الصينية اليسرى الضحلة، ثم تضع القلم المعدني قائمًا في حاوية الأقلام اليمنى. بعد وضعهما يبقى السلك في الصينية اليسرى والقلم في الحاوية اليمنى. 4.3–7.0 ث: لقطة أوسع على المحور نفسه بينما تضع اليد الفنجان الكريمي من اليمين في المساحة التي أُفرغت، والفنجان ثابت على المكتب يمين المنظم، والسلك والقلم ما زالا ظاهرين. 7–10 ث: الحفاظ على الزاوية العلوية مع ابتعاد طفيف، والمنظم والفنجان في الوسط السفلي، وضوء النافذة يعبر حافة المكتب، والثانية الأخيرة ثابتة. تُظهر اللقطة الأخيرة بوضوح لفة السلك الرمادي في الصينية اليسرى والقلم نفسه قائمًا في الحاوية اليمنى والفنجان الكريمي يمين المنظم—لا يختفي شيء ولا يُستبدل ولا يقفز. اترك نقش الخشب السادة في الأعلى لما بعد الإنتاج. الصوت: سقوط السلك في المنظم وملامسة القلم المعدني وقاعدة الفنجان للمكتب، وأجواء غرفة خافتة، وأصوات حركة واضحة. بلا ترجمة نصية أو نص أو شعارات أو أصوات بشرية.',
+    },
   '把清晨，装进一滴精华': {
     en: 'Morning light, in a drop',
     ar: 'ضوء الصباح في قطرة',
@@ -2934,9 +3290,9 @@ export const TRANSLATIONS: Readonly<Record<string, Readonly<{ en: string; ar: st
     en: 'Password',
     ar: 'كلمة المرور',
   },
-  '至少12位，建议混合字母、数字和符号。': {
-    en: 'At least 12 characters. Use a mix of letters, numbers and symbols.',
-    ar: '12 حرفًا على الأقل. يُفضّل الجمع بين الحروف والأرقام والرموز.',
+  至少6位: {
+    en: 'At least 6 characters.',
+    ar: '6 أحرف على الأقل.',
   },
   创建并开始创作: {
     en: 'Create account and start',

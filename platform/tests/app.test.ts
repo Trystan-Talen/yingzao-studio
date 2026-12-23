@@ -60,7 +60,7 @@ describe('assembled HTTP application', () => {
     try {
       const result = await instance.app.inject({
         method: 'POST',
-        url: '/api/v1/inspirations/botanical-serum/reuse',
+        url: '/api/v1/inspirations/image-02-ember-runner/reuse',
         headers: { cookie, origin: config.publicOrigin, 'x-workspace-id': wid },
         payload: { requestId: randomUUID(), prompt: '中途写盘失败验收' },
       });
@@ -80,7 +80,7 @@ describe('assembled HTTP application', () => {
     const request = () =>
       instance.app.inject({
         method: 'POST',
-        url: '/api/v1/inspirations/botanical-serum/reuse',
+        url: '/api/v1/inspirations/image-02-ember-runner/reuse',
         headers: headers(),
         payload,
       });
@@ -89,7 +89,7 @@ describe('assembled HTTP application', () => {
     expect(second.statusCode, second.body).toBe(201);
     expect(first.json().data.project.id).toBe(second.json().data.project.id);
     const result = first.json().data;
-    expect(result.draft.options.ratio).toBe('2:3');
+    expect(result.draft.options.ratio).toBe('3:4');
     expect(result.draft.prompt).toBe(payload.prompt);
     expect(result.draft.assetIds).toHaveLength(1);
     const media = await instance.app.inject({
@@ -116,7 +116,7 @@ describe('assembled HTTP application', () => {
     ).toEqual({ n: 1 });
     const conflict = await instance.app.inject({
       method: 'POST',
-      url: '/api/v1/inspirations/botanical-serum/reuse',
+      url: '/api/v1/inspirations/image-02-ember-runner/reuse',
       headers: headers(),
       payload: { ...payload, prompt: '另一个请求' },
     });
@@ -130,7 +130,7 @@ describe('assembled HTTP application', () => {
     const request = () =>
       instance.app.inject({
         method: 'POST',
-        url: '/api/v1/inspirations/botanical-serum/reuse',
+        url: '/api/v1/inspirations/image-02-ember-runner/reuse',
         headers: headers(),
         payload,
       });
@@ -161,7 +161,7 @@ describe('assembled HTTP application', () => {
       .run(wid, uid);
     const response = await instance.app.inject({
       method: 'POST',
-      url: '/api/v1/inspirations/botanical-serum/reuse',
+      url: '/api/v1/inspirations/image-02-ember-runner/reuse',
       headers: headers(),
       payload: { requestId: randomUUID(), prompt: '无权限操作' },
     });
@@ -355,7 +355,7 @@ describe('assembled HTTP application', () => {
       (
         await instance.app.inject({
           method: 'PATCH',
-          url: '/api/v1/inspirations/botanical-serum',
+          url: '/api/v1/inspirations/image-02-ember-runner',
           headers: headers(),
           payload: { archived: true },
         })
@@ -420,14 +420,15 @@ describe('assembled HTTP application', () => {
     const h = headers();
     const favorite = await instance.app.inject({
       method: 'PUT',
-      url: '/api/v1/inspirations/botanical-serum/favorite',
+      url: '/api/v1/inspirations/image-02-ember-runner/favorite',
       headers: h,
       payload: { favorite: true },
     });
     expect(favorite.statusCode, favorite.body).toBe(200);
     const list = await instance.app.inject({ url: '/api/v1/inspirations', headers: h });
     expect(
-      list.json().data.items.find((r: { id: string }) => r.id === 'botanical-serum').isFavorite,
+      list.json().data.items.find((r: { id: string }) => r.id === 'image-02-ember-runner')
+        .isFavorite,
     ).toBe(true);
     const project = await instance.app.inject({
       method: 'POST',

@@ -1,6 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { hostname } from 'node:os';
-import { openSync, readFileSync, renameSync, rmSync, writeFileSync, closeSync } from 'node:fs';
+import { dirname } from 'node:path';
+import {
+  mkdirSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+  closeSync,
+} from 'node:fs';
 
 /**
  * One task executor per database. Several executors on one SQLite file race for the write
@@ -58,6 +67,7 @@ export async function acquireWorkerLock(
     return { release: () => {} };
   }
   const path = `${databasePath}.worker.lock`;
+  mkdirSync(dirname(path), { recursive: true });
   const record: LockRecord = {
     token: randomUUID(),
     pid: process.pid,

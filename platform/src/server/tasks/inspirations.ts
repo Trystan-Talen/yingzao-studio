@@ -31,8 +31,12 @@ export async function registerInspirationRoutes(app: FastifyInstance, s: TaskSer
     core = s.core;
   s.transaction(() => {
     for (const item of builtInInspirations) {
-      // Video samples were added later; their date lists them first in the shared catalog.
-      const date = item.kind === 'video' ? '2026-11-20T00:00:00.000Z' : '2026-10-13T00:00:00.000Z';
+      // Videos list first in the shared catalog; within each kind, file order is display order.
+      const peers = builtInInspirations.filter((peer) => peer.kind === item.kind);
+      const base = Date.parse(
+        item.kind === 'video' ? '2026-11-28T12:00:00.000Z' : '2026-11-28T00:00:00.000Z',
+      );
+      const date = new Date(base - peers.indexOf(item) * 60_000).toISOString();
       sql
         .prepare(
           'INSERT OR IGNORE INTO inspirations(id,data_json,created_at,updated_at) VALUES(?,?,?,?)',

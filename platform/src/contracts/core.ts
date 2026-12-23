@@ -176,7 +176,7 @@ export const TagsSchema = z.array(z.string().trim().min(1).max(40)).max(30);
 export const RegisterInputSchema = z
   .object({
     email: z.email().max(254),
-    password: z.string().min(12).max(128),
+    password: z.string().min(6).max(128),
     displayName: NameSchema,
     inviteToken: z.string().min(24).max(200).optional(),
     referralCode: z

@@ -7,7 +7,7 @@ import { test, expect } from './fixtures';
 // Built-in motion samples share the video tab with the space's own videos.
 const builtInVideos = originalVideoInspirations.length;
 const builtInStories = originalVideoInspirations.filter(
-  (item) => item.videoCategory === 'story',
+  (item) => (item.videoCategory as string) === 'story',
 ).length;
 
 test('creates and reclassifies a real video inspiration, preserves filters on refresh and keeps legacy videos unclassified', async ({

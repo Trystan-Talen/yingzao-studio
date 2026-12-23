@@ -142,17 +142,14 @@ export function Login() {
                   placeholder="you@example.com"
                 />
               </Field>
-              <Field
-                label={t('密码')}
-                hint={registration ? t('至少12位，建议混合字母、数字和符号。') : undefined}
-              >
+              <Field label={t('密码')} hint={registration ? t('至少6位') : undefined}>
                 <input
                   type="password"
                   autoComplete={registration ? 'new-password' : 'current-password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  minLength={registration ? 12 : 1}
+                  minLength={registration ? 6 : 1}
                   maxLength={128}
                 />
               </Field>

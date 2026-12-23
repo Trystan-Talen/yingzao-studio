@@ -15,8 +15,8 @@ export const PasswordSetupInputSchema = z.object({}).strict();
 export const PasswordCompleteInputSchema = z
   .object({
     token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
-    newPassword: z.string().min(12).max(128),
-    confirmPassword: z.string().min(12).max(128),
+    newPassword: z.string().min(6).max(128),
+    confirmPassword: z.string().min(6).max(128),
   })
   .strict()
   .refine((value) => value.newPassword === value.confirmPassword, {

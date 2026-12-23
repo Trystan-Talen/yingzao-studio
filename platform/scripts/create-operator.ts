@@ -35,7 +35,7 @@ async function main() {
     if (email !== '--help') process.exitCode = 1;
     return;
   }
-  const password = await readPassword('设置管理员密码（至少 12 位）：');
+  const password = await readPassword('设置管理员密码（至少 6 位）：');
   if (process.stdin.isTTY && (await readPassword('再次输入密码：')) !== password)
     throw new Error('两次输入的密码不一致。');
   const services = createServices(loadConfig());

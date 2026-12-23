@@ -27,14 +27,17 @@ export async function createDemoProvider({
     samples.set(sample.id, await readFile(resolve('public/gallery', `${sample.id}.webp`)));
   const delay = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
   function sampleFor(prompt: string) {
-    if (/香水|香氛|琥珀/.test(prompt)) return 'amber-perfume';
-    if (/耳机|数码|科技/.test(prompt)) return 'studio-headphones';
-    if (/鞋|运动|户外/.test(prompt)) return 'trail-sneaker';
-    if (/茶|抹茶/.test(prompt)) return 'matcha-ritual';
-    if (/饮|柑橘|气泡/.test(prompt)) return 'citrus-drink';
-    if (/灯|家居/.test(prompt)) return 'sculptural-lamp';
-    if (/包|皮革/.test(prompt)) return 'leather-bag';
-    return 'botanical-serum';
+    if (/香水|香氛|琥珀/.test(prompt)) return 'image-01-pear-veil-perfume';
+    if (/音箱|音响/.test(prompt)) return 'image-14-blue-studio-speaker';
+    if (/耳机|数码|科技/.test(prompt)) return 'image-13-midnight-earbuds';
+    if (/鞋|跑/.test(prompt)) return 'image-02-ember-runner';
+    if (/户外|徒步|冰湖/.test(prompt)) return 'image-07-glacial-morning';
+    if (/咖啡/.test(prompt)) return 'image-05-first-espresso';
+    if (/茶|饮/.test(prompt)) return 'image-03-amber-tea';
+    if (/灯|家居/.test(prompt)) return 'image-15-yellow-lamp-home';
+    if (/外套|服饰|穿搭/.test(prompt)) return 'image-04-red-coat-after-rain';
+    if (/精华|护肤/.test(prompt)) return 'image-16-violet-serum';
+    return 'image-01-pear-veil-perfume';
   }
   async function renderImage(context: ExecutionContext) {
     const { input } = context;

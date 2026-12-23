@@ -295,7 +295,7 @@ test('opens a redesigned inspiration card and reuses the original media in an ed
   studio,
 }) => {
   const session = await openHome(page, studio, '/inspiration');
-  const title = '把清晨，装进一滴精华';
+  const title = '橙焰跑鞋';
   const card = page.locator('.inspiration-studio-card').filter({
     has: page.getByRole('button', { name: `${title} · 预览灵感`, exact: true }),
   });
@@ -323,8 +323,9 @@ test('opens a redesigned inspiration card and reuses the original media in an ed
   const messages = (await response.json()).data.items as {
     metadata?: { draft?: JobInput; inspirationId?: string };
   }[];
-  const draft = messages.find((message) => message.metadata?.inspirationId === 'botanical-serum')
-    ?.metadata?.draft;
+  const draft = messages.find(
+    (message) => message.metadata?.inspirationId === 'image-02-ember-runner',
+  )?.metadata?.draft;
   expect(draft).toMatchObject({ prompt, options: { ratio: '2:3' } });
   expect(draft?.assetIds).toHaveLength(1);
   const assetResponse = await page.request.get(
@@ -344,7 +345,7 @@ test('opens a redesigned inspiration card and reuses the original media in an ed
       .digest('hex'),
   ).toBe(
     createHash('sha256')
-      .update(await readFile('public/gallery/botanical-serum.webp'))
+      .update(await readFile('public/gallery/image-02-ember-runner.webp'))
       .digest('hex'),
   );
   await page.reload();

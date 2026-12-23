@@ -194,7 +194,9 @@ describe('native planning', () => {
         ),
       ).toThrow(NativePlanValidationError);
     delete input.context.market;
-    expect(() => parseNativeIntentResponse(response(expected), input)).toThrow('MARKET_CHANGED');
+    expect(() => parseNativeIntentResponse(response(expected), input)).toThrow(
+      '擅自改动了已选市场',
+    );
   });
   it('does not let optional-market normalization hide required-field, fact or truncation failures', () => {
     const input = request();
@@ -228,7 +230,7 @@ describe('native planning', () => {
       }
     }
     expect(() => parseNativeIntentResponse(response({ ...plan, brief }, 'length'), input)).toThrow(
-      'finish_reason',
+      '被截断',
     );
   });
   it('reports safe field paths for received invalid output and does not classify it as an unknown submission', () => {
@@ -371,16 +373,22 @@ describe('native planning', () => {
     const input = request();
     const plan = simulateCreativeIntent(input);
     plan.brief.facts = [{ sourceId: 'request', quote: '抗菌率99%' }];
-    expect(() => parseNativeIntentResponse(response(plan), input)).toThrow('事实依据');
+    expect(() => parseNativeIntentResponse(response(plan), input)).toThrow(
+      '商品事实没有逐字引用原文',
+    );
     plan.brief.facts = [];
     plan.requestId = randomUUID();
-    expect(() => parseNativeIntentResponse(response(plan), input)).toThrow('事实依据');
+    expect(() => parseNativeIntentResponse(response(plan), input)).toThrow(
+      '请求编号与本次请求不一致',
+    );
   });
   it('requires separate first-frame and motion prompts for a ready video plan', () => {
     const input = request(true);
     const plan = simulateCreativeIntent(input);
     delete plan.generationPlan;
-    expect(() => parseNativeIntentResponse(response(plan), input)).toThrow('不完整');
+    expect(() => parseNativeIntentResponse(response(plan), input)).toThrow(
+      '缺少视频方案（generationPlan）',
+    );
     plan.generationPlan = {
       imagePrompt: '完整陶瓷杯，柔光',
       videoPrompt: '缓慢推进，保持完整入画',

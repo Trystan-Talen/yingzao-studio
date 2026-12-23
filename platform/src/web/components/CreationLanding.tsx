@@ -23,16 +23,7 @@ import '../styles/brand/create.css';
 type Idea = (typeof originalInspirations)[number] | OriginalVideoInspiration;
 const isVideoIdea = (idea: Idea): idea is OriginalVideoInspiration => idea.kind === 'video';
 
-const discoveryOrder = [
-  'botanical-serum',
-  'amber-perfume',
-  'studio-headphones',
-  'citrus-drink',
-  'leather-bag',
-  'sculptural-lamp',
-  'trail-sneaker',
-  'matcha-ritual',
-];
+const discoveryOrder = originalInspirations.map((item) => item.id);
 /** The rotating object in the greeting follows the chosen medium. */
 const rotatingWords = {
   image: ['商品主图', '种草海报', '白底图', '场景大片', '营销物料'],

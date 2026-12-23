@@ -1,0 +1,41 @@
+# Test-server deployment over HTTP (IP:4310, no domain / Caddy / SMTP required).
+# Runs BOTH `api` and `worker` sharing the `data` volume.
+# Usage: see deploy/README.md (方案 A：测试服务器无域名部署).
+name: yingzao
+
+x-app: &app
+  build:
+    context: ..
+    dockerfile: Dockerfile
+  image: yingzao-studio:latest
+  env_file: .env.test
+  environment:
+    # Allows HTTP PUBLIC_ORIGIN (e.g. http://<SERVER_IP>:4310) and HTTP cookies on a test server.
+    NODE_ENV: development
+    DEMO_MODE: 'false'
+    HOST: 0.0.0.0
+    PORT: '4310'
+    DATABASE_PATH: /data/app.sqlite
+    STORAGE_DIR: /data/media
+  volumes:
+    - data:/data
+    - ./backups:/backups
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: '20m', max-file: '5' }
+
+services:
+  api:
+    <<: *app
+    ports: ['4310:4310']
+
+  worker:
+    <<: *app
+    command: ['node', 'dist/runtime/worker/main.js']
+    healthcheck: { disable: true }
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  data:

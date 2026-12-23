@@ -67,10 +67,13 @@ test('keeps rapid favorite search and media changes together before navigation r
   const { headers, writes } = await openStudio(page, studio);
   expect(
     (
-      await page.request.put(`${studio.origin}/api/v1/inspirations/botanical-serum/favorite`, {
-        headers,
-        data: { favorite: true },
-      })
+      await page.request.put(
+        `${studio.origin}/api/v1/inspirations/image-02-ember-runner/favorite`,
+        {
+          headers,
+          data: { favorite: true },
+        },
+      )
     ).status(),
   ).toBe(200);
   await page.goto(`${studio.origin}/inspiration?kind=video&videoCategory=story&page=2`);
@@ -204,7 +207,7 @@ test('shows complete artwork before optional prompt editing and persists favorit
   }
   await page.evaluate(() => scrollTo(0, 0));
   await expectNoHorizontalOverflow(page);
-  const title = '把清晨，装进一滴精华';
+  const title = '橙焰跑鞋';
   await page.screenshot({
     path: join(studio.folder, 'inspiration-gallery.png'),
     fullPage: true,
@@ -266,7 +269,7 @@ test('recovers the same edited image draft after a lost response, retains its or
 }) => {
   const { headers, writes } = await openStudio(page, studio);
   const favorite = await page.request.put(
-    `${studio.origin}/api/v1/inspirations/botanical-serum/favorite`,
+    `${studio.origin}/api/v1/inspirations/image-02-ember-runner/favorite`,
     {
       headers,
       data: { favorite: true },
@@ -283,7 +286,7 @@ test('recovers the same edited image draft after a lost response, retains its or
   const filteredUrl = `${studio.origin}/inspiration?${filters}`;
   await page.goto(filteredUrl);
   await expect(page.locator('.inspiration-studio-card')).toHaveCount(1);
-  const title = '把清晨，装进一滴精华';
+  const title = '橙焰跑鞋';
   await page.getByRole('button', { name: `${title} · 预览灵感`, exact: true }).click();
   const dialog = page.getByRole('dialog', { name: title, exact: true });
   await dialog.locator('.inspiration-studio-prompt summary').click();
@@ -293,12 +296,12 @@ test('recovers the same edited image draft after a lost response, retains its or
   page.on('request', (request) => {
     if (
       request.method() === 'POST' &&
-      request.url().endsWith('/inspirations/botanical-serum/reuse')
+      request.url().endsWith('/inspirations/image-02-ember-runner/reuse')
     )
       requestIds.push((request.postDataJSON() as { requestId: string }).requestId);
   });
   let committed = false;
-  await page.route('**/api/v1/inspirations/botanical-serum/reuse', async (route) => {
+  await page.route('**/api/v1/inspirations/image-02-ember-runner/reuse', async (route) => {
     const response = await route.fetch();
     expect(response.status()).toBe(201);
     committed = true;
@@ -307,7 +310,7 @@ test('recovers the same edited image draft after a lost response, retains its or
   await dialog.getByRole('button', { name: '使用此灵感', exact: true }).click();
   await expect.poll(() => committed).toBe(true);
   await expect(page.getByRole('button', { name: '继续上次灵感复用', exact: true })).toBeVisible();
-  await page.unroute('**/api/v1/inspirations/botanical-serum/reuse');
+  await page.unroute('**/api/v1/inspirations/image-02-ember-runner/reuse');
   await page.reload();
   await page.getByRole('button', { name: '继续上次灵感复用', exact: true }).click();
   await expect(page).toHaveURL(/\/workbench\/[0-9a-f-]{36}$/);
@@ -327,7 +330,7 @@ test('recovers the same edited image draft after a lost response, retains its or
   ).data;
   expect(messages.total).toBe(1);
   expect(messages.items[0].metadata).toMatchObject({
-    inspirationId: 'botanical-serum',
+    inspirationId: 'image-02-ember-runner',
     draft: {
       operation: 'image.generate',
       prompt: customPrompt,
@@ -351,7 +354,7 @@ test('recovers the same edited image draft after a lost response, retains its or
     await page.request.get(new URL(asset.originalUrl, studio.origin).href)
   ).body();
   const persisted = await readFile(join(studio.folder, 'media', original.storage_key));
-  const publicOriginal = await readFile('public/gallery/botanical-serum.webp');
+  const publicOriginal = await readFile('public/gallery/image-02-ember-runner.webp');
   const digest = (buffer: Buffer) => createHash('sha256').update(buffer).digest('hex');
   const hash = digest(publicOriginal);
   expect([digest(served), digest(persisted), original.sha256]).toEqual([hash, hash, hash]);
