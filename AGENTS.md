@@ -1,6 +1,6 @@
 # 项目维护约定
 
-- 应用主代码位于 `platform/`，核心工程约束与检查入口见 `platform/QUALITY.md`，部署运维见 `platform/deploy/README.md` 与 `platform/OPERATIONS-*.md`；旧阶段评审历史保留在远程归档分支 `archive/legacy-1115`，不自动继承为当前验收结论。
+- 应用主代码位于 `platform/`，核心工程约束与检查入口见 `platform/QUALITY.md`，部署运维见 `platform/deploy/README.md` 与 `platform/OPERATIONS-*.md`。
 - 数据库使用 SQLite（嵌入式数据库），位于 `platform/migrations/` 的迁移只能追加，禁止修改已应用的历史迁移文件；修改运行数据前必须先完成数据库在线备份、关联媒体校验和可恢复性检查。
 - 严禁提交 `platform/var/`、真实 `.env` / `.env.test` / `.env.production`、密钥、登录态、SQLite 数据库文件、备份包、私有媒体或本地临时分析材料；演示、测试与正式数据必须严格隔离。
 - `platform/scripts/dev.ts` 会自行选择数据路径。需要指定隔离数据库时，直接启动服务端与任务执行器入口，并核对实际打开的数据库路径，不能仅依赖环境变量。
