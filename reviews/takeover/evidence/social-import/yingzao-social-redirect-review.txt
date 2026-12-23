@@ -1,1 +1,0 @@
-{"case":"invalid-provider-redirect","uncaught":"TypeError","message":"Invalid URL","downloadPromiseRejected":false,"simulatedRequests":1}

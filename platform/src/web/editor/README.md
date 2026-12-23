@@ -24,4 +24,4 @@ Video layers keep original media ID, optional poster, real duration and trim ran
 
 Async scene loads are abortable, superseded loads cannot replace a newer draft, and old video elements are released when their Fabric objects are replaced. Export refuses missing media. Numeric fields commit on blur/Enter and retain invalid drafts with a message; Escape restores the current value. This permits intermediate negative/decimal input without corrupting a scene or creating an undo entry per digit.
 
-Tests in `scene.test.ts` cover validation, response encoding, recursive resource references, transform composition, group/ungroup, alignment, identity regeneration and media placement. Browser evidence and remaining whole-app integration obligations are recorded in `../../../../reviews/phase-4-editor-self-review.md`.
+Tests in `scene.test.ts` cover validation, response encoding, recursive resource references, transform composition, group/ungroup, alignment, identity regeneration and media placement.

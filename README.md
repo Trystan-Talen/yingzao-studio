@@ -1,20 +1,66 @@
-# 映造工作室
+# 映造 Studio（Yingzao Studio）
 
-面向电商图片与视频创作的本地应用，包含创作工作台、画布编辑、素材管理、团队协作与持久任务队列。
+面向电商图片与视频创作的 AI 工作台，包含图片创作、视频创作、商品详情页规划与生成、AI 工具、素材与项目管理、平台后台以及持久任务队列。
 
-支持本机图片和视频处理，并提供外部模型、支付、登录及邮件服务的适配。当前实现、验证与未完成项见[本轮状态](reviews/takeover/STATUS.md)和[逐项范围台账](reviews/takeover/scope-ledger.json)。外部服务需要自行配置和联调；[旧交付说明](交付说明.md)与[旧功能矩阵](delivery-feature-matrix.md)保留为历史材料，不代表本轮已通过验收。
+## 一、服务器部署（推荐 Docker Compose）
 
-## 本轮前端体验
+完整部署与运维说明见 [`platform/deploy/README.md`](platform/deploy/README.md)。
 
-新版以“图片创作、视频创作、商品详情页”三入口开始；详情页分为“准备商品 → 确认方案 → 生成与导出”。任务、项目与素材可以找回、复用与下载。使用入口、测试顺序和验收边界见[本轮交付记录](reviews/frontend-rebuild-20261030/DELIVERY.md)，过程见[执行记录](reviews/frontend-rebuild-20261030/PLAN.md)。
+> **重要提醒**：服务由 `api`（网页与接口）和 `worker`（后台生成执行器）**两个进程**组成，缺一不可；部署启动后必须先**创建平台管理员、配置三类模型并启用、给账号发放积分**，才能正常生成。
 
-仅体验交互、无需真实模型时，可在 `platform/` 运行 `pnpm dev:experience`，打开终端显示的本机地址（默认53820）。账号为 `preview@example.local`，密码为 `PreviewStudio2026!`。每次启动创建独立测试数据库，所有生成服务均替换为本机模拟，明确标记的模拟产物用于验证流程，不代表真实模型效果。该模式不会加载正式模型配置。
+### 方式 A：测试服务器（无域名，直接 `http://<服务器IP>:4310` 访问）
 
-## 快速体验
+```sh
+cd platform/deploy
+cp .env.test.example .env.test
+# 编辑 .env.test：填 PUBLIC_ORIGIN=http://<服务器IP>:4310，以及两个 openssl rand -hex 32 随机密钥
 
-需要 Node.js（脚本运行环境）22.12 及以上的 22 系列版本，或 24 及以上版本，以及 pnpm（依赖管理工具）11。视频处理另需 FFmpeg（音视频处理工具）和 ffprobe（媒体探测工具）。
+docker compose -f docker-compose.http.yml build
+docker compose -f docker-compose.http.yml up -d
+docker compose -f docker-compose.http.yml ps   # 确认 api(healthy) 与 worker(running) 均在运行
 
-在仓库根目录执行：
+# 创建平台管理员（只执行一次）
+docker compose -f docker-compose.http.yml run --rm api \
+  node dist/runtime/ops/create-operator.js admin@test.local "平台管理员"
+```
+
+### 方式 B：正式/预发服务器（有域名，Caddy 自动申请 HTTPS）
+
+```sh
+cd platform/deploy
+cp .env.example .env                        # 填 SITE_DOMAIN=你的域名
+cp .env.production.example .env.production  # 填 PUBLIC_ORIGIN=https://你的域名 及两个随机密钥
+
+docker compose build
+docker compose up -d
+docker compose ps                           # 确认 api、worker、caddy 均在运行
+
+# 创建平台管理员（只执行一次）
+docker compose run --rm api \
+  node dist/runtime/ops/create-operator.js admin@你的域名 "平台管理员"
+```
+
+### 部署后必做初始化（登录「更多 → 平台后台」）
+
+1. **模型服务**：依次配置、保存并开启 **文本规划 / 图片生成 / 视频生成** 三类模型与 API Key。
+2. **用户与积分**：给管理员及测试账号发放积分（新账号默认 0 积分）。
+
+---
+
+## 二、本机开发与演示运行
+
+环境要求：Node.js `22.12+`（22.x）或 `24+`，`pnpm 11`，视频处理需要本机安装 `ffmpeg` 和 `ffprobe`。
+
+### 本地开发
+
+```sh
+cd platform
+pnpm install --frozen-lockfile
+cp .env.example .env
+pnpm dev
+```
+
+### 快速演示（隔离演示库，不消耗外部模型费用）
 
 ```sh
 cd platform
@@ -24,25 +70,24 @@ pnpm seed-demo-assets
 pnpm dev:demo
 ```
 
-打开 <http://127.0.0.1:5174>。演示账号为 `demo@example.local`，密码为 `DemoStudio2026!`。演示数据与正式数据分开保存。
+打开 <http://127.0.0.1:5174>，演示账号 `demo@example.local`，密码 `DemoStudio2026!`。macOS 也可直接双击根目录的 `启动映造.command`（演示模式）、`启动真实生成.command`（真实模式 5176 端口）或 `重置密码.command`（本地重置密码）。
 
-macOS（苹果桌面操作系统）也可双击根目录的 `启动映造.command`，保持启动窗口打开即可。
+---
 
-真实模型创作请双击 `启动真实生成.command`（真实模式启动器），使用独立的5176入口。首次注册后在“设置 → 模型配置”接入服务；原演示入口保持不变。真实空间积分与服务商余额需要分别准备，详细说明见[本机真实生成入口](platform/README.md#本机真实生成入口)。
+## 三、开发检查与项目文档
 
-如果启动文件经下载或系统共享传入，首次双击可能出现无法验证开发者的提示。这是系统对外部来源可执行文件的检查，与网页应用架构无关。确认文件来源后，可按[苹果官方首次打开说明](https://support.apple.com/zh-cn/102445)允许该文件运行；系统通常会记住这次授权。
+在 `platform/` 目录运行：
 
-使用自己的数据和模型前，请阅读[配置与运行说明](platform/README.md)。
+- `pnpm quality:check`：依次执行严格类型检查、ESLint、Prettier 格式校验与完整单元/集成测试。
+- `pnpm quality:release`：在上述检查后执行前后端及运维脚本生产构建与隔离运行时验证。
+- `pnpm test:e2e`：运行隔离浏览器验收。
 
-## 开发与质量检查
+相关文档：
 
-在应用目录运行 `pnpm quality:check`（开发质量检查），统一执行类型、规范、格式与完整单元测试；`pnpm quality:release`（构建质量检查）另做生产构建和隔离启动验证。界面改动再运行相关桌面／手机浏览器验收。检查入口会隔离应用凭据与数据路径，具体模块边界、编辑冲突、任务收尾和交付要求见[工程质量规范](platform/QUALITY.md)。
+- [应用配置、架构与运行说明](platform/README.md)
+- [Docker 单机部署指南](platform/deploy/README.md)
+- [工程质量与维护规范](platform/QUALITY.md)
+- [项目维护约定](AGENTS.md)
+- [发布与恢复操作](platform/OPERATIONS-RELEASE.md)
 
-## 项目内容
-
-- [应用源码与启动说明](platform/README.md)：前后端、任务执行器、数据库迁移和测试。
-- [架构设计](specs/architecture.md)：技术选型与模块边界。
-- [原创素材说明](design-assets/README.md)：演示图库的素材来源。
-- [本轮验收状态](reviews/takeover/STATUS.md)：当前进度、逐项证据与真实阻塞；[旧验收记录](reviews/phase-6.md)仅供追溯。
-
-源码变更及评审记录应由版本管理保存。数据库、私有媒体、真实密钥、依赖、构建产物、本机压缩包及第三方调查材料不纳入版本管理。
+> 源码、迁移、测试与脱敏 `.env*.example` 模板纳入版本管理；数据库、私有媒体、`platform/var/`、真实 `.env`、密钥、登录态、依赖与构建产物严格忽略，禁止提交。

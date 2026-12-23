@@ -6,6 +6,12 @@ var/
 .env
 .env.*
 !.env.example
+!.env.production.example
+!.env.test.example
+/platform/deploy/.env
+/platform/deploy/.env.production
+/platform/deploy/.env.test
+/platform/deploy/backups/
 *.sqlite
 *.sqlite-*
 *.db
@@ -15,19 +21,11 @@ var/
 *.log
 .DS_Store
 
-# Local delivery archives and third-party investigation material
+# Local archives, scratch directories and temporary analysis outputs
 *.zip
 /research/
-
-# Browser screenshot containing unrelated tabs and bookmarks
-/reviews/screenshots/watermark-policy-failure.png
-
-# Review evidence media (kept locally, not versioned)
-/reviews/**/*.png
-/reviews/**/*.jpg
-/reviews/**/*.webm
-/reviews/**/*.html
 /_ui-backup-*/
-!.env.production.example
-/platform/deploy/backups/
-/platform/deploy/.env
+/Claude outputs/
+/UIdemo/
+/对比分析/
+/项目分析对比报告.md
