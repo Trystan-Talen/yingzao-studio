@@ -70,7 +70,7 @@ pnpm seed-demo-assets
 pnpm dev:demo
 ```
 
-打开 <http://127.0.0.1:5174>，演示账号 `demo@example.local`，密码 `DemoStudio2026!`。macOS 也可直接双击根目录的 `启动映造.command`（演示模式）、`启动真实生成.command`（真实模式 5176 端口）或 `重置密码.command`（本地重置密码）。
+打开 <http://127.0.0.1:5174>，演示账号 `demo@example.local`，密码 `DemoStudio2026!`。如需在本机重置 `var/app.sqlite` 账号密码，可在 `platform/` 执行 `RESET_PASSWORD='新密码' node --import tsx scripts/reset-password.ts [邮箱]`。
 
 ---
 

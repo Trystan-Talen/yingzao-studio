@@ -19,6 +19,7 @@ var/
 *.pem
 *.key
 *.log
+*.command
 .DS_Store
 
 # Local archives, scratch directories and temporary analysis outputs

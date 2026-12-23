@@ -2,7 +2,7 @@
  * Reset a local account's password in the real-mode database (var/app.sqlite).
  *   node --import tsx scripts/reset-password.ts [邮箱]
  * The email defaults to the only account when there is just one. The new password comes
- * from RESET_PASSWORD (重置密码.command reads it without echo). A copy of the database is saved under var/backups first.
+ * from the RESET_PASSWORD environment variable. A copy of the database is saved under var/backups first.
  */
 import { createInterface } from 'node:readline';
 import { mkdirSync } from 'node:fs';
